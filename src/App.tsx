@@ -16,6 +16,7 @@ import AccountsPage from './pages/AccountsPage';
 import SettingsPage from './pages/SettingsPage';
 import MeetingsPage from './pages/MeetingsPage';
 import MeetingNotePage from './pages/MeetingNotePage';
+import LoansPage from './pages/LoansPage';
 
 const tabs = [
   { to: '/members', label: '명부', icon: UsersIcon },
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="/more/join" element={<JoinSettingsPage />} />
         <Route path="/more/staff" element={<StaffPage />} />
         <Route path="/more/accounts" element={<AccountsPage />} />
+        <Route path="/more/loans" element={<LoansPage />} />
         <Route path="/more/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>

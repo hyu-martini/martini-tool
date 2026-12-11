@@ -57,6 +57,14 @@ export default function MorePage() {
             </Link>
           </li>
           <li>
+            <Link to="/more/loans" className="row">
+              <span className="row-text">
+                <strong>대여 기록</strong>
+              </span>
+              <ChevronIcon />
+            </Link>
+          </li>
+          <li>
             <Link to="/more/accounts" className="row">
               <span className="row-text">
                 <strong>계좌 설정</strong>

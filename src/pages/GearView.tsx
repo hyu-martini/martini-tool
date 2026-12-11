@@ -1,20 +1,17 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { CheckIcon, ChevronIcon, PlusIcon, SearchIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, PlusIcon } from '../components/icons';
 import {
-  availableOf, dayString, equipmentStore, formatDay, formatMoment, isOverdue, MAX_PHOTO_LENGTH, shrinkPhoto,
+  availableOf, equipmentStore, formatDay, formatMoment, isOverdue, MAX_PHOTO_LENGTH, shrinkPhoto,
   type GearItem, type GearLoan,
 } from '../data/equipment';
 import { describeError } from '../data/firebase';
-import { memberStore, type Member } from '../data/members';
-import { useSemester } from '../data/semester';
 
-const DAY = 86400000;
 const digits = (value: string) => value.replace(/\D/g, '');
 
-// 운영진의 대여 비품 화면. 비품과 대여 기록을 실시간으로 지켜본다.
-// 위에서부터 지금 빌려 간 사람, 비품 목록, 그리고 접어 둔 지난 대여 기록 순이다.
+// 운영진의 대여 비품 화면. 지금 빌려 간 사람과 비품 목록을 실시간으로 지켜본다.
+// 반납이 끝난 기록까지 모아 보는 화면은 더보기의 대여 기록(LoansPage.tsx)이다.
 export default function GearView() {
   const [gear, setGear] = useState<GearItem[] | null>(null);
   const [loans, setLoans] = useState<GearLoan[] | null>(null);
@@ -22,7 +19,6 @@ export default function GearView() {
   const [attempt, setAttempt] = useState(0);
   const [openGear, setOpenGear] = useState<string | 'new' | null>(null);
   const [openLoan, setOpenLoan] = useState<string | null>(null);
-  const [lending, setLending] = useState<string | null>(null);
   const { show, toast } = useToast();
 
   useEffect(() => {
@@ -45,10 +41,8 @@ export default function GearView() {
   if (gear === null || loans === null) return <div className="empty" role="status"><p>불러오는 중</p></div>;
 
   const active = loans.filter((l) => l.status === 'borrowed');
-  const returned = loans.filter((l) => l.status === 'returned');
   const selectedGear = openGear && openGear !== 'new' ? gear.find((g) => g.id === openGear) ?? null : null;
   const selectedLoan = openLoan ? loans.find((l) => l.id === openLoan) ?? null : null;
-  const lendingGear = lending ? gear.find((g) => g.id === lending) ?? null : null;
 
   return (
     <>
@@ -86,14 +80,6 @@ export default function GearView() {
             )}
           </section>
 
-      {/* 반납이 끝난 기록. 대여 중인 것은 맨 위에 이미 있으므로 여기에는 넣지 않는다. */}
-      {returned.length > 0 && (
-        <details className="fold">
-          <summary>지난 대여 기록 <span>{returned.length}</span><ChevronIcon /></summary>
-          <LoanList loans={returned} onSelect={setOpenLoan} showItem />
-        </details>
-      )}
-
       <div className="fab-stack">
         <button type="button" className="fab" onClick={() => setOpenGear('new')} aria-label="대여 비품 추가"><PlusIcon /></button>
       </div>
@@ -106,21 +92,17 @@ export default function GearView() {
           onClose={() => setOpenGear(null)}
           onDone={(message) => { setOpenGear(null); show(message); }}
           onLoan={(loan) => { setOpenGear(null); setOpenLoan(loan.id); }}
-          onLend={(item) => { setOpenGear(null); setLending(item.id); }}
         />
       )}
       {selectedLoan && (
         <LoanSheet loan={selectedLoan} onClose={() => setOpenLoan(null)} onDone={(message) => { setOpenLoan(null); show(message); }} />
-      )}
-      {lendingGear && (
-        <LendSheet gear={lendingGear} onClose={() => setLending(null)} onDone={(message) => { setLending(null); show(message); }} />
       )}
     </>
   );
 }
 
 // 대여 기록 목록. 반납 예정일이 지난 것은 빨갛게 표시한다.
-function LoanList({ loans, onSelect, showItem }: { loans: GearLoan[]; onSelect: (id: string) => void; showItem?: boolean }) {
+export function LoanList({ loans, onSelect, showItem }: { loans: GearLoan[]; onSelect: (id: string) => void; showItem?: boolean }) {
   return (
     <ul className="list">
       {loans.map((loan) => (
@@ -146,7 +128,7 @@ function LoanList({ loans, onSelect, showItem }: { loans: GearLoan[]; onSelect: 
 }
 
 // 대여 기록 한 건. 대여 중이면 운영진이 대신 반납 처리할 수 있고, 반납된 기록은 지울 수 있다.
-function LoanSheet({ loan, onClose, onDone }: { loan: GearLoan; onClose: () => void; onDone: (message: string) => void }) {
+export function LoanSheet({ loan, onClose, onDone }: { loan: GearLoan; onClose: () => void; onDone: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -208,124 +190,16 @@ function LoanSheet({ loan, onClose, onDone }: { loan: GearLoan; onClose: () => v
   );
 }
 
-// 운영진이 부원 대신 대여를 적는다. 앱을 쓰지 않고 빌려 간 경우에 쓴다.
-function LendSheet({ gear, onClose, onDone }: { gear: GearItem; onClose: () => void; onDone: (message: string) => void }) {
-  const semester = useSemester();
-  const [members, setMembers] = useState<Member[] | null>(null);
-  const [query, setQuery] = useState('');
-  const [picked, setPicked] = useState<Member | null>(null);
-  const [quantity, setQuantity] = useState(1);
-  const [dueDate, setDueDate] = useState(() => dayString(new Date(Date.now() + 7 * DAY)));
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const left = availableOf(gear);
-
-  useEffect(() => {
-    let stale = false;
-    memberStore.list(semester)
-      .then((rows) => { if (!stale) setMembers(rows); })
-      .catch((err) => { if (!stale) setError(describeError(err)); });
-    return () => { stale = true; };
-  }, [semester]);
-
-  const candidates = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return (members ?? []).filter((m) => !q || [m.name, m.studentId, m.department].some((v) => v.toLowerCase().includes(q)));
-  }, [members, query]);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!picked) return;
-    setBusy(true);
-    setError('');
-    try {
-      await equipmentStore.borrow({ gear, borrower: { studentId: picked.studentId, name: picked.name, semester }, quantity: Math.min(quantity, left), note: '', dueDate, by: 'staff' });
-      onDone(`${picked.name} 님의 대여를 적었습니다`);
-    } catch (err) {
-      setError(describeError(err));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Sheet title={`${gear.name} 대신 대여`} onClose={onClose}>
-      {left === 0 ? (
-        <>
-          <p className="hint flush">남은 수량이 없습니다. 반납 처리를 먼저 해 주세요.</p>
-          <div className="actions"><button type="button" className="button primary" onClick={onClose}>닫기</button></div>
-        </>
-      ) : picked ? (
-        <form className="form" onSubmit={submit}>
-          <div className="notice-row">
-            <span className="row-text">
-              <strong>{picked.name}</strong>
-              <small>{picked.studentId}{picked.department && ` · ${picked.department}`}</small>
-            </span>
-            <button type="button" className="button small" onClick={() => setPicked(null)}>바꾸기</button>
-          </div>
-          {left > 1 && (
-            <div className="field">
-              <span>수량</span>
-              <div className="stepper">
-                <button type="button" onClick={() => setQuantity((n) => Math.max(1, n - 1))} disabled={quantity <= 1} aria-label="수량 줄이기">−</button>
-                <output aria-live="polite">{Math.min(quantity, left)}개</output>
-                <button type="button" onClick={() => setQuantity((n) => Math.min(left, n + 1))} disabled={quantity >= left} aria-label="수량 늘리기">+</button>
-              </div>
-            </div>
-          )}
-          <label className="field">
-            <span>반납 예정일</span>
-            <input type="date" value={dueDate} min={dayString()} onChange={(e) => setDueDate(e.target.value)} />
-          </label>
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="actions">
-            <button type="submit" className="button primary" disabled={busy}>{busy ? '적는 중' : '대여 적기'}</button>
-          </div>
-        </form>
-      ) : (
-        <>
-          <div className="search">
-            <SearchIcon />
-            <input type="search" enterKeyHint="search" placeholder="이름, 학번, 학과" aria-label="부원 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
-          {error && <p className="error" role="alert">{error}</p>}
-          {members === null ? (
-            !error && <div className="empty" role="status"><p>불러오는 중</p></div>
-          ) : candidates.length === 0 ? (
-            <div className="empty compact"><p>{query.trim() ? '검색 결과가 없습니다.' : '명부에 부원이 없습니다.'}</p></div>
-          ) : (
-            <ul className="list on-surface">
-              {candidates.map((m) => (
-                <li key={m.id}>
-                  <button type="button" className="row" onClick={() => setPicked(m)}>
-                    <span className="avatar" aria-hidden="true">{m.name.slice(0, 1)}</span>
-                    <span className="row-text">
-                      <strong>{m.name}</strong>
-                      <small>{m.studentId}{m.department && ` · ${m.department}`}</small>
-                    </span>
-                    <ChevronIcon />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </Sheet>
-  );
-}
-
 interface GearSheetProps {
   item: GearItem | null; // null이면 새 비품
   loans: GearLoan[]; // 이 비품의 대여 기록
   onClose: () => void;
   onDone: (message: string) => void;
   onLoan: (loan: GearLoan) => void;
-  onLend: (item: GearItem) => void;
 }
 
 // 대여 비품. 있는 것은 먼저 안내와 대여 현황을 보여주고, 수정을 누르면 입력 칸으로 바뀐다.
-function GearSheet({ item, loans, onClose, onDone, onLoan, onLend }: GearSheetProps) {
+function GearSheet({ item, loans, onClose, onDone, onLoan }: GearSheetProps) {
   const [editing, setEditing] = useState(!item);
   const [form, setForm] = useState({
     name: item?.name ?? '',
@@ -376,7 +250,6 @@ function GearSheet({ item, loans, onClose, onDone, onLoan, onLend }: GearSheetPr
 
   if (item && !editing) {
     const active = loans.filter((l) => l.status === 'borrowed');
-    const past = loans.filter((l) => l.status === 'returned');
     return (
       <Sheet title={item.name} onClose={onClose}>
         {item.photo && <img className="photo" src={item.photo} alt={`${item.name} 사진`} />}
@@ -391,16 +264,8 @@ function GearSheet({ item, loans, onClose, onDone, onLoan, onLend }: GearSheetPr
           <h2 className="section-label">빌려 간 사람 {active.length}</h2>
           {active.length === 0 ? <p className="hint flush">지금 빌려 간 사람이 없습니다.</p> : <LoanList loans={active} onSelect={(id) => onLoan(active.find((l) => l.id === id)!)} />}
         </section>
-        {past.length > 0 && (
-          <details className="fold">
-            <summary>지난 대여 <span>{past.length}</span><ChevronIcon /></summary>
-            <LoanList loans={past} onSelect={(id) => onLoan(past.find((l) => l.id === id)!)} />
-          </details>
-        )}
-
         <div className="actions">
           <button type="button" className="button" onClick={() => setEditing(true)}>수정</button>
-          <button type="button" className="button" onClick={() => onLend(item)}>대신 대여</button>
           <button type="button" className="button primary" onClick={onClose}>닫기</button>
         </div>
       </Sheet>
