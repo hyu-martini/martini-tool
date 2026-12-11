@@ -37,7 +37,7 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
     return {
       title: event?.title ?? '',
       type: event?.type ?? ('class' as EventType),
-      location: event?.location ?? '',
+      location: event?.location ?? '동아리 방',
       description: event?.description ?? '',
       startsAt: toInput(times.startsAt),
       endsAt: toInput(times.endsAt),
