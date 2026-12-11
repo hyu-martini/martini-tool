@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import AccountPicker from '../components/AccountPicker';
 import PageHeader from '../components/PageHeader';
-import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { CopyIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
@@ -9,13 +8,12 @@ import { joinLink, joinStore, type JoinForm } from '../data/join';
 import { semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
 
-// 가입 신청을 받기 위한 설정: 신청 받기 켜고 끄기, 링크 공유, 회비 안내.
+// 가입 신청을 받기 위한 설정: 신청 받기 켜고 끄기, 링크 공유, 그 아래에 회비 안내.
 // 들어온 신청을 확인하고 수락하는 일은 명부 화면의 알림에서 한다.
 export default function JoinSettingsPage() {
   const semester = useSemester();
   const [form, setForm] = useState<JoinForm | null>(null);
   const [loadError, setLoadError] = useState('');
-  const [editing, setEditing] = useState(false);
   const { show, toast } = useToast();
 
   const reload = useCallback(async () => {
@@ -76,29 +74,21 @@ export default function JoinSettingsPage() {
               </div>
               <p className="link-box">{joinLink(semester)}</p>
               <div className="actions">
-                <button type="button" className="button small" onClick={() => setEditing(true)}>회비 안내 수정</button>
                 <button type="button" className="button small primary" onClick={copyLink}><CopyIcon />링크 복사</button>
               </div>
-              <small>{form.fee ? `회비 ${form.fee}${form.account ? ` · ${form.account}` : ''}` : '회비 안내가 비어 있습니다. 신청자에게 계좌가 보이지 않습니다.'}</small>
             </section>
-            <p className="hint">들어온 신청은 명부 화면 오른쪽 위의 알림에서 확인하고 수락합니다.</p>
+            {/* 학기가 바뀌면 그 학기의 값으로 다시 채우도록 key를 준다. */}
+            <FeeForm key={semester} form={form} onSaved={(next) => { setForm(next); show('회비 안내를 저장했습니다'); }} />
           </>
         )}
       </main>
       {toast}
-
-      {editing && form && (
-        <FormSheet
-          form={form}
-          onClose={() => setEditing(false)}
-          onSaved={(next) => { setForm(next); setEditing(false); show('회비 안내를 저장했습니다'); }}
-        />
-      )}
     </>
   );
 }
 
-function FormSheet({ form, onClose, onSaved }: { form: JoinForm; onClose: () => void; onSaved: (form: JoinForm) => void }) {
+// 회비 안내. 신청 받기 설정 바로 아래에 펼쳐 둔다.
+function FeeForm({ form, onSaved }: { form: JoinForm; onSaved: (form: JoinForm) => void }) {
   const [values, setValues] = useState({ fee: form.fee, account: form.account, notice: form.notice });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -114,17 +104,18 @@ function FormSheet({ form, onClose, onSaved }: { form: JoinForm; onClose: () => 
       onSaved(next);
     } catch (err) {
       setError(describeError(err));
+    } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Sheet title="회비 안내" onClose={onClose}>
+    <section className="card spaced" aria-label="회비 안내">
+      <strong>회비 안내</strong>
       <form className="form" onSubmit={submit}>
         <label className="field">
           <span>회비</span>
           <input value={values.fee} onChange={set('fee')} maxLength={40} placeholder="20,000원" autoComplete="off" />
-          <small>비워 두면 신청 화면에 회비와 계좌가 보이지 않습니다.</small>
         </label>
         {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 아직 정한 계좌가 없으면 기본 계좌를 먼저 골라 둔다. */}
         <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} preselectDefault={!form.account} />
@@ -137,6 +128,6 @@ function FormSheet({ form, onClose, onSaved }: { form: JoinForm; onClose: () => 
           <button type="submit" className="button primary" disabled={saving}>{saving ? '저장 중' : '저장'}</button>
         </div>
       </form>
-    </Sheet>
+    </section>
   );
 }

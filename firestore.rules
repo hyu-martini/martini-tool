@@ -180,6 +180,20 @@ service cloud.firestore {
       }
     }
 
+    // 운영 설정. 모든 운영진이 함께 쓰는 값이라 운영진은 읽고 관리자만 바꾼다.
+    // 지금은 club 문서의 학기 하나뿐이다. 조건은 src/data/semester.ts와 같다.
+    match /settings/{settingId} {
+      allow read: if isAdmin();
+      allow delete: if false;
+      allow create, update: if isManager()
+        && settingId == 'club'
+        && request.resource.data.keys().hasOnly(['semester', 'updatedAt'])
+        && request.resource.data.semester is string
+        && request.resource.data.semester.matches('^[0-9]{4}-[12]$')
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.size() <= 40;
+    }
+
     // 입금 계좌. 운영진은 누구나 보고, 돈이 들어올 곳을 바꾸는 일은 관리자만 한다.
     // 조건은 src/data/accountModel.ts의 검증과 같다.
     match /accounts/{accountId} {

@@ -3,6 +3,7 @@ import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { describeError, getAuthInstance, getDb } from '../data/firebase';
 import { isFirebaseConfigured } from '../data/firebaseConfig';
+import { startSemesterSync, stopSemesterSync } from '../data/semester';
 import { LOCAL_UID, toTitle, type Title } from '../data/staff';
 import LoginPage from './LoginPage';
 
@@ -38,7 +39,11 @@ function FirebaseGate({ children }: { children: ReactNode }) {
   useEffect(() => onAuthStateChanged(getAuthInstance(), setUser), []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      // 로그아웃하면 학기 지켜보기도 멈춘다.
+      stopSemesterSync();
+      return;
+    }
     let stale = false;
     setAccess('checking');
 
@@ -46,10 +51,13 @@ function FirebaseGate({ children }: { children: ReactNode }) {
     setDoc(doc(getDb(), 'users', user.uid), { email: user.email ?? '', lastLoginAt: new Date().toISOString() }).catch(() => {});
 
     getDoc(doc(getDb(), 'admins', user.uid))
-      .then((snap) => {
+      .then(async (snap) => {
         if (stale) return;
         const data = snap.data();
-        setAccess(data ? { isManager: data.level === 'admin', title: toTitle(data.title) } : 'denied');
+        if (!data) return setAccess('denied');
+        // 모든 운영진이 함께 쓰는 학기를 받은 뒤에 화면을 연다.
+        await startSemesterSync();
+        if (!stale) setAccess({ isManager: data.level === 'admin', title: toTitle(data.title) });
       })
       .catch((error) => {
         if (stale) return;
