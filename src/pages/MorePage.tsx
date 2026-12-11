@@ -7,8 +7,7 @@ import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
 import { resetLocalMeetings } from '../data/meetings';
-import { resetLocalMembers, semesterLabel } from '../data/members';
-import { useSemester } from '../data/semester';
+import { resetLocalMembers } from '../data/members';
 import { resetLocalStaff } from '../data/staff';
 import { toggleTheme, useTheme } from '../data/theme';
 
@@ -38,7 +37,6 @@ const groups = [
 
 export default function MorePage() {
   const session = useSession();
-  const semester = useSemester();
   const [done, setDone] = useState(false);
   const theme = useTheme();
 
@@ -66,7 +64,7 @@ export default function MorePage() {
         <section className="hero" aria-label="내 계정">
           <span className="hero-avatar" aria-hidden="true">{session.name ? session.name.slice(0, 1) : <UserIcon />}</span>
           <strong>{session.name || session.title || '관리자'}</strong>
-          <span>{[session.name && (session.title || '관리자'), semesterLabel(semester)].filter(Boolean).join(' · ')}</span>
+          {session.name && <span>{session.title || '관리자'}</span>}
           <small>{session.email}</small>
         </section>
 
