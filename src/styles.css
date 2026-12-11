@@ -24,9 +24,6 @@
   --danger: #b93227;
   --danger-soft: #fbe9e7;
   --alert: #e5372b;
-  /* 하단 탭의 물방울 표시: 불투명한 색과 전체 투명도 */
-  --blob: #f1e2c1;
-  --blob-opacity: 1;
   --shadow: 0 6px 24px #1b1a1826;
   --scrim: #1b1a1866;
 
@@ -69,8 +66,6 @@
     --accent-soft: #ddbd8426;
     --danger: #ee8076;
     --danger-soft: #ee807622;
-    --blob: #ddbd84;
-    --blob-opacity: .17;
     --shadow: 0 6px 24px #000a;
     --scrim: #000000a6;
   }
@@ -203,39 +198,19 @@ button.row:active { background: var(--raised); }
 .tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: var(--t-micro); font-weight: 500; color: var(--muted); text-decoration: none; transition: color .25s; }
 .tab-icon { display: grid; place-items: center; }
 .tab.active { color: var(--accent); font-weight: 700; }
-/* 선택된 탭의 배경. 아이콘과 글자를 함께 덮고, 탭을 옮기면 물방울처럼 옮겨 간다.
-   큰 방울(.blob-main)이 먼저 가고 작은 방울(.blob-tail)이 늦게 따라오며, 가는 목(.blob-neck)이 둘을 잇는다.
-   #tab-goo 필터(App.tsx)가 가까이 있는 두 방울을 하나의 액체처럼 이어 붙여서,
-   이동하는 동안 가늘게 늘어졌다가 도착 지점에서 다시 한 덩어리로 합쳐진다.
-   큰 방울은 이동 중에 살짝 줄었다가 도착하며 통통하게 돌아오고, 좌우로는 탭 밖으로 나가지 않는다.
-   필터가 투명도를 기준으로 모양을 만들기 때문에 방울은 불투명하게 칠하고 전체 투명도는 바깥에서 준다. */
+/* 선택된 탭의 배경. 아이콘과 글자를 함께 덮되 탭 칸보다 좌우로 좁다.
+   탭을 옮기면 바깥 요소가 목적지까지 한 번에 미끄러지고(지나치지 않음),
+   안쪽 요소가 가는 동안 가로로 늘어났다가 도착하며 살짝 눌렸다 돌아와 쫀득한 느낌을 낸다. */
 .tab-indicator {
-  --step: calc((100% - 12px) / var(--tabs));
-  --shift: translateX(calc(var(--index) * 100%));
-  position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
-  filter: url(#tab-goo); opacity: var(--blob-opacity); pointer-events: none;
+  position: absolute; top: 7px; bottom: 7px; left: 6px; width: calc((100% - 12px) / var(--tabs)); padding: 0 11px;
+  transform: translateX(calc(var(--index) * 100%)); transition: transform .5s cubic-bezier(.5, 0, .2, 1); pointer-events: none;
 }
-.tab-indicator {
-  --lead: .46s cubic-bezier(.4, 0, .1, 1);
-  --trail: .74s cubic-bezier(.62, 0, .2, 1) .03s;
-}
-.blob-main, .blob-tail { position: absolute; left: 6px; width: var(--step); transform: var(--shift); }
-.blob-main { top: 6px; bottom: 6px; transition: transform var(--lead); }
-/* 두 방울을 잇는 가는 목. 한쪽 끝은 큰 방울을, 다른 쪽 끝은 작은 방울을 따라간다. 멈춰 있을 때는 큰 방울 안에 숨는다. */
-.blob-neck {
-  position: absolute; top: 50%; height: 18px; margin-top: -9px; border-radius: var(--r-full); background: var(--blob);
-  left: calc(6px + (var(--index) + .5) * var(--step) - 9px);
-  right: calc(6px + (var(--tabs) - var(--index) - .5) * var(--step) - 9px);
-}
-.tab-indicator[data-dir='forward'] .blob-neck { transition: right var(--lead), left var(--trail); }
-.tab-indicator[data-dir='back'] .blob-neck { transition: left var(--lead), right var(--trail); }
-.blob-main span { display: block; width: 100%; height: 100%; border-radius: var(--r-full); background: var(--blob); animation: blob-shape .78s var(--ease); }
-.blob-tail { top: 50%; height: 36px; margin-top: -18px; display: grid; place-items: center; transition: transform var(--trail); }
-.blob-tail::before { content: ''; width: 36px; height: 36px; border-radius: 50%; background: var(--blob); }
-@keyframes blob-shape {
+.tab-indicator span { display: block; width: 100%; height: 100%; border-radius: var(--r-full); background: var(--accent-soft); animation: tab-chew .62s cubic-bezier(.3, 0, .3, 1); }
+@keyframes tab-chew {
   0% { transform: scale(1); }
-  32% { transform: scale(.86, .82); }
-  74% { transform: scale(.97, 1.05); }
+  38% { transform: scale(1.34, .8); }
+  72% { transform: scale(.93, 1.07); }
+  88% { transform: scale(1.02, .99); }
   100% { transform: scale(1); }
 }
 

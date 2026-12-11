@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { JOIN_CHANGED, joinStore } from './data/join';
@@ -42,11 +42,6 @@ export default function App() {
   const { pathname } = useLocation();
   const active = tabs.findIndex((tab) => pathname === tab.to || pathname.startsWith(tab.to + '/'));
 
-  // 물방울이 어느 쪽으로 가는지. 목의 어느 끝이 큰 방울을 따라갈지 정하는 데 쓴다.
-  const previous = useRef(active);
-  const direction = active >= previous.current ? 'forward' : 'back';
-  useEffect(() => { previous.current = active; }, [active]);
-
   return (
     <div className="app">
       <Routes>
@@ -59,21 +54,8 @@ export default function App() {
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
       <nav className="tabbar" aria-label="주요 메뉴" style={{ '--tabs': tabs.length, '--index': Math.max(active, 0) } as CSSProperties}>
-        {active >= 0 && (
-          <span className="tab-indicator" data-dir={direction} aria-hidden="true">
-            <span className="blob-tail" />
-            <span className="blob-neck" />
-            {/* key가 바뀔 때마다 안쪽 요소가 새로 만들어져 모양 애니메이션이 다시 재생된다. */}
-            <span className="blob-main"><span key={active} /></span>
-          </span>
-        )}
-        {/* 가까이 있는 방울들을 액체처럼 이어 붙이는 필터: 흐리게 한 뒤 경계를 다시 또렷하게 만든다. */}
-        <svg className="sr-only" aria-hidden="true">
-          <filter id="tab-goo">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="6" />
-            <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" />
-          </filter>
-        </svg>
+        {/* key가 바뀔 때마다 안쪽 요소가 새로 만들어져 늘어나는 애니메이션이 다시 재생된다. */}
+        {active >= 0 && <span className="tab-indicator" aria-hidden="true"><span key={active} /></span>}
         {tabs.map(({ to, label, icon: Icon }) => {
           const alert = to === '/more' && pending;
           return (
