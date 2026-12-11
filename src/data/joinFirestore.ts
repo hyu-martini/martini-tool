@@ -2,7 +2,7 @@
 //   joinForms/{학기}                       신청 설정 (누구나 읽기, 운영진만 쓰기)
 //   joinForms/{학기}/applications/{학번}   신청 (누구나 만들기, 운영진만 읽기·처리)
 // 문서 ID가 학번이라 같은 학기에 같은 학번으로 두 번 신청할 수 없다.
-import { collection, deleteDoc, doc, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, updateDoc, type DocumentData } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, updateDoc, type DocumentData } from 'firebase/firestore';
 import { getDb, isPermissionDenied } from './firebase';
 import {
   ALREADY_MEMBER_MESSAGE, APPLY_BLOCKED_MESSAGE, cleanApplicationInput, emptyForm, sortByOldest,
@@ -63,6 +63,10 @@ export function createFirestoreJoinStore(): JoinStore {
     async listApplications(semester) {
       const snap = await getDocs(applicationsRef(semester));
       return sortByOldest(snap.docs.map((d) => toApplication(semester, d.id, d.data())));
+    },
+
+    async countApplications(semester) {
+      return (await getCountFromServer(applicationsRef(semester))).data().count;
     },
 
     async setPaid(application, paid) {

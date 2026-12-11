@@ -15,8 +15,8 @@ export function usePendingApplicationCount(recheck?: unknown): number {
     if (!isManager) return setCount(0);
     let stale = false;
     const check = () => {
-      joinStore.listApplications(semester)
-        .then((rows) => { if (!stale) setCount(rows.length); })
+      joinStore.countApplications(semester)
+        .then((total) => { if (!stale) setCount(total); })
         .catch(() => {});
     };
     check();

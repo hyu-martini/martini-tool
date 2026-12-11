@@ -34,6 +34,7 @@ export interface JoinStore {
   // 운영진만
   saveForm(form: JoinForm): Promise<void>;
   listApplications(semester: string): Promise<Application[]>;
+  countApplications(semester: string): Promise<number>; // 처리할 신청 수. 목록을 내려받지 않고 수만 묻는다
   setPaid(application: Application, paid: boolean): Promise<void>;
   accept(application: Application): Promise<void>; // 명부에 넣고 신청을 지운다
   reject(application: Application): Promise<void>; // 신청을 지운다

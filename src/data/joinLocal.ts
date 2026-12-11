@@ -72,6 +72,9 @@ export function createLocalJoinStore(members: MemberStore): JoinStore & { reset(
     async listApplications(semester) {
       return sortByOldest(state.applications.filter((a) => a.semester === semester));
     },
+    async countApplications(semester) {
+      return state.applications.filter((a) => a.semester === semester).length;
+    },
     async setPaid(application, paid) {
       commit({ ...state, applications: state.applications.map((a) => (a.semester === application.semester && a.id === application.id ? { ...a, paid } : a)) });
     },
