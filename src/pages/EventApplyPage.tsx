@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
+import type { MemberSession } from '../auth/memberSession';
+import PageHeader from '../components/PageHeader';
 import { CalendarIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, PinIcon, UsersIcon, WalletIcon } from '../components/icons';
 import { accountNumber } from '../data/accountModel';
 import { describeError } from '../data/firebase';
-import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ApplicantInput, type ClubEvent } from '../data/events';
+import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ApplicantInput, type ClubEvent, type EventApplication } from '../data/events';
 
 // 저장된 계좌 한 줄("국민 123-45-678901 (예금주 홍길동)")을 은행·번호·예금주로 나눈다. 형식이 다르면 통째로 보여준다.
 function accountParts(text: string): { bank: string; number: string; holder: string } {
@@ -19,30 +21,49 @@ function accountParts(text: string): { bank: string; number: string; holder: str
 // 로그인 없이 여는 행사 신청 화면. 운영진이 공유한 링크로 들어온다.
 // 위에는 행사 안내(유형·상태, 제목, 일시·장소·참가비·정원, 활동 안내, 신청과 취소 기한)를,
 // 아래에는 신청 카드를 둔다. 신청을 마치면 입금 계좌가 담긴 신청 내역 카드로 바뀐다.
-export default function EventApplyPage() {
-  const { semester = '', id = '' } = useParams();
+// 부원 화면의 행사 탭에서도 같은 화면을 쓴다(member를 준다). 이때는 로그인한 이름과 학번으로 바로 신청·취소하고,
+// 이미 신청한 행사는 신청 내역부터 보여준다.
+export default function EventApplyPage({ member }: { member?: MemberSession }) {
+  const params = useParams();
+  const semester = member ? member.semester : params.semester ?? '';
+  const id = params.id ?? '';
+  const me = member ? { name: member.name, studentId: member.studentId } : null;
+  // 부원 화면에서만 읽는 내 신청 (입금 확인 여부를 보여준다)
+  const [mine, setMine] = useState<EventApplication | null>(null);
   // undefined: 불러오는 중, null: 없는 행사이거나 초안
   const [event, setEvent] = useState<ClubEvent | null | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
   // apply: 안내와 신청, applied: 신청 완료, cancel: 취소 입력, cancelled: 취소 완료
   const [view, setView] = useState<'apply' | 'applied' | 'cancel' | 'cancelled'>('apply');
-  const [applicant, setApplicant] = useState<ApplicantInput>({ name: '', studentId: '' });
+  const [applicant, setApplicant] = useState<ApplicantInput>(me ?? { name: '', studentId: '' });
   const go = (next: typeof view) => { setView(next); window.scrollTo(0, 0); };
 
   useEffect(() => {
     let stale = false;
-    eventStore.get(semester, id)
-      .then((value) => { if (!stale) setEvent(value); })
-      .catch((error) => { if (!stale) setLoadError(describeError(error)); });
+    (async () => {
+      const value = await eventStore.get(semester, id);
+      // 내 신청 여부는 못 읽어도 행사 안내는 보여준다.
+      const applied = value && member ? await eventStore.myApplication(value, member.studentId).catch(() => null) : null;
+      if (stale) return;
+      setMine(applied);
+      if (applied) setView('applied');
+      setEvent(value);
+    })().catch((error) => { if (!stale) setLoadError(describeError(error)); });
     return () => { stale = true; };
-  }, [semester, id]);
+  }, [semester, id, member?.studentId]);
+
+  // 부원 화면: 신청·취소한 뒤 내 신청을 다시 읽는다.
+  async function afterApply(input: ApplicantInput) {
+    setApplicant(input);
+    if (member && event) setMine(await eventStore.myApplication(event, member.studentId).catch(() => null));
+    go('applied');
+  }
 
   const status = event ? eventStatus(event) : null;
   const heading = !loadError && !!event && status !== 'draft';
 
-  return (
-    <div className="app">
-      <main className="gate join">
+  const body = (
+      <main className={`gate join ${member ? 'ev-member' : ''}`}>
         <div className="gate-brand ev-brand">
           <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
           {/* 로고 옆에 유형·상태와 제목을 둔다. 행사 안내, 신청 내역, 취소 화면이 모두 같은 머리를 쓴다. */}
@@ -73,6 +94,7 @@ export default function EventApplyPage() {
             <span className="ev-mark"><CheckIcon /></span>
             <span className="ev-eyebrow">신청 내역</span>
             <h2>신청이 접수되었습니다</h2>
+            {mine && event.fee && <div><span className={`ev-status ${mine.paid ? 'on' : ''}`}>{mine.paid ? '입금 확인' : '입금 전'}</span></div>}
             <p>{applicant.name}님 · {formatWhen(event.startsAt)}{event.location && <><br />{event.location}</>}</p>
             <div className="ev-box">
               {event.fee && <AccountBlock event={event} />}
@@ -96,8 +118,17 @@ export default function EventApplyPage() {
           <section className="ev-card">
             <span className="ev-eyebrow">행사 신청</span>
             <h2>신청 취소</h2>
-            <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
-            <CancelForm event={event} initial={applicant} onDone={(input) => { setApplicant(input); go('cancelled'); }} onBack={() => go('apply')} />
+            {me ? (
+              <>
+                <p className="ev-note">{me.name}님의 신청을 취소할까요? 다시 신청하면 순서가 맨 뒤가 됩니다. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
+                <MemberCancel event={event} me={me} onDone={() => { setMine(null); go('cancelled'); }} onBack={() => go('applied')} />
+              </>
+            ) : (
+              <>
+                <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
+                <CancelForm event={event} initial={applicant} onDone={(input) => { setApplicant(input); go('cancelled'); }} onBack={() => go('apply')} />
+              </>
+            )}
           </section>
         ) : (
           <>
@@ -123,7 +154,7 @@ export default function EventApplyPage() {
               <span className="ev-eyebrow">행사 신청</span>
               <h2 id="apply-title">{status === 'open' ? '참가 신청' : status && STATUS_LABEL[status]}</h2>
               {status === 'open' ? (
-                <ApplyForm event={event} onDone={(input) => { setApplicant(input); go('applied'); }} />
+                <ApplyForm event={event} me={me} onDone={(input) => void afterApply(input)} />
               ) : (
                 <p className="ev-note" role="status">
                   {status === 'scheduled' && `${formatWhen(event.opensAt)}부터 신청할 수 있습니다.`}
@@ -133,12 +164,45 @@ export default function EventApplyPage() {
                 </p>
               )}
             </section>
-            {canCancel(event) && (
+            {!member && canCancel(event) && (
               <button type="button" className="button quiet" onClick={() => go('cancel')}>이미 신청했다면 · 신청 취소</button>
             )}
           </>
         )}
       </main>
+  );
+
+  if (!member) return <div className="app">{body}</div>;
+  return (
+    <>
+      <PageHeader title="행사" back={{ to: '/events', label: '행사 목록' }} />
+      {body}
+    </>
+  );
+}
+
+// 부원 화면의 취소: 로그인한 이름과 학번으로 바로 취소한다.
+function MemberCancel({ event, me, onDone, onBack }: { event: ClubEvent; me: ApplicantInput; onDone: () => void; onBack: () => void }) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function cancel() {
+    setBusy(true);
+    setError('');
+    try {
+      await eventStore.cancel(event, me);
+      onDone();
+    } catch (err) {
+      setError(describeError(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="form">
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="button" className="button danger" onClick={() => void cancel()} disabled={busy}>{busy ? '취소하는 중' : '신청 취소'}</button>
+      <button type="button" className="button" onClick={onBack} disabled={busy}>돌아가기</button>
     </div>
   );
 }
@@ -179,7 +243,7 @@ function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; init
   );
 }
 
-function ApplyForm({ event, onDone }: { event: ClubEvent; onDone: (input: ApplicantInput) => void }) {
+function ApplyForm({ event, me, onDone }: { event: ClubEvent; me: ApplicantInput | null; onDone: (input: ApplicantInput) => void }) {
   const [values, setValues] = useState({ name: '', studentId: '' });
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
@@ -190,12 +254,23 @@ function ApplyForm({ event, onDone }: { event: ClubEvent; onDone: (input: Applic
     setBusy(true);
     setError('');
     try {
-      await eventStore.apply(event, values);
-      onDone({ name: values.name.trim(), studentId: values.studentId });
+      await eventStore.apply(event, me ?? values);
+      onDone(me ?? { name: values.name.trim(), studentId: values.studentId });
     } catch (err) {
       setError(describeError(err));
       setBusy(false);
     }
+  }
+
+  // 부원 화면: 로그인한 정보로 신청하므로 입력 칸 없이 바로 신청한다.
+  if (me) {
+    return (
+      <form className="form" onSubmit={submit}>
+        <p className="ev-note"><strong>{me.name}</strong>님({me.studentId})의 부원 정보로 신청합니다.</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" className="button primary" disabled={busy}>{busy ? '신청 중' : <>신청하기<ChevronIcon /></>}</button>
+      </form>
+    );
   }
 
   return (

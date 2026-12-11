@@ -14,7 +14,7 @@ interface EventRow { event: ClubEvent; mine: EventApplication | null }
 const DAY = 86400000;
 
 // 부원에게 알릴 것을 지금 자료에서 만들어 낸다.
-// 비품 알림을 누르면 반납 창이, 행사 알림을 누르면 그 행사의 상세 창이 열린다.
+// 비품 알림을 누르면 반납 창이, 행사 알림을 누르면 그 행사의 신청 화면이 열린다.
 function buildNotices(loans: GearLoan[], rows: EventRow[], now: number): Notice[] {
   const notices: Notice[] = [];
   const today = dayString(new Date(now));
@@ -28,7 +28,7 @@ function buildNotices(loans: GearLoan[], rows: EventRow[], now: number): Notice[
 
   const upcoming = rows.filter((r) => r.event.endsAt > now).sort((a, b) => a.event.startsAt - b.event.startsAt);
   for (const { event, mine } of upcoming) {
-    const base = { to: '/events', state: { openEvent: event.id } };
+    const base = { to: `/events/${event.id}` };
     if (mine) {
       // 내가 신청한 행사: 취소됨, 참가비 미확인, 곧 시작, 신청 완료 순으로 알린다.
       if (event.status === 'cancelled') {
