@@ -37,7 +37,8 @@ service cloud.firestore {
     match /admins/{uid} {
       // 본인 문서는 권한 확인용으로 읽을 수 있다.
       allow get: if request.auth != null && (request.auth.uid == uid || isManager());
-      allow list: if isManager();
+      // 목록은 운영진이면 읽는다. 회의록의 출석 칸이 운영진 명단을 여기서 만든다.
+      allow list: if isAdmin();
       // 직책은 회장, 부회장, 운영진 중 하나이고 직책이 곧 권한이다.
       // 관리자 계정(level이 'admin')은 처음 등록된 것뿐이다. 새로 만들 수 없고, 이름 말고는 누구도 고칠 수 없고 지울 수도 없다.
       // 그래서 모든 권한을 가진 계정이 하나도 없는 상태가 되지 않는다.
@@ -120,7 +121,7 @@ service cloud.firestore {
           && request.resource.data.body.size() <= 50000;
       }
 
-      // 회의 출석을 기록할 운영진 명단. 문서는 list 하나뿐이고 명부의 학번을 담는다.
+      // 예전에 쓰던 회의 운영진 명단. 지금은 admins에서 명단을 만들어 쓰지 않는다. 남아 있는 문서를 위해 규칙만 둔다.
       match /meetingStaff/{docId} {
         allow read: if isAdmin();
         allow create, update: if isAdmin()
