@@ -1,18 +1,22 @@
 // 부원 명부의 자료형과 저장소 공통 규칙.
+import { GENDERS, GRADES } from './colleges';
 
 export interface Member {
   id: string;
   semester: string; // 예: "2026-2"
   name: string;
   studentId: string;
+  college: string; // 단과대학. 목록은 colleges.ts
   department: string;
+  grade: string; // '' | '1학년' 등. 목록은 colleges.ts
+  gender: string; // '' | '남성' | '여성'
   phone: string; // 숫자만
   note: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export type MemberFields = Pick<Member, 'semester' | 'name' | 'studentId' | 'department' | 'phone' | 'note'>;
+export type MemberFields = Pick<Member, 'semester' | 'name' | 'studentId' | 'college' | 'department' | 'grade' | 'gender' | 'phone' | 'note'>;
 export type MemberInput = MemberFields & { id?: string };
 
 // 화면은 이 인터페이스만 쓴다. 구현은 membersLocal.ts와 membersFirestore.ts에 있다.
@@ -55,13 +59,18 @@ export function cleanMemberInput(input: MemberInput): MemberFields {
     semester: input.semester,
     name: input.name.trim(),
     studentId: input.studentId.trim(),
+    college: input.college.trim(),
     department: input.department.trim(),
+    grade: input.grade,
+    gender: input.gender,
     phone: input.phone.replace(/\D/g, ''),
     note: input.note.trim(),
   };
   if (!/^\d{4}-[12]$/.test(clean.semester)) throw new Error('학기를 확인해 주세요.');
   if (!clean.name) throw new Error('이름을 입력해 주세요.');
   if (!/^\d{8,10}$/.test(clean.studentId)) throw new Error('학번은 숫자 8~10자리로 입력해 주세요.');
+  if (clean.grade && !(GRADES as readonly string[]).includes(clean.grade)) throw new Error('학년을 확인해 주세요.');
+  if (clean.gender && !(GENDERS as readonly string[]).includes(clean.gender)) throw new Error('성별을 확인해 주세요.');
   if (clean.phone && !/^\d{10,11}$/.test(clean.phone)) throw new Error('연락처는 숫자 10~11자리로 입력해 주세요.');
   return clean;
 }

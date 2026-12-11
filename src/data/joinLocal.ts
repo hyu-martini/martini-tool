@@ -19,8 +19,8 @@ function seed(): State {
   return {
     forms: [{ semester, open: true, fee: '20,000원', account: '예시은행 000-0000-0000 (예금주 마티니)', notice: '' }],
     applications: [
-      { id: '2026000101', semester, name: '한지우', studentId: '2026000101', department: '경제학부', phone: '01000000101', paid: true, createdAt: at(180) },
-      { id: '2026000102', semester, name: '오서준', studentId: '2026000102', department: '건축학부', phone: '01000000102', paid: false, createdAt: at(45) },
+      { id: '2026000101', semester, name: '한지우', studentId: '2026000101', college: '경상대학', department: '경제학부', grade: '1학년', gender: '여성', phone: '01000000101', paid: true, createdAt: at(180) },
+      { id: '2026000102', semester, name: '오서준', studentId: '2026000102', college: '공학대학', department: '건축학부', grade: '2학년', gender: '남성', phone: '01000000102', paid: false, createdAt: at(45) },
     ],
   };
 }
@@ -36,7 +36,11 @@ function persist(state: State) {
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as State;
+    if (raw) {
+      // 단과대학·학년·성별이 생기기 전에 저장된 신청에는 빈 값을 채운다.
+      const saved = JSON.parse(raw) as State;
+      return { ...saved, applications: saved.applications.map((a) => ({ ...a, college: a.college ?? '', grade: a.grade ?? '', gender: a.gender ?? '' })) };
+    }
   } catch {
     // 저장소를 읽을 수 없으면 가상 데이터로 시작한다.
   }
@@ -76,7 +80,7 @@ export function createLocalJoinStore(members: MemberStore): JoinStore & { reset(
       if (roster.some((m) => m.studentId === application.studentId)) throw new Error(ALREADY_MEMBER_MESSAGE);
       await members.save({
         semester: application.semester, name: application.name, studentId: application.studentId,
-        department: application.department, phone: application.phone, note: '',
+        college: application.college, department: application.department, grade: application.grade, gender: application.gender, phone: application.phone, note: '',
       });
       commit({ ...state, applications: without(application) });
     },

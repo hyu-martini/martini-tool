@@ -348,6 +348,11 @@ a.row:active { background: var(--raised); }
 .consent input { width: 24px; height: 24px; flex-shrink: 0; margin: 0; accent-color: var(--accent); }
 .consent strong { display: block; font-size: var(--t-body); line-height: 24px; }
 .consent strong em { font-style: normal; color: var(--danger); }
+.consent-section { margin-top: var(--s3); font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
+.consent-section b { color: var(--text); font-weight: 600; }
+.consent-section p { margin-top: var(--s1); }
+.consent-section ul { margin-top: var(--s1); }
+.choice legend em { font-style: normal; color: var(--danger); }
 .consent ul { margin-top: var(--s2); padding-left: var(--s4); list-style: disc; font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
 
 /* ---------- 행사 ---------- */

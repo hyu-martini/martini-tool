@@ -7,18 +7,18 @@ const KEY = 'martini-tool:members';
 function seed(): Member[] {
   const semester = currentSemester();
   const at = new Date().toISOString();
-  const rows: [string, string, string, string, string][] = [
-    ['김하늘', '2023000001', '소프트웨어학부', '01000000001', '회장'],
-    ['이도윤', '2023000002', '경영학부', '01000000002', '부회장'],
-    ['박서연', '2024000003', '산업디자인학과', '01000000003', ''],
-    ['최민준', '2024000004', '기계공학과', '01000000004', ''],
-    ['정유나', '2025000005', '광고홍보학과', '01000000005', '홍보부'],
-    ['강지호', '2025000006', '전자공학부', '01000000006', ''],
-    ['윤소희', '2026000007', '문화콘텐츠학과', '01000000007', ''],
-    ['임태윤', '2026000008', '화학분자공학과', '01000000008', '교육부'],
+  const rows: [string, string, string, string, string, string, string, string][] = [
+    ['김하늘', '2023000001', '소프트웨어융합대학', '컴퓨터학부', '4학년', '여성', '01000000001', '회장'],
+    ['이도윤', '2023000002', '경상대학', '경영학부', '4학년', '남성', '01000000002', '부회장'],
+    ['박서연', '2024000003', '디자인대학', '산업디자인학과', '3학년', '여성', '01000000003', ''],
+    ['최민준', '2024000004', '공학대학', '기계공학과', '3학년', '남성', '01000000004', ''],
+    ['정유나', '2025000005', '커뮤니케이션&컬처대학', '광고홍보학과', '2학년', '여성', '01000000005', '홍보부'],
+    ['강지호', '2025000006', '공학대학', '전자공학부', '2학년', '남성', '01000000006', ''],
+    ['윤소희', '2026000007', '커뮤니케이션&컬처대학', '문화콘텐츠학과', '1학년', '여성', '01000000007', ''],
+    ['임태윤', '2026000008', '기타', '화학분자공학과', '1학년', '남성', '01000000008', '교육부'],
   ];
-  return rows.map(([name, studentId, department, phone, note], i) => ({
-    id: `seed-${i + 1}`, semester, name, studentId, department, phone, note, createdAt: at, updatedAt: at,
+  return rows.map(([name, studentId, college, department, grade, gender, phone, note], i) => ({
+    id: `seed-${i + 1}`, semester, name, studentId, college, department, grade, gender, phone, note, createdAt: at, updatedAt: at,
   }));
 }
 
@@ -33,7 +33,8 @@ function persist(rows: Member[]) {
 function load(): Member[] {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as Member[];
+    // 단과대학·학년·성별이 생기기 전에 저장된 부원에는 빈 값을 채운다.
+    if (raw) return (JSON.parse(raw) as Member[]).map((m) => ({ ...m, college: m.college ?? '', grade: m.grade ?? '', gender: m.gender ?? '' }));
   } catch {
     // 저장소를 읽을 수 없으면 가상 데이터로 시작한다.
   }

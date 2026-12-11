@@ -138,7 +138,9 @@ function ApplicationSheet({ application, onClose, onChanged, onDone }: Applicati
 
       <dl className="detail">
         <div><dt>학번</dt><dd>{application.studentId}</dd></div>
-        <div><dt>학과</dt><dd>{application.department}</dd></div>
+        <div><dt>학과</dt><dd>{[application.college, application.department].filter(Boolean).join(' · ')}</dd></div>
+        <div><dt>학년</dt><dd>{application.grade || '-'}</dd></div>
+        <div><dt>성별</dt><dd>{application.gender || '-'}</dd></div>
         <div><dt>연락처</dt><dd><a href={`tel:${application.phone}`}>{formatPhone(application.phone)}</a></dd></div>
       </dl>
 

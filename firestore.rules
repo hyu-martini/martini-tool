@@ -54,14 +54,18 @@ service cloud.firestore {
         allow read, delete: if isAdmin();
         allow create, update: if isAdmin()
           && semester.matches('^[0-9]{4}-[12]$')
-          && request.resource.data.keys().hasOnly(['name', 'studentId', 'department', 'phone', 'note', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['name', 'studentId', 'college', 'department', 'grade', 'gender', 'phone', 'note', 'createdAt', 'updatedAt'])
           && request.resource.data.studentId == studentId
           && studentId.matches('^[0-9]{8,10}$')
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 30
+          && request.resource.data.college is string
+          && request.resource.data.college.size() <= 40
           && request.resource.data.department is string
           && request.resource.data.department.size() <= 40
+          && request.resource.data.grade in ['', '1학년', '2학년', '3학년', '4학년', '5학년 이상']
+          && request.resource.data.gender in ['', '남성', '여성']
           && request.resource.data.phone is string
           && request.resource.data.phone.matches('^([0-9]{10,11})?$')
           && request.resource.data.note is string
@@ -156,16 +160,21 @@ service cloud.firestore {
         // 누구나 신청할 수 있지만, 신청을 받는 중일 때 정해진 형식으로 한 번만 만들 수 있다.
         // 이미 있는 문서는 수정 요청이 되므로 운영진이 아니면 거절된다.
         allow create: if get(/databases/$(database)/documents/joinForms/$(semester)).data.open == true
-          && request.resource.data.keys().hasOnly(['name', 'studentId', 'department', 'phone', 'paid', 'createdAt'])
-          && request.resource.data.keys().hasAll(['name', 'studentId', 'department', 'phone', 'paid', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['name', 'studentId', 'college', 'department', 'grade', 'gender', 'phone', 'paid', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'studentId', 'college', 'department', 'grade', 'gender', 'phone', 'paid', 'createdAt'])
           && request.resource.data.studentId == studentId
           && studentId.matches('^[0-9]{8,10}$')
           && request.resource.data.name is string
           && request.resource.data.name.size() > 0
           && request.resource.data.name.size() <= 30
+          && request.resource.data.college is string
+          && request.resource.data.college.size() > 0
+          && request.resource.data.college.size() <= 40
           && request.resource.data.department is string
           && request.resource.data.department.size() > 0
           && request.resource.data.department.size() <= 40
+          && request.resource.data.grade in ['1학년', '2학년', '3학년', '4학년', '5학년 이상']
+          && request.resource.data.gender in ['남성', '여성']
           && request.resource.data.phone is string
           && request.resource.data.phone.matches('^[0-9]{10,11}$')
           && request.resource.data.paid == false

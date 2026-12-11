@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import DepartmentPicker from '../components/DepartmentPicker';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { BellIcon, ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
 import { Link } from 'react-router-dom';
+import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
 import { JOIN_CHANGED, joinStore } from '../data/join';
 import { formatPhone, memberStore, semesterLabel, type Member } from '../data/members';
@@ -257,7 +259,9 @@ function MemberDetail({ member, onClose, onEdit, onCopied, onRemoved }: DetailPr
 
       <dl className="detail">
         <div><dt>학번</dt><dd>{member.studentId}</dd></div>
-        <div><dt>학과</dt><dd>{member.department || '-'}</dd></div>
+        <div><dt>학과</dt><dd>{[member.college, member.department].filter(Boolean).join(' · ') || '-'}</dd></div>
+        <div><dt>학년</dt><dd>{member.grade || '-'}</dd></div>
+        <div><dt>성별</dt><dd>{member.gender || '-'}</dd></div>
         <div><dt>연락처</dt><dd>{member.phone ? formatPhone(member.phone) : '-'}</dd></div>
         <div><dt>메모</dt><dd className="note">{member.note || '-'}</dd></div>
       </dl>
@@ -292,7 +296,10 @@ function MemberForm({ member, semester, onClose, onSaved }: FormProps) {
   const [form, setForm] = useState({
     name: member?.name ?? '',
     studentId: member?.studentId ?? '',
+    college: member?.college ?? '',
     department: member?.department ?? '',
+    grade: member?.grade ?? '',
+    gender: member?.gender ?? '',
     phone: member?.phone ?? '',
     note: member?.note ?? '',
   });
@@ -325,10 +332,25 @@ function MemberForm({ member, semester, onClose, onSaved }: FormProps) {
           <input value={form.studentId} onChange={digits('studentId')} inputMode="numeric" autoComplete="off" enterKeyHint="next" required maxLength={10} placeholder="2026012345" />
           <small>숫자 8~10자리. 같은 학기에 겹칠 수 없습니다.</small>
         </label>
+        <DepartmentPicker college={form.college} department={form.department} onChange={(value) => setForm((f) => ({ ...f, ...value }))} />
         <label className="field">
-          <span>학과</span>
-          <input value={form.department} onChange={set('department')} autoComplete="off" enterKeyHint="next" maxLength={40} />
+          <span>학년</span>
+          <select value={form.grade} onChange={set('grade')}>
+            <option value="">미입력</option>
+            {GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
+          </select>
         </label>
+        <fieldset className="choice">
+          <legend>성별</legend>
+          <div className="segmented">
+            {['', ...GENDERS].map((value) => (
+              <label key={value || 'none'}>
+                <input type="radio" name="gender" checked={form.gender === value} onChange={() => setForm((f) => ({ ...f, gender: value }))} />
+                <span>{value || '미입력'}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <label className="field">
           <span>연락처</span>
           <input value={form.phone} onChange={digits('phone')} type="tel" inputMode="numeric" autoComplete="off" enterKeyHint="next" maxLength={11} placeholder="01012345678" />

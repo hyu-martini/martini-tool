@@ -19,7 +19,10 @@ function toApplication(semester: string, id: string, data: DocumentData): Applic
     semester,
     name: data.name ?? '',
     studentId: data.studentId ?? id,
+    college: data.college ?? '',
     department: data.department ?? '',
+    grade: data.grade ?? '',
+    gender: data.gender ?? '',
     phone: data.phone ?? '',
     paid: data.paid === true,
     createdAt: data.createdAt?.toDate?.().toISOString() ?? '',
@@ -79,7 +82,7 @@ export function createFirestoreJoinStore(): JoinStore {
         const data = current.data();
         tx.set(doc(getDb(), 'semesters', semester), { updatedAt: now }, { merge: true });
         tx.set(target, {
-          name: data.name, studentId: id, department: data.department, phone: data.phone, note: '',
+          name: data.name, studentId: id, college: data.college ?? '', department: data.department, grade: data.grade ?? '', gender: data.gender ?? '', phone: data.phone, note: '',
           createdAt: now, updatedAt: now,
         });
         tx.delete(source);

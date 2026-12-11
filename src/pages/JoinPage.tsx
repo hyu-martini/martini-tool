@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
+import DepartmentPicker from '../components/DepartmentPicker';
 import { CopyIcon } from '../components/icons';
+import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
 import { CONSENT, joinStore, type JoinForm } from '../data/join';
 import { semesterLabel } from '../data/members';
@@ -47,7 +49,7 @@ export default function JoinPage() {
 }
 
 function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
-  const [values, setValues] = useState({ name: '', studentId: '', department: '', phone: '' });
+  const [values, setValues] = useState({ name: '', studentId: '', college: '', department: '', grade: '', gender: '', phone: '' });
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -81,9 +83,24 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
           <span>학번 <em aria-hidden="true">*</em></span>
           <input value={values.studentId} onChange={digits('studentId')} inputMode="numeric" autoComplete="off" enterKeyHint="next" required maxLength={10} placeholder="2026012345" />
         </label>
+        <fieldset className="choice">
+          <legend>성별 <em aria-hidden="true">*</em></legend>
+          <div className="segmented">
+            {GENDERS.map((value) => (
+              <label key={value}>
+                <input type="radio" name="gender" checked={values.gender === value} onChange={() => setValues((v) => ({ ...v, gender: value }))} required />
+                <span>{value}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <DepartmentPicker college={values.college} department={values.department} onChange={(value) => setValues((v) => ({ ...v, ...value }))} required />
         <label className="field">
-          <span>학과 <em aria-hidden="true">*</em></span>
-          <input value={values.department} onChange={set('department')} autoComplete="off" enterKeyHint="next" required maxLength={40} />
+          <span>학년 <em aria-hidden="true">*</em></span>
+          <select value={values.grade} onChange={set('grade')} required>
+            <option value="">선택</option>
+            {GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
+          </select>
         </label>
         <label className="field">
           <span>연락처 <em aria-hidden="true">*</em></span>
@@ -94,7 +111,13 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
           <span>
             <strong>{CONSENT.title} <em aria-hidden="true">*</em></strong>
-            <ul>{CONSENT.items.map((item) => <li key={item}>{item}</li>)}</ul>
+            {CONSENT.sections.map((section) => (
+              <div key={section.heading} className="consent-section">
+                <b>{section.heading}</b>
+                {section.items && <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
+                {section.body?.map((line) => <p key={line}>{line}</p>)}
+              </div>
+            ))}
           </span>
         </label>
 
