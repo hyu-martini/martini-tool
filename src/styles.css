@@ -699,7 +699,8 @@ img { -webkit-user-drag: none; }
 .page-header.tab-head.bare { padding: var(--safe-top) 0 0; }
 
 /* ---------- 레시피와 교육 준비 ---------- */
-.list.spaced { margin-top: var(--s3); }
+.list.spaced, .confirm.spaced { margin-top: var(--s3); }
+.ingredients li { padding-right: var(--s2); }
 /* 레시피의 재료 줄: 이름, 한 잔 분량 입력, 빼기 */
 .ingredients { display: grid; gap: var(--s2); }
 .ingredients li { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s1) var(--s2) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); }

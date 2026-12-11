@@ -26,9 +26,18 @@ export interface PrepPlan {
   recipeIds: string[];
   people: number | null; // 실습 인원. null이면 그 행사의 참가 등록 인원을 쓴다
   demo: number; // 앞에서 보여주는 시연 잔 수
+  used: Usage[]; // 교육 뒤에 재고에서 뺀 양. 아직 빼지 않았으면 비어 있다
+  usedAt: string; // 재고에서 뺀 시각. 아직 빼지 않았으면 빈 값
 }
 
-export const EMPTY_PLAN: PrepPlan = { recipeIds: [], people: null, demo: 1 };
+// 재고에서 빼는(뺀) 재료 한 줄.
+export interface Usage {
+  stockId: string;
+  name: string;
+  amount: number;
+}
+
+export const EMPTY_PLAN: PrepPlan = { recipeIds: [], people: null, demo: 1, used: [], usedAt: '' };
 
 // 흘리거나 다시 만드는 분량으로 더 잡는 비율.
 export const SPARE = 0.1;
@@ -42,7 +51,14 @@ export interface RecipeStore {
   remove(recipe: Recipe): Promise<void>;
   getPlan(semester: string, eventId: string): Promise<PrepPlan>;
   savePlan(semester: string, eventId: string, plan: PrepPlan): Promise<void>;
+  // 교육에 쓴 양을 재고에서 빼고, 무엇을 얼마나 뺐는지 계획에 적어 둔다. 재고보다 많이 빼려 하면 있는 만큼만 뺀다.
+  // 실제로 뺀 내용이 담긴 계획을 돌려준다. 한 행사에서 한 번만 할 수 있다.
+  applyUsage(semester: string, eventId: string, plan: PrepPlan, usage: Usage[]): Promise<PrepPlan>;
+  // 뺐던 양을 재고에 되돌리고 기록을 지운다.
+  undoUsage(semester: string, eventId: string, plan: PrepPlan): Promise<PrepPlan>;
 }
+
+export const ALREADY_USED_MESSAGE = '이미 재고에 반영한 행사입니다. 화면을 새로 불러와 주세요.';
 
 export const sortRecipes = (rows: Recipe[]) => rows.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 
@@ -67,7 +83,31 @@ export function cleanRecipeInput(input: RecipeInput): Pick<Recipe, 'name' | 'ing
 
 export function cleanPlan(plan: PrepPlan): PrepPlan {
   const people = plan.people === null ? null : Math.max(0, Math.min(500, Math.round(plan.people)));
-  return { recipeIds: [...new Set(plan.recipeIds)].slice(0, MAX_PLAN_RECIPES), people, demo: Math.max(0, Math.min(20, Math.round(plan.demo))) };
+  return {
+    recipeIds: [...new Set(plan.recipeIds)].slice(0, MAX_PLAN_RECIPES),
+    people,
+    demo: Math.max(0, Math.min(20, Math.round(plan.demo))),
+    used: cleanUsage(plan.used ?? []),
+    usedAt: plan.usedAt ?? '',
+  };
+}
+
+// 0보다 큰 양만 남기고 정수로 맞춘다.
+export const cleanUsage = (usage: Usage[]): Usage[] => usage
+  .map((u) => ({ stockId: u.stockId, name: u.name, amount: Math.round(u.amount) }))
+  .filter((u) => u.stockId && u.amount > 0)
+  .slice(0, 60);
+
+// 교육에 쓴 양의 어림값: 한 잔 분량 × 잔 수. 살 때 더 잡는 여유분은 넣지 않는다.
+// 재고에 남은 양보다 많이 쓸 수는 없으므로 남은 양까지만 잡는다. 재고에서 지워진 품목은 뺀다.
+export function estimateUsage(recipes: Recipe[], stock: StockItem[], cups: number): (Usage & { unit: StockUnit; have: number })[] {
+  const perCup = new Map<string, number>();
+  for (const recipe of recipes) for (const i of recipe.ingredients) perCup.set(i.stockId, (perCup.get(i.stockId) ?? 0) + i.amount);
+  return [...perCup]
+    .map(([stockId, amount]) => ({ item: stock.find((s) => s.id === stockId), amount: Math.ceil(amount * cups) }))
+    .filter((row): row is { item: StockItem; amount: number } => Boolean(row.item))
+    .map(({ item, amount }) => ({ stockId: item.id, name: item.name, unit: item.unit, have: item.quantity, amount: Math.min(amount, item.quantity) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
 }
 
 // 재료 하나의 계산 결과.

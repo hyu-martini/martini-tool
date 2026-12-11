@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
+import Sheet from '../components/Sheet';
 import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, CopyIcon } from '../components/icons';
 import { equipmentStore, type StockItem } from '../data/equipment';
 import { eventStore, type ClubEvent } from '../data/events';
 import { describeError } from '../data/firebase';
-import { amountText, computeNeeds, EMPTY_PLAN, haveText, MAX_PLAN_RECIPES, recipeStore, shoppingText, type PrepPlan, type Recipe } from '../data/recipes';
+import { amountText, computeNeeds, EMPTY_PLAN, estimateUsage, haveText, MAX_PLAN_RECIPES, recipeStore, shoppingText, type PrepPlan, type Recipe, type Usage } from '../data/recipes';
 import { useSemester } from '../data/semester';
 
 interface Loaded {
@@ -19,6 +20,7 @@ interface Loaded {
 
 // 교육 준비: 만들 칵테일과 인원을 고르면 재료별로 필요한 양과 지금 재고에서 모자란 양을 계산한다.
 // 실습은 한 사람이 한 잔씩이고, 시연 잔과 여유분을 더한다. 고른 내용은 행사마다 기억한다.
+// 교육이 끝나면 쓴 만큼을 재고에서 한 번 뺄 수 있고, 잘못 뺐으면 되돌릴 수 있다.
 export default function EventPrepPage() {
   const { id = '' } = useParams();
   const semester = useSemester();
@@ -28,6 +30,9 @@ export default function EventPrepPage() {
   const [loadError, setLoadError] = useState('');
   const { show, toast } = useToast();
   const loaded = useRef(false);
+  const [using, setUsing] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
     setLoadError('');
@@ -68,6 +73,21 @@ export default function EventPrepPage() {
       show(short.length > 0 ? '장볼 목록을 복사했습니다' : '복사했습니다');
     } catch {
       show('복사하지 못했습니다');
+    }
+  }
+
+  // 뺐던 양을 재고에 되돌린다.
+  async function undo() {
+    setBusy(true);
+    try {
+      setPlan(await recipeStore.undoUsage(semester, id, plan));
+      setUndoing(false);
+      show('재고에 되돌렸습니다');
+      await reload();
+    } catch (error) {
+      show(describeError(error));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -199,11 +219,115 @@ export default function EventPrepPage() {
             )}
 
             <button type="button" className="button primary add-row" onClick={() => void copy()}><CopyIcon />{short.length > 0 ? '장볼 목록 복사' : '준비 결과 복사'}</button>
-         </>
+          </>
+        )}
+
+        {/* 교육이 끝난 뒤: 쓴 만큼을 재고에서 뺀다. 한 행사에서 한 번만 하고, 뺀 내용은 남겨 둔다. */}
+        {plan.usedAt ? (
+          <section aria-label="재고 반영">
+            <h2 className="section-label">재고에서 뺌 · {new Date(plan.usedAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</h2>
+            <ul className="list">
+              {plan.used.map((u) => (
+                <li key={u.stockId}>
+                  <div className="row static">
+                    <span className="row-text"><strong>{u.name}</strong></span>
+                    <span className="amount">−{amountText(u.amount, stock.find((s) => s.id === u.stockId)?.unit ?? '')}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {undoing ? (
+              <div className="confirm spaced">
+                <p>뺐던 양을 재고에 되돌릴까요?</p>
+                <div className="actions">
+                  <button type="button" className="button" onClick={() => setUndoing(false)}>취소</button>
+                  <button type="button" className="button danger" disabled={busy} onClick={() => void undo()}>되돌리기</button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="button add-row" onClick={() => setUndoing(true)}>재고 반영 되돌리기</button>
+            )}
+          </section>
+        ) : chosen.length > 0 && (
+          <button type="button" className="button add-row" onClick={() => setUsing(true)}>쓴 만큼 재고에서 빼기</button>
         )}
       </main>
       {toast}
+
+      {using && (
+        <UsageSheet
+          initial={estimateUsage(chosen, stock, cups)}
+          onClose={() => setUsing(false)}
+          onApply={async (usage) => {
+            setPlan(await recipeStore.applyUsage(semester, id, plan, usage));
+            setUsing(false);
+            show('재고에서 뺐습니다');
+            await reload();
+          }}
+        />
+      )}
     </>
+  );
+}
+
+interface UsageProps {
+  initial: (Usage & { unit: string; have: number })[];
+  onClose: () => void;
+  onApply: (usage: Usage[]) => Promise<void>;
+}
+
+// 재고에서 뺄 양을 확인하고 고친다. 처음 값은 한 잔 분량 × 잔 수이고, 실제로 쓴 양이 다르면 고쳐서 뺀다.
+function UsageSheet({ initial, onClose, onApply }: UsageProps) {
+  const [amounts, setAmounts] = useState(() => initial.map((u) => String(u.amount)));
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await onApply(initial.map((u, i) => ({ stockId: u.stockId, name: u.name, amount: Number(amounts[i] || 0) })));
+    } catch (err) {
+      setError(describeError(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="쓴 만큼 재고에서 빼기" onClose={onClose}>
+      <form className="form" onSubmit={submit}>
+        {/* 입력칸 모양을 다른 입력 화면과 맞추려고 field로 감싼다. */}
+        <div className="field">
+        <ul className="ingredients">
+          {initial.map((u, i) => (
+            <li key={u.stockId}>
+              <span className="row-text">
+                <strong>{u.name}</strong>
+                <small>남음 {amountText(u.have, u.unit)}</small>
+              </span>
+              <span className="fee-input amount-input">
+                <input
+                  value={amounts[i]}
+                  onChange={(e) => setAmounts((rows) => rows.map((row, index) => (index === i ? String(Math.min(u.have, Number(e.target.value.replace(/\D/g, '').slice(0, 7) || 0)) || '') : row)))}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="0"
+                  aria-label={`${u.name}에서 뺄 양`}
+                />
+                <span aria-hidden="true">{u.unit}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="actions">
+          <button type="button" className="button" onClick={onClose} disabled={busy}>취소</button>
+          <button type="submit" className="button primary" disabled={busy || amounts.every((a) => !Number(a))}>{busy ? '빼는 중' : '재고에서 빼기'}</button>
+        </div>
+      </form>
+    </Sheet>
   );
 }
 

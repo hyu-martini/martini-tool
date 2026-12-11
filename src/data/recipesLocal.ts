@@ -1,5 +1,6 @@
 // 브라우저 저장소 구현. Firebase 설정값이 없을 때만 쓰는 개발용이다.
-import { cleanPlan, cleanRecipeInput, EMPTY_PLAN, sortRecipes, type PrepPlan, type Recipe, type RecipeStore } from './recipeModel';
+import type { EquipmentStore } from './equipmentModel';
+import { ALREADY_USED_MESSAGE, cleanPlan, cleanRecipeInput, cleanUsage, EMPTY_PLAN, sortRecipes, type PrepPlan, type Recipe, type RecipeStore, type Usage } from './recipeModel';
 
 const KEY = 'martini-tool:recipes';
 
@@ -19,7 +20,7 @@ function seed(): State {
       recipe('seed-r2', '화이트 레이디', [['seed-1', '보기 진', 45], ['seed-3', '보기 트리플 섹', 15], ['seed-6', '레몬 주스', 15]], '칵테일 잔, 셰이크'),
       recipe('seed-r3', '보드카 사워', [['seed-2', '보기 보드카', 45], ['seed-6', '레몬 주스', 30], ['seed-8', '심플시럽', 15]]),
     ],
-    plans: { 'seed-class': { recipeIds: ['seed-r2', 'seed-r3'], people: null, demo: 1 } },
+    plans: { 'seed-class': { ...EMPTY_PLAN, recipeIds: ['seed-r2', 'seed-r3'] } },
   };
 }
 
@@ -43,7 +44,7 @@ function load(): State {
   return state;
 }
 
-export function createLocalRecipeStore(): RecipeStore & { reset(): Promise<void> } {
+export function createLocalRecipeStore(equipment: EquipmentStore): RecipeStore & { reset(): Promise<void> } {
   let state = load();
   const commit = (next: State) => { state = next; persist(state); };
 
@@ -65,7 +66,32 @@ export function createLocalRecipeStore(): RecipeStore & { reset(): Promise<void>
     },
     // 가상 자료에서는 행사 번호가 학기와 상관없이 하나뿐이라 행사 번호만으로 찾는다.
     async getPlan(_semester, eventId) {
-      return state.plans[eventId] ?? EMPTY_PLAN;
+      return cleanPlan({ ...EMPTY_PLAN, ...state.plans[eventId] });
+    },
+    async applyUsage(_semester, eventId, plan, usage) {
+      if (state.plans[eventId]?.usedAt) throw new Error(ALREADY_USED_MESSAGE);
+      const stock = await equipment.listStock();
+      const used: Usage[] = [];
+      for (const u of cleanUsage(usage)) {
+        const item = stock.find((s) => s.id === u.stockId);
+        const taken = Math.min(u.amount, item?.quantity ?? 0);
+        if (!item || taken <= 0) continue;
+        await equipment.saveStock({ ...item, quantity: item.quantity - taken });
+        used.push({ ...u, amount: taken });
+      }
+      const next = cleanPlan({ ...plan, used, usedAt: new Date().toISOString() });
+      commit({ ...state, plans: { ...state.plans, [eventId]: next } });
+      return next;
+    },
+    async undoUsage(_semester, eventId, plan) {
+      const stock = await equipment.listStock();
+      for (const u of state.plans[eventId]?.used ?? []) {
+        const item = stock.find((s) => s.id === u.stockId);
+        if (item) await equipment.saveStock({ ...item, quantity: item.quantity + u.amount });
+      }
+      const next = cleanPlan({ ...plan, used: [], usedAt: '' });
+      commit({ ...state, plans: { ...state.plans, [eventId]: next } });
+      return next;
     },
     async savePlan(_semester, eventId, plan) {
       commit({ ...state, plans: { ...state.plans, [eventId]: cleanPlan(plan) } });
