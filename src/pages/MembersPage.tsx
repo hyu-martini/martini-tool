@@ -137,14 +137,12 @@ export default function MembersPage() {
           <div className="empty">
             <UsersIcon />
             <strong>{semesterLabel(semester)} 명부가 비어 있습니다</strong>
-            <p>가입 신청을 수락하거나 직접 추가하면 여기에 나타납니다.</p>
             <button type="button" className="button small" onClick={() => setEditing('new')}>부원 추가</button>
           </div>
         ) : visible.length === 0 ? (
           <div className="empty">
             <SearchIcon />
             <strong>검색 결과가 없습니다</strong>
-            <p>이름, 학번, 학과 중 하나로 다시 찾아보세요.</p>
           </div>
         ) : searching ? (
           <>

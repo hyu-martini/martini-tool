@@ -58,7 +58,6 @@ export default function EventsPage() {
           <div className="empty">
             <CalendarIcon />
             <strong>{semesterLabel(semester)} 행사가 없습니다</strong>
-            <p>행사를 만들고 신청 링크를 공유하면 부원이 로그인 없이 신청할 수 있습니다.</p>
             <button type="button" className="button small" onClick={() => setCreating(true)}>행사 만들기</button>
           </div>
         ) : (

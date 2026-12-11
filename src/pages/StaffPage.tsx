@@ -57,7 +57,6 @@ export default function StaffPage() {
               <h2 className="section-label">운영진 {staff.length}</h2>
               <AccountList accounts={staff} me={session.uid} onSelect={setSelected} />
             </section>
-            <p className="hint">앱에 한 번이라도 로그인한 계정이 여기에 나타납니다. 새 운영진은 계정으로 로그인한 뒤 승인을 요청하면 됩니다.</p>
           </>
         )}
       </main>

@@ -62,7 +62,7 @@ export default function AccountPicker({ value, onChange, preselectDefault = fals
         <input value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} placeholder="은행 계좌번호 (예금주)" aria-label={`${label} 직접 입력`} autoComplete="off" />
       )}
       <small>
-        {accounts?.length === 0 ? '등록된 계좌가 없습니다. ' : '신청 링크를 가진 사람은 누구나 볼 수 있습니다. '}
+        {accounts?.length === 0 && '등록된 계좌가 없습니다. '}
         <Link to="/more/accounts">계좌 설정</Link>
       </small>
     </div>

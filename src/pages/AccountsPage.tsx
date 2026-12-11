@@ -52,7 +52,6 @@ export default function AccountsPage() {
         ) : accounts.length === 0 ? (
           <div className="empty">
             <strong>등록된 계좌가 없습니다</strong>
-            <p>회비와 참가비를 받을 계좌를 등록하면 가입 신청과 행사에서 골라 쓸 수 있습니다.</p>
             {isManager && <button type="button" className="button small" onClick={() => setEditing('new')}>계좌 추가</button>}
           </div>
         ) : (
@@ -74,11 +73,7 @@ export default function AccountsPage() {
             {isManager && (
               <button type="button" className="button add-row" onClick={() => setEditing('new')}><PlusIcon />계좌 추가</button>
             )}
-            <p className="hint">
-              가입 신청과 행사에서 입금 계좌를 정할 때 이 목록에서 고릅니다. 기본 계좌는 새로 만들 때 먼저 선택됩니다.
-              {' '}계좌를 고치거나 지워도 이미 안내 중인 가입 신청·행사의 계좌는 바뀌지 않으니, 그 화면에서 다시 골라 주세요.
-              {!isManager && ' 계좌 등록과 수정은 관리자만 할 수 있습니다.'}
-            </p>
+            {!isManager && <p className="hint">계좌 등록과 수정은 관리자만 할 수 있습니다.</p>}
           </>
         )}
       </main>

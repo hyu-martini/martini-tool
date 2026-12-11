@@ -54,7 +54,6 @@ export default function ApplicationsPage() {
           <div className="empty">
             <UsersIcon />
             <strong>처리할 신청이 없습니다</strong>
-            <p>신청 링크는 더보기의 가입 신청에서 공유합니다.</p>
           </div>
         ) : (
           <>

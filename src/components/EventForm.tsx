@@ -121,7 +121,6 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         <label className="field">
           <span>행사 종료 <em aria-hidden="true">*</em></span>
           <input type="datetime-local" value={form.endsAt} onChange={set('endsAt')} required />
-          <small>종료 시간이 지나면 진행 완료로 바뀝니다.</small>
         </label>
         <label className="field">
           <span>신청 시작 <em aria-hidden="true">*</em></span>
@@ -130,17 +129,14 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         <label className="field">
           <span>신청 마감 <em aria-hidden="true">*</em></span>
           <input type="datetime-local" value={form.closesAt} onChange={set('closesAt')} required />
-          <small>행사 시작보다 늦을 수 없습니다.</small>
         </label>
         <label className="field">
           <span>정원 <em aria-hidden="true">*</em></span>
           <input value={form.capacity} onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" autoComplete="off" required maxLength={3} />
-          <small>정원을 넘은 신청은 신청 순서대로 대기가 됩니다.</small>
         </label>
         <label className="field">
           <span>참가비</span>
           <input value={form.fee} onChange={set('fee')} autoComplete="off" maxLength={40} placeholder="5,000원" />
-          <small>비워 두면 무료 행사로 안내하고 입금 확인을 묻지 않습니다.</small>
         </label>
         {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 새 행사는 기본 계좌를 먼저 골라 둔다. */}
         <AccountPicker value={form.account} onChange={(account) => setForm((f) => ({ ...f, account }))} preselectDefault={!event} />

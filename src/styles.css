@@ -353,7 +353,8 @@ a.row:active { background: var(--raised); }
 /* ---------- 행사 ---------- */
 a.card { text-decoration: none; }
 a.card:active { background: var(--raised); }
-.card.spaced, .detail.on-bg + .hint { margin-top: var(--s3); }
+.card.spaced { margin-top: var(--s3); }
+.card > .form { margin-top: var(--s3); }
 .content > .detail.on-bg { margin-top: var(--s3); }
 .badges { display: flex; flex-wrap: wrap; gap: var(--s1); }
 .event-title { font-size: var(--t-heading) !important; font-weight: 700 !important; letter-spacing: -.02em; }

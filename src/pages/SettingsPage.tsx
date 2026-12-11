@@ -63,10 +63,7 @@ export default function SettingsPage() {
             )}
           </li>
         </ul>
-        <p className="hint">
-          명부, 가입 신청, 행사가 이 학기를 보여줍니다. 학기가 바뀔 때 한 번 바꾸면 모든 운영진에게 함께 적용됩니다.
-          {!isManager && ' 학기는 관리자만 바꿀 수 있습니다.'}
-        </p>
+        {!isManager && <p className="hint">학기는 관리자만 바꿀 수 있습니다.</p>}
       </main>
       {toast}
 

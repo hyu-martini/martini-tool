@@ -119,16 +119,13 @@ export default function EventDetailPage() {
           {event.description && <div><dt>안내</dt><dd className="note">{event.description}</dd></div>}
         </dl>
 
-        {event.status === 'draft' ? (
-          <p className="hint">초안은 운영진만 볼 수 있습니다. 수정에서 상태를 공개로 바꾸면 신청 링크가 열립니다.</p>
-        ) : (
+        {event.status !== 'draft' && (
           <section className="card spaced">
             <strong>신청 링크</strong>
             <p className="link-box">{eventLink(event)}</p>
             <div className="actions">
               <button type="button" className="button small primary" onClick={copyLink}><CopyIcon />링크 복사</button>
             </div>
-            <small>이 학기 명부에 이름과 학번이 있는 부원만 신청할 수 있습니다.</small>
           </section>
         )}
 
@@ -136,7 +133,6 @@ export default function EventDetailPage() {
           <div className="empty">
             <UsersIcon />
             <strong>아직 신청이 없습니다</strong>
-            <p>오른쪽 아래의 버튼으로 명부에서 직접 추가할 수도 있습니다.</p>
           </div>
         ) : (
           <>
@@ -150,7 +146,6 @@ export default function EventDetailPage() {
                 <ApplicantList event={event} applications={waiting} offset={event.capacity} onSelect={setSelected} />
               </section>
             )}
-            <p className="hint">참가 등록된 신청을 삭제하면 대기 1번이 자동으로 참가 등록이 됩니다.</p>
           </>
         )}
       </main>
@@ -278,8 +273,6 @@ function ApplicantSheet({ event, application, index, onClose, onChanged, onRemov
         </div>
       </div>
 
-      {!seat.registered && <p className="hint flush">대기 중인 신청입니다. 앞 순서의 신청이 삭제되면 순서대로 참가 등록이 됩니다.</p>}
-
       {seat.registered && event.fee && (
         <button type="button" className={`check-row ${application.paid ? 'on' : ''}`} role="checkbox" aria-checked={application.paid} onClick={togglePaid} disabled={busy}>
           <span className="check-box" aria-hidden="true">{application.paid && <CheckIcon />}</span>
@@ -374,7 +367,7 @@ function AddApplicantSheet({ event, applied, onClose, onAdded }: AddProps) {
         <SearchIcon />
         <input type="search" enterKeyHint="search" placeholder="이름, 학번, 학과" aria-label="부원 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
-      <p className="hint flush" role="status">{message || '누르면 신청 순서의 맨 뒤에 추가됩니다. 모집 기간이 아니어도 추가할 수 있습니다.'}</p>
+      <p className="hint flush" role="status">{message}</p>
       {error && <p className="error" role="alert">{error}</p>}
       {members === null ? (
         !error && <div className="empty" role="status"><p>불러오는 중</p></div>
