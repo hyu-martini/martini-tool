@@ -6,10 +6,11 @@ import RouteStage from '../components/RouteStage';
 import Sheet from '../components/Sheet';
 import TabBar, { type Tab } from '../components/TabBar';
 import { useToast } from '../components/Toast';
-import { BoxIcon, CalendarIcon, ChevronIcon, TagIcon, UserIcon } from '../components/icons';
+import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, MoonIcon, SunIcon, TagIcon, UserIcon } from '../components/icons';
 import { canCancel, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, visibleToMember, type ClubEvent, type EventApplication } from '../data/events';
 import { describeError } from '../data/firebase';
 import { semesterLabel } from '../data/members';
+import { toggleTheme, useTheme } from '../data/theme';
 import MemberEquipment from './MemberEquipment';
 import Skeleton from '../components/Skeleton';
 import { useCached } from '../data/screenCache';
@@ -263,16 +264,24 @@ function PartnersTab() {
 // 내 정보는 실제 로그인 정보다. 아래 메뉴는 자리만 잡아 둔 것이다.
 function MyTab({ member, onLogout }: Props) {
   const [busy, setBusy] = useState(false);
+  const theme = useTheme();
   return (
     <>
-      <PageHeader title="내 정보" />
+      {/* 운영진의 더보기와 같은 모양: 줄도 배경도 없이 오른쪽 끝에 테마 전환과 로그아웃만 띄우고, 프로필이 화면 맨 위에서 시작한다. */}
+      <PageHeader title="내 정보" floating>
+        <div className="header-row tools">
+          <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
+          <button type="button" className="icon-button" disabled={busy} onClick={() => { setBusy(true); void onLogout(); }} aria-label="로그아웃"><LogoutIcon /></button>
+        </div>
+      </PageHeader>
       <main className="content">
         <section className="hero" aria-label="내 계정">
           <span className="hero-avatar" aria-hidden="true">{member.name.slice(0, 1)}</span>
           <strong>{member.name}</strong>
           <span>{semesterLabel(member.semester)} 부원</span>
           <small>{member.studentId}</small>
-          <button type="button" className="button small" disabled={busy} onClick={() => { setBusy(true); void onLogout(); }}>로그아웃</button>
         </section>
         <ul className="list">
           {['회비 납부 확인'].map((menu) => (
