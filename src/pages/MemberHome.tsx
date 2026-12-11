@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
 import PageHeader from '../components/PageHeader';
+import RouteStage from '../components/RouteStage';
 import Sheet from '../components/Sheet';
 import TabBar, { type Tab } from '../components/TabBar';
 import { useToast } from '../components/Toast';
@@ -29,6 +30,7 @@ const tabs: Tab[] = [
 export default function MemberHome({ member, onLogout }: Props) {
   return (
     <div className="app">
+      <RouteStage>
       <Routes>
         <Route path="/events" element={<EventsTab member={member} />} />
         <Route path="/equipment" element={<MemberEquipment member={member} />} />
@@ -36,6 +38,7 @@ export default function MemberHome({ member, onLogout }: Props) {
         <Route path="/my" element={<MyTab member={member} onLogout={onLogout} />} />
         <Route path="*" element={<Navigate to="/events" replace />} />
       </Routes>
+      </RouteStage>
       <TabBar tabs={tabs} />
     </div>
   );

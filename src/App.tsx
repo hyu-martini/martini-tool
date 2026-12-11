@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useSession } from './auth/AuthGate';
+import RouteStage from './components/RouteStage';
 import TabBar from './components/TabBar';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { JOIN_CHANGED, joinStore } from './data/join';
@@ -62,6 +63,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <RouteStage>
       <Routes>
         <Route path="/members" element={<MembersPage />} />
         <Route path="/events" element={<EventsPage />} />
@@ -78,6 +80,7 @@ export default function App() {
         <Route path="/more/settings" element={<ManagerOnly><SettingsPage /></ManagerOnly>} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
+      </RouteStage>
       <TabBar tabs={tabs.map((tab) => (tab.to === '/members' && pending ? { ...tab, alert: '처리할 가입 신청 있음' } : tab))} />
     </div>
   );
