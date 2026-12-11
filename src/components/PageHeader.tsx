@@ -12,11 +12,13 @@ interface Props {
   countUnit?: string;
   // 하위 화면 제목 오른쪽에 놓는 요소
   action?: ReactNode;
-  // 탭 화면 상단에 놓는 도구 (예: 검색)
+  // 탭 화면 맨 위 한 줄의 왼쪽에 놓는 작은 글자 (예: "전체 8명"). 없으면 화면 이름을 쓴다.
+  label?: ReactNode;
+  // 탭 화면 맨 위 한 줄을 통째로 바꿔 놓을 도구 (예: 검색창, 보기 전환)
   children?: ReactNode;
 }
 
-export default function PageHeader({ title, back, count, countUnit = '', action, children }: Props) {
+export default function PageHeader({ title, back, count, countUnit = '', action, label, children }: Props) {
   if (back) {
     return (
       <header className="page-header sub">
@@ -32,10 +34,16 @@ export default function PageHeader({ title, back, count, countUnit = '', action,
     );
   }
 
+  // 탭 화면: 어느 탭이든 같은 높이의 한 줄로 시작한다. 왼쪽에 작은 글자, 오른쪽에 그 화면의 버튼 하나.
   return (
-    <header className={`page-header ${children ? '' : 'bare'}`}>
+    <header className="page-header">
       <h1 className="sr-only">{title}</h1>
-      {children}
+      {children ?? (
+        <div className="header-row">
+          <p className="roster-label">{label ?? title}</p>
+          {action}
+        </div>
+      )}
     </header>
   );
 }

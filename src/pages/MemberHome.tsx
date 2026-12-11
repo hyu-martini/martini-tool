@@ -80,7 +80,7 @@ function EventsTab({ member }: { member: MemberSession }) {
 
   return (
     <>
-      <PageHeader title="행사" />
+      <PageHeader title="행사" label={<>행사{rows && <strong>{rows.length}개</strong>}</>} />
       <main className="content">
         {loadError ? (
           <div className="empty" role="alert">

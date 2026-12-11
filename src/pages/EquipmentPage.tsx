@@ -35,8 +35,8 @@ export default function EquipmentPage() {
 
   return (
     <>
-      <PageHeader title="비품" />
-      <main className="content">
+      {/* 보기 전환을 맨 위 한 줄에 둔다. 스크롤해도 위에 붙어 있다. */}
+      <PageHeader title="비품">
         <div className="segmented view-switch" role="radiogroup" aria-label="보기">
           <label>
             <input type="radio" name="equipment-view" checked={view === 'stock'} onChange={() => setView('stock')} />
@@ -47,7 +47,8 @@ export default function EquipmentPage() {
             <span>대여 비품</span>
           </label>
         </div>
-
+      </PageHeader>
+      <main className="content">
         {view !== 'stock' ? (
           <GearView />
         ) : loadError ? (
