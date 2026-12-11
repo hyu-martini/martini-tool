@@ -41,7 +41,7 @@ export default function EventsPage() {
 
   return (
     <>
-      <PageHeader title="행사" label={<>행사{events && <strong>{events.length}개</strong>}</>} />
+      <PageHeader title="행사" />
 
       <PullToRefresh onRefresh={reload} />
       <main className="content">

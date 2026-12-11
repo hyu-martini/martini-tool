@@ -121,7 +121,7 @@ a { color: inherit; }
 /* ---------- 상단 ---------- */
 .page-header { position: sticky; top: 0; z-index: 10; padding: calc(var(--safe-top) + var(--s3)) var(--s4) var(--s3); background: var(--bg); }
 .page-header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); }
-/* 탭 화면은 큰 제목 없이, 어느 탭이든 같은 높이(46px)의 한 줄로 시작한다. */
+/* 탭 화면의 첫 줄에 보기 전환을 둘 때 */
 .page-header .view-switch { margin: 0; }
 .page-header .segmented span { min-height: 40px; }
 .header-row { display: flex; align-items: center; gap: var(--s2); }
@@ -705,6 +705,12 @@ button.row { padding-right: var(--s4); }
 img { -webkit-user-drag: none; }
 /* 연결이 끊겼을 때 화면 위에 뜨는 알림 */
 .offline { position: fixed; z-index: 50; top: calc(var(--safe-top) + var(--s2)); left: 50%; transform: translateX(-50%); padding: var(--s2) var(--s4); border-radius: var(--r-full); background: var(--text); color: var(--bg); font-size: var(--t-caption); font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); animation: toast-in .25s var(--ease); pointer-events: none; }
+
+/* 탭 화면의 첫 줄은 위에 고정하지 않는다. 줄도 배경도 없이 내용의 일부로 두고 함께 스크롤된다.
+   (안쪽 화면의 뒤로 가기와 제목 줄은 그대로 위에 붙어 있다.) */
+.page-header.tab-head:not(.floating) { position: static; padding-bottom: 0; background: none; }
+.page-header.tab-head::after { display: none; }
+.page-header.tab-head.bare { padding: var(--safe-top) 0 0; }
 
 /* ---------- 여기까지 앱 마감 ---------- */
 

@@ -81,7 +81,7 @@ function EventsTab({ member }: { member: MemberSession }) {
 
   return (
     <>
-      <PageHeader title="행사" label={<>행사{rows && <strong>{rows.length}개</strong>}</>} />
+      <PageHeader title="행사" />
       <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
