@@ -243,7 +243,7 @@ service cloud.firestore {
       // 가입 신청. 문서 ID는 학번이다. 조건은 src/data/joinModel.ts의 검증과 같다.
       match /applications/{studentId} {
         // 누구나 신청할 수 있지만, 신청을 받는 중일 때 정해진 형식으로 한 번만 만들 수 있다.
-        // 이미 있는 문서는 수정 요청이 되므로 운영진이 아니면 거절된다.
+        // 이미 있는 문서는 수정 요청이 되므로 아래 조건에 맞지 않으면 거절된다.
         allow create: if get(/databases/$(database)/documents/joinForms/$(semester)).data.open == true
           && request.resource.data.keys().hasOnly(['name', 'studentId', 'college', 'department', 'grade', 'gender', 'phone', 'paid', 'createdAt'])
           && request.resource.data.keys().hasAll(['name', 'studentId', 'college', 'department', 'grade', 'gender', 'phone', 'paid', 'createdAt'])
@@ -265,10 +265,11 @@ service cloud.firestore {
           && request.resource.data.paid == false
           && request.resource.data.createdAt == request.time;
 
-        allow read, delete: if isAdmin();
+        // 신청을 보고 수락·거절하는 일은 회장·부회장과 관리자 계정만 한다. 직책이 운영진인 계정은 볼 수 없다.
+        allow read, delete: if isManager();
 
-        // 운영진은 입금 확인 여부만 바꿀 수 있다.
-        allow update: if isAdmin()
+        // 입금 확인 여부만 바꿀 수 있다.
+        allow update: if isManager()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid'])
           && request.resource.data.paid is bool;
       }

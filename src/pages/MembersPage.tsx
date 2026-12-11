@@ -11,6 +11,7 @@ import { describeError } from '../data/firebase';
 import { JOIN_CHANGED, joinStore } from '../data/join';
 import { formatPhone, memberStore, semesterLabel, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
+import { useSession } from '../auth/AuthGate';
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const PLAIN: Record<string, string> = { ㄲ: 'ㄱ', ㄸ: 'ㄷ', ㅃ: 'ㅂ', ㅆ: 'ㅅ', ㅉ: 'ㅈ' };
@@ -36,6 +37,8 @@ function groupByInitial(members: Member[]): [string, Member[]][] {
 
 export default function MembersPage() {
   const semester = useSemester();
+  // 가입 신청은 회장·부회장과 관리자 계정만 본다. 운영진에게는 알림 버튼을 보여주지 않는다.
+  const { isManager } = useSession();
   const [members, setMembers] = useState<Member[] | null>(null);
   const [loadError, setLoadError] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -63,6 +66,7 @@ export default function MembersPage() {
   useEffect(() => {
     let stale = false;
     const check = () => {
+      if (!isManager) return;
       joinStore.listApplications(semester)
         .then((rows) => { if (!stale) setPending(rows.length); })
         .catch(() => {});
@@ -70,7 +74,7 @@ export default function MembersPage() {
     check();
     window.addEventListener(JOIN_CHANGED, check);
     return () => { stale = true; window.removeEventListener(JOIN_CHANGED, check); };
-  }, [semester]);
+  }, [semester, isManager]);
 
   function closeSearch() {
     setSearchOpen(false);
@@ -110,10 +114,10 @@ export default function MembersPage() {
         ) : (
           <div className="header-row">
             <p className="roster-label">{members && <>전체<strong>{members.length}명</strong></>}</p>
-            <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
+            {isManager && <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
               <BellIcon />
               {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
-            </Link>
+            </Link>}
           </div>
         )}
       </PageHeader>

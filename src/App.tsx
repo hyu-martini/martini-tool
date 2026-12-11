@@ -30,12 +30,15 @@ const tabs = [
 // 처리할 가입 신청이 있는지. 화면을 옮기거나 신청을 처리할 때마다 다시 확인한다.
 function usePendingApplications(): boolean {
   const { pathname } = useLocation();
+  // 가입 신청은 회장·부회장과 관리자 계정만 본다. 운영진에게는 알리지 않는다.
+  const { isManager } = useSession();
   const semester = useSemester();
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
     let stale = false;
     const check = () => {
+      if (!isManager) return setPending(false);
       joinStore.listApplications(semester)
         .then((rows) => { if (!stale) setPending(rows.length > 0); })
         .catch(() => {});
@@ -43,15 +46,15 @@ function usePendingApplications(): boolean {
     check();
     window.addEventListener(JOIN_CHANGED, check);
     return () => { stale = true; window.removeEventListener(JOIN_CHANGED, check); };
-  }, [pathname, semester]);
+  }, [pathname, semester, isManager]);
 
   return pending;
 }
 
-// 회장·부회장과 관리자 계정만 여는 화면. 운영진이 주소로 직접 들어오면 더보기로 돌려보낸다.
+// 회장·부회장과 관리자 계정만 여는 화면. 운영진이 주소로 직접 들어오면 돌려보낸다.
 // 실제 차단은 보안 규칙이 한다.
-function ManagerOnly({ children }: { children: ReactNode }) {
-  return useSession().isManager ? <>{children}</> : <Navigate to="/more" replace />;
+function ManagerOnly({ children, back = '/more' }: { children: ReactNode; back?: string }) {
+  return useSession().isManager ? <>{children}</> : <Navigate to={back} replace />;
 }
 
 export default function App() {
@@ -65,7 +68,7 @@ export default function App() {
         <Route path="/events/:id" element={<EventDetailPage />} />
         <Route path="/equipment" element={<EquipmentPage />} />
         <Route path="/more" element={<MorePage />} />
-        <Route path="/members/applications" element={<ApplicationsPage />} />
+        <Route path="/members/applications" element={<ManagerOnly back="/members"><ApplicationsPage /></ManagerOnly>} />
         <Route path="/more/meetings" element={<MeetingsPage />} />
         <Route path="/more/meetings/:id" element={<MeetingNotePage />} />
         <Route path="/more/join" element={<ManagerOnly><JoinSettingsPage /></ManagerOnly>} />
