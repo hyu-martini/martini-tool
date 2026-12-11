@@ -192,7 +192,9 @@ service cloud.firestore {
     // 운영 설정. 모든 운영진이 함께 쓰는 값이라 운영진은 읽고 관리자만 바꾼다.
     // 지금은 club 문서의 학기 하나뿐이다. 조건은 src/data/semester.ts와 같다.
     match /settings/{settingId} {
-      allow read: if isAdmin();
+      // 부원 로그인도 지금 학기를 알아야 하므로 로그인한 누구나 읽는다. 학기는 숨길 내용이 아니다.
+      allow get: if request.auth != null;
+      allow list: if isAdmin();
       allow delete: if false;
       allow create, update: if isManager()
         && settingId == 'club'
@@ -201,6 +203,26 @@ service cloud.firestore {
         && request.resource.data.semester.matches('^[0-9]{4}-[12]$')
         && request.resource.data.updatedAt is string
         && request.resource.data.updatedAt.size() <= 40;
+    }
+
+    // 부원 로그인. 부원은 계정 없이 이름과 학번으로 들어온다.
+    // 기기마다 익명 로그인을 하고, 그 익명 계정(uid)에 "나는 이 학기의 이 부원"이라는 문서를 만든다.
+    // 그 학기 명부에 같은 학번이 있고 이름이 같을 때만 만들 수 있으므로, 문서가 있다는 것이 곧 부원이라는 뜻이다.
+    // 조건은 src/auth/memberSession.ts와 같다.
+    match /memberSessions/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow list, update: if false;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['semester', 'studentId', 'name', 'createdAt'])
+        && request.resource.data.semester is string
+        && request.resource.data.semester.matches('^[0-9]{4}-[12]$')
+        && request.resource.data.studentId is string
+        && request.resource.data.studentId.matches('^[0-9]{8,10}$')
+        && request.resource.data.name is string
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() <= 40
+        && get(/databases/$(database)/documents/semesters/$(request.resource.data.semester)/members/$(request.resource.data.studentId)).data.name == request.resource.data.name;
     }
 
     // 입금 계좌. 운영진은 누구나 보고, 돈이 들어올 곳을 바꾸는 일은 관리자만 한다.

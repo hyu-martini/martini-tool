@@ -1,11 +1,13 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { describeError, getAuthInstance, getDb } from '../data/firebase';
 import { isFirebaseConfigured } from '../data/firebaseConfig';
 import { startSemesterSync, stopSemesterSync } from '../data/semester';
 import { LOCAL_UID, toTitle, type Title } from '../data/staff';
-import LoginPage from './LoginPage';
+import MemberHome from '../pages/MemberHome';
+import LoginPage, { looksLikeEmail } from './LoginPage';
+import { loginMember, logoutMember, readMemberSession, type MemberSession } from './memberSession';
 
 interface Session {
   uid: string;
@@ -22,10 +24,17 @@ const LOCAL_SESSION: Session = { uid: LOCAL_UID, email: 'me@example.com', isMana
 const SessionContext = createContext<Session>(LOCAL_SESSION);
 export const useSession = () => useContext(SessionContext);
 
-type Access = 'checking' | 'denied' | { error: string } | { isManager: boolean; title: Title };
+type Access =
+  | 'checking'
+  | 'denied'
+  | { error: string }
+  | { staff: { isManager: boolean; title: Title } }
+  | { member: MemberSession };
 
-// 로그인한 운영진만 앱을 쓸 수 있게 막는다.
-// 운영진 여부는 Firestore의 admins/{uid} 문서로 판단하고, 실제 차단은 보안 규칙이 한다.
+// 첫 화면에서 들어온 사람을 부원과 운영진으로 가른다.
+//   부원: 이름과 학번으로 들어온다 (익명 로그인 + memberSessions 문서). 부원 화면을 본다.
+//   운영진: 이메일과 비밀번호로 들어온다. admins/{uid} 문서가 있어야 운영 화면(children)을 본다.
+// 실제 차단은 보안 규칙이 한다.
 export default function AuthGate({ children }: { children: ReactNode }) {
   if (!isFirebaseConfigured) return <>{children}</>;
   return <FirebaseGate>{children}</FirebaseGate>;
@@ -35,6 +44,10 @@ function FirebaseGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [access, setAccess] = useState<Access>('checking');
   const [attempt, setAttempt] = useState(0);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  // 부원 로그인이 진행 중인 동안에는 익명 계정이 생겨도 아직 화면을 바꾸지 않는다.
+  const memberLogin = useRef(false);
 
   useEffect(() => onAuthStateChanged(getAuthInstance(), setUser), []);
 
@@ -44,10 +57,23 @@ function FirebaseGate({ children }: { children: ReactNode }) {
       stopSemesterSync();
       return;
     }
+    if (memberLogin.current) return;
     let stale = false;
     setAccess('checking');
 
-    // 관리자가 운영진 권한 화면에서 이 계정을 볼 수 있게 로그인 기록을 남긴다. 실패해도 진행한다.
+    if (user.isAnonymous) {
+      // 부원: 이 기기에 남아 있는 부원 로그인을 확인한다. 없으면 로그인 화면으로 돌아간다.
+      readMemberSession(user.uid)
+        .then((session) => {
+          if (stale) return;
+          if (session) setAccess({ member: session });
+          else void logoutMember();
+        })
+        .catch((error) => { if (!stale) setAccess({ error: describeError(error) }); });
+      return () => { stale = true; };
+    }
+
+    // 운영진. 관리자가 운영진 권한 화면에서 이 계정을 볼 수 있게 로그인 기록을 남긴다. 실패해도 진행한다.
     setDoc(doc(getDb(), 'users', user.uid), { email: user.email ?? '', lastLoginAt: new Date().toISOString() }).catch(() => {});
 
     getDoc(doc(getDb(), 'admins', user.uid))
@@ -57,7 +83,7 @@ function FirebaseGate({ children }: { children: ReactNode }) {
         if (!data) return setAccess('denied');
         // 모든 운영진이 함께 쓰는 학기를 받은 뒤에 화면을 연다.
         await startSemesterSync();
-        if (!stale) setAccess({ isManager: data.level === 'admin', title: toTitle(data.title) });
+        if (!stale) setAccess({ staff: { isManager: data.level === 'admin', title: toTitle(data.title) } });
       })
       .catch((error) => {
         if (stale) return;
@@ -67,12 +93,38 @@ function FirebaseGate({ children }: { children: ReactNode }) {
     return () => { stale = true; };
   }, [user, attempt]);
 
+  // 첫 칸에 이메일을 넣으면 운영진, 아니면 부원으로 들어간다.
+  async function login(first: string, second: string) {
+    setLoginBusy(true);
+    setLoginError('');
+    try {
+      if (looksLikeEmail(first)) {
+        await signInWithEmailAndPassword(getAuthInstance(), first.trim(), second);
+      } else {
+        memberLogin.current = true;
+        const session = await loginMember(first, second);
+        setAccess({ member: session });
+      }
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      setLoginError(
+        code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation'
+          ? '부원 로그인이 아직 켜져 있지 않습니다. 운영진에게 알려 주세요.'
+          : describeError(error),
+      );
+    } finally {
+      memberLogin.current = false;
+      setLoginBusy(false);
+    }
+  }
+
   const logout = () => signOut(getAuthInstance());
   const retry = () => setAttempt((n) => n + 1);
 
   if (user === undefined) return <Notice>불러오는 중</Notice>;
-  if (user === null) return <LoginPage />;
-  if (access === 'checking') return <Notice>권한을 확인하는 중</Notice>;
+  // 부원 로그인 확인이 끝나기 전에는 로그인 화면을 그대로 둔다. 실패하면 같은 화면에서 오류를 보여준다.
+  if (user === null || loginBusy) return <LoginPage onLogin={login} busy={loginBusy} error={loginError} />;
+  if (access === 'checking') return <Notice>확인하는 중</Notice>;
 
   if (access === 'denied') {
     return (
@@ -89,17 +141,19 @@ function FirebaseGate({ children }: { children: ReactNode }) {
 
   if ('error' in access) {
     return (
-      <Notice title="권한을 확인하지 못했습니다">
+      <Notice title="확인하지 못했습니다">
         <p>{access.error}</p>
         <div className="actions">
-          <button type="button" className="button" onClick={logout}>로그아웃</button>
+          <button type="button" className="button" onClick={() => void logoutMember()}>로그아웃</button>
           <button type="button" className="button primary" onClick={retry}>다시 시도</button>
         </div>
       </Notice>
     );
   }
 
-  const session: Session = { uid: user.uid, email: user.email ?? '', isManager: access.isManager, title: access.title, logout };
+  if ('member' in access) return <MemberHome member={access.member} onLogout={logoutMember} />;
+
+  const session: Session = { uid: user.uid, email: user.email ?? '', isManager: access.staff.isManager, title: access.staff.title, logout };
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
 
