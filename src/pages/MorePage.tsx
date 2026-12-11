@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
-import { BoxIcon, CalendarIcon, LogoutIcon, MenuIcon, MessageIcon, MoonIcon, SunIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
+import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, MenuIcon, MessageIcon, MoonIcon, SunIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
 import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
@@ -12,17 +12,29 @@ import { useSemester } from '../data/semester';
 import { resetLocalStaff } from '../data/staff';
 import { toggleTheme, useTheme } from '../data/theme';
 
-const menus = [
-  { to: '/more/meetings', label: '회의록', icon: MessageIcon, managerOnly: false },
-  { to: '/more/loans', label: '대여 기록', icon: BoxIcon, managerOnly: false },
-  { to: '/more/join', label: '가입 신청', icon: UserIcon, managerOnly: true },
-  { to: '/more/accounts', label: '계좌 설정', icon: TagIcon, managerOnly: true },
-  { to: '/more/staff', label: '운영진 권한', icon: UsersIcon, managerOnly: true },
-  { to: '/more/settings', label: '운영 설정', icon: MenuIcon, managerOnly: true },
+// 메뉴는 묶음으로 나눠 보여준다. to가 없는 메뉴는 아직 만들지 않은 것으로, 자리만 잡아 둔다.
+// 운영진은 "기록"만 쓴다. "운영" 묶음은 회장·부회장과 관리자 계정에게만 보인다.
+const groups = [
+  {
+    title: '기록',
+    managerOnly: false,
+    items: [
+      { to: '/more/meetings', label: '회의록', icon: MessageIcon },
+      { to: '/more/loans', label: '대여 기록', icon: BoxIcon },
+    ],
+  },
+  {
+    title: '운영',
+    managerOnly: true,
+    items: [
+      { to: '/more/join', label: '가입 신청', icon: UserIcon },
+      { to: '/more/accounts', label: '계좌 설정', icon: TagIcon },
+      { to: '/more/staff', label: '운영진 권한', icon: UsersIcon },
+      { to: '/more/settings', label: '운영 설정', icon: MenuIcon },
+      { to: '', label: '변경 이력', icon: CalendarIcon },
+    ],
+  },
 ];
-
-// 아직 만들지 않은 메뉴. 자리만 잡아 둔다.
-const upcoming = [{ label: '변경 이력', icon: CalendarIcon }];
 
 export default function MorePage() {
   const session = useSession();
@@ -57,22 +69,30 @@ export default function MorePage() {
           <small>{session.email}</small>
         </section>
 
-        {/* 운영진은 회의록과 대여 기록만 쓴다. 나머지 메뉴는 회장·부회장과 관리자 계정에게만 보인다. */}
-        <nav className="tiles" aria-label="더보기 메뉴">
-          {menus.filter((menu) => session.isManager || !menu.managerOnly).map((menu) => (
-            <Link key={menu.to} to={menu.to} className="tile">
-              <span className="tile-icon" aria-hidden="true"><menu.icon /></span>
-              <strong>{menu.label}</strong>
-            </Link>
-          ))}
-          {session.isManager && upcoming.map((menu) => (
-            <div key={menu.label} className="tile soon">
-              <span className="tile-icon" aria-hidden="true"><menu.icon /></span>
-              <strong>{menu.label}</strong>
-              <span className="badge dashed">준비 중</span>
-            </div>
-          ))}
-        </nav>
+        {groups.filter((group) => session.isManager || !group.managerOnly).map((group) => (
+          <section key={group.title} className="menu-group" aria-label={group.title}>
+            <h2>{group.title}</h2>
+            <ul className="list">
+              {group.items.map((item) => (
+                <li key={item.label}>
+                  {item.to ? (
+                    <Link to={item.to} className="row">
+                      <span className="row-icon" aria-hidden="true"><item.icon /></span>
+                      <span className="row-text"><strong>{item.label}</strong></span>
+                      <ChevronIcon />
+                    </Link>
+                  ) : (
+                    <div className="row static muted">
+                      <span className="row-icon" aria-hidden="true"><item.icon /></span>
+                      <span className="row-text"><strong>{item.label}</strong></span>
+                      <span className="badge dashed">준비 중</span>
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
         {resetLocalMembers && (
           <section className="dev-box">

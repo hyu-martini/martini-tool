@@ -673,7 +673,7 @@ button.row { padding-right: var(--s4); }
   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
 }
 
-/* 더보기: 가운데 프로필과 카드형 메뉴 (MorePage) */
+/* 더보기·내 정보: 가운데 프로필과 묶음 목록 메뉴 (MorePage, MemberHome) */
 .hero { display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding: var(--s6) var(--s4) var(--s5); text-align: center; }
 .hero-avatar { width: 96px; height: 96px; margin-bottom: var(--s3); display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 40px; font-weight: 700; line-height: 1; }
 .hero-avatar .icon { width: 44px; height: 44px; }
@@ -681,11 +681,9 @@ button.row { padding-right: var(--s4); }
 .hero > span:not(.hero-avatar) { font-size: var(--t-body-lg); font-weight: 600; }
 .hero > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-body); color: var(--muted); }
 .hero > .button { margin-top: var(--s3); }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
-.tile { position: relative; min-height: 104px; display: flex; flex-direction: column; justify-content: space-between; gap: var(--s3); padding: var(--s4); border-radius: var(--r-md); background: var(--surface); color: inherit; text-decoration: none; transition: background .12s, transform .12s; }
-a.tile:active { background: var(--raised); transform: scale(.98); }
-.tile strong { font-size: var(--t-body-lg); font-weight: 600; letter-spacing: -.01em; }
-.tile-icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); }
-.tile-icon .icon { width: 22px; height: 22px; }
-.tile.soon strong, .tile.soon .tile-icon { opacity: .5; }
-.tile.soon .badge { position: absolute; top: var(--s4); right: var(--s4); }
+.menu-group + .menu-group { margin-top: var(--s5); }
+.menu-group > h2 { padding: 0 var(--s1) var(--s2); font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
+.menu-group .row { min-height: 56px; }
+.row-icon { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); }
+.row-icon .icon { width: 18px; height: 18px; }
+.row.muted .row-icon { opacity: .5; }
