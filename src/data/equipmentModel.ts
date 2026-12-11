@@ -127,7 +127,11 @@ export function cleanBorrowInput(input: BorrowInput) {
 }
 
 // 사진은 문서 하나에 함께 저장하므로 크기를 제한한다 (data URL 글자 수 기준, 약 300KB 사진).
+// 이 값은 저장할 수 있는 한도이고(firestore.rules와 같다), 예전에 올린 큰 사진도 받아들인다.
 export const MAX_PHOTO_LENGTH = 400000;
+// 새로 고르는 사진은 이 크기 안으로 줄인다 (약 90KB). 비품 탭을 열 때 모든 사진을 함께 받으므로 작게 둔다.
+// 화면에서 가장 크게 보일 때가 가로 480px이라 긴 변 800px이면 충분하다.
+export const PHOTO_TARGET_LENGTH = 120000;
 const PHOTO_PATTERN = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
 
 export const formatAmount = (item: Pick<StockItem, 'quantity' | 'unit'>) => `${item.quantity.toLocaleString('ko-KR')}${item.unit}`;

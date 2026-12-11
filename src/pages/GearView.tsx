@@ -4,7 +4,7 @@ import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, PlusIcon } from '../components/icons';
 import {
-  availableOf, equipmentStore, MAX_PHOTO_LENGTH, shrinkPhoto,
+  availableOf, equipmentStore, PHOTO_TARGET_LENGTH, reshrinkPhoto, shrinkPhoto,
   type GearItem, type GearLoan,
 } from '../data/equipment';
 import { describeError } from '../data/firebase';
@@ -143,7 +143,7 @@ function GearSheet({ item, loans, onClose, onDone, onLoan }: GearSheetProps) {
     if (!file) return;
     setError('');
     try {
-      const photo = await shrinkPhoto(file, MAX_PHOTO_LENGTH);
+      const photo = await shrinkPhoto(file, PHOTO_TARGET_LENGTH);
       setForm((f) => ({ ...f, photo }));
     } catch (err) {
       setError(err instanceof Error && err.message.startsWith('사진') ? err.message : '사진을 읽지 못했습니다. 다른 사진을 골라 주세요.');
@@ -153,7 +153,9 @@ function GearSheet({ item, loans, onClose, onDone, onLoan }: GearSheetProps) {
   function submit(e: FormEvent) {
     e.preventDefault();
     void run(async () => {
-      await equipmentStore.saveGear({ id: item?.id, ...form, quantity: Number(form.quantity || 0) });
+      // 예전에 올린 큰 사진은 저장할 때 함께 줄인다.
+      const photo = await reshrinkPhoto(form.photo, PHOTO_TARGET_LENGTH);
+      await equipmentStore.saveGear({ id: item?.id, ...form, photo, quantity: Number(form.quantity || 0) });
       return item ? '저장했습니다' : '비품을 추가했습니다';
     });
   }
