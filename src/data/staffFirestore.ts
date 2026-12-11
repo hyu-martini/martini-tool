@@ -2,7 +2,7 @@
 //   users/{uid}    로그인한 계정이 스스로 남기는 기록 (이메일, 마지막 로그인)
 //   admins/{uid}   권한. 문서가 있으면 운영진이고, level이 'admin'이면 관리자다.
 // 누가 무엇을 할 수 있는지는 firestore.rules가 강제한다.
-import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, writeBatch } from 'firebase/firestore';
 import { getDb } from './firebase';
 import { sortAccounts, toTitle, type Account, type StaffStore } from './staffModel';
 
@@ -13,11 +13,17 @@ export function createFirestoreStaffStore(): StaffStore {
     async list() {
       const [users, admins] = await Promise.all([getDocs(collection(getDb(), 'users')), getDocs(collection(getDb(), 'admins'))]);
       const accounts = new Map<string, Account>();
+      const adminIds = new Set(admins.docs.map((snap) => snap.id));
       for (const snap of users.docs) {
         const data = snap.data();
         // 이메일이 없는 기록은 운영진 계정이 아니다. 부원 로그인이 생기기 전의 화면이 부원(익명 로그인)을
-        // 운영진 로그인으로 잘못 기록한 것이라 승인 대기에 보이지 않게 건너뛴다. (지금은 규칙이 이런 기록을 막는다.)
-        if (!data.email) continue;
+        // 운영진 로그인으로 잘못 기록한 것이라 승인 대기에 보여주지 않는다. (지금은 규칙이 이런 기록을 막는다.)
+        if (!data.email) {
+          // 남아 있는 잘못된 기록은 관리자가 이 화면을 열 때 지운다. 권한이 있는 계정의 기록은 건드리지 않는다.
+          // 지우지 못해도(관리자가 아니거나 연결 문제) 목록을 보여주는 데는 지장이 없다.
+          if (!adminIds.has(snap.id)) void deleteDoc(snap.ref).catch(() => {});
+          continue;
+        }
         accounts.set(snap.id, { uid: snap.id, email: data.email, lastLoginAt: data.lastLoginAt ?? '', level: 'none', title: '' });
       }
       for (const snap of admins.docs) {
