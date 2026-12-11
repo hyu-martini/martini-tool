@@ -20,6 +20,8 @@ import SettingsPage from './pages/SettingsPage';
 import MeetingsPage from './pages/MeetingsPage';
 import MeetingNotePage from './pages/MeetingNotePage';
 import LoansPage from './pages/LoansPage';
+import RecipesPage from './pages/RecipesPage';
+import EventPrepPage from './pages/EventPrepPage';
 
 const tabs = [
   { to: '/members', label: '명부', icon: UsersIcon },
@@ -68,6 +70,7 @@ export default function App() {
         <Route path="/members" element={<MembersPage />} />
         <Route path="/events" element={<EventsPage />} />
         <Route path="/events/:id" element={<EventDetailPage />} />
+        <Route path="/events/:id/prep" element={<EventPrepPage />} />
         <Route path="/equipment" element={<EquipmentPage />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="/members/applications" element={<ManagerOnly back="/members"><ApplicationsPage /></ManagerOnly>} />
@@ -77,6 +80,7 @@ export default function App() {
         <Route path="/more/staff" element={<ManagerOnly><StaffPage /></ManagerOnly>} />
         <Route path="/more/accounts" element={<ManagerOnly><AccountsPage /></ManagerOnly>} />
         <Route path="/more/loans" element={<LoansPage />} />
+        <Route path="/more/recipes" element={<RecipesPage />} />
         <Route path="/more/settings" element={<ManagerOnly><SettingsPage /></ManagerOnly>} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>

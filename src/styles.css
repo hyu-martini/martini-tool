@@ -712,6 +712,28 @@ img { -webkit-user-drag: none; }
 .page-header.tab-head::after { display: none; }
 .page-header.tab-head.bare { padding: var(--safe-top) 0 0; }
 
+/* ---------- 레시피와 교육 준비 ---------- */
+.list.spaced { margin-top: var(--s3); }
+/* 레시피의 재료 줄: 이름, 한 잔 분량 입력, 빼기 */
+.ingredients { display: grid; gap: var(--s2); }
+.ingredients li { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s1) var(--s2) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); }
+.ingredients .row-text strong { font-size: var(--t-body); }
+.amount-input { flex: 0 0 112px; }
+.field .amount-input input { min-height: 44px; padding: var(--s2) 40px var(--s2) var(--s2); }
+/* 교육 준비: 고른 레시피의 체크 표시, 인원 줄, 부족한 양 */
+.pick-mark { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line); color: var(--surface); }
+.pick-mark.on { border-color: var(--accent); background: var(--accent); }
+.pick-mark .icon { width: 16px; height: 16px; stroke-width: 2.8; }
+.counter { display: flex; align-items: center; gap: var(--s3); padding: var(--s1) 0; }
+.counter + .counter { margin-top: var(--s2); }
+.counter .stepper { flex: 0 0 168px; }
+.counter .stepper button { width: 44px; height: 44px; }
+.counter .stepper output { font-size: var(--t-body); }
+.text-link { padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; }
+.need { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.need b { font-size: var(--t-body); font-weight: 700; color: var(--alert); }
+.need small { font-size: var(--t-caption); color: var(--muted); }
+
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

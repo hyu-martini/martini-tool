@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import EventForm from '../components/EventForm';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
@@ -122,6 +122,19 @@ export default function EventDetailPage() {
           <div><dt>참가비</dt><dd>{event.fee || '무료'}{event.fee && event.account && <><br /><small>{event.account}</small></>}</dd></div>
           {event.description && <div><dt>안내</dt><dd className="note">{event.description}</dd></div>}
         </dl>
+
+        {/* 교육 준비: 만들 칵테일과 인원으로 필요한 재료와 부족한 양을 계산하는 화면으로 간다. */}
+        <ul className="list spaced">
+          <li>
+            <Link to={`/events/${event.id}/prep`} className="row">
+              <span className="row-text">
+                <strong>교육 준비</strong>
+                <small>인원에 맞춰 필요한 재료와 부족한 양을 계산합니다</small>
+              </span>
+              <ChevronIcon />
+            </Link>
+          </li>
+        </ul>
 
         {event.status !== 'draft' && (
           <section className="card spaced">

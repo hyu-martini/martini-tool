@@ -69,3 +69,6 @@ export const MoonIcon = () => (
 export const LogoutIcon = () => (
   <Icon><path d="M14 4.500h3.500a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14" /><path d="M10 8l-4 4 4 4M6 12h9.500" /></Icon>
 );
+export const GlassIcon = () => (
+  <Icon><path d="M4.500 4.500h15L12 13 4.500 4.500Z" /><path d="M12 13v6.500M8 19.500h8" /></Icon>
+);

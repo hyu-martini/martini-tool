@@ -473,6 +473,34 @@ service cloud.firestore {
           || (request.resource.data.returnedBy == 'member' && isMember() && resource.data.studentId == memberSession().studentId));
     }
 
+    // 칵테일 레시피. 운영진만 보고 고친다. 조건은 src/data/recipeModel.ts의 검증과 같다.
+    match /recipes/{recipeId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'ingredients', 'note', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.ingredients is list
+        && request.resource.data.ingredients.size() > 0
+        && request.resource.data.ingredients.size() <= 20
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 1000;
+    }
+
+    // 행사별 교육 준비 계획: 만들 레시피, 실습 인원, 시연 잔 수. 문서 ID는 "학기_행사번호"다. 운영진만 보고 고친다.
+    match /eventPrep/{planId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['recipeIds', 'people', 'demo', 'updatedAt'])
+        && request.resource.data.recipeIds is list
+        && request.resource.data.recipeIds.size() <= 10
+        && (request.resource.data.people == null || (request.resource.data.people is int && request.resource.data.people >= 0 && request.resource.data.people <= 500))
+        && request.resource.data.demo is int
+        && request.resource.data.demo >= 0
+        && request.resource.data.demo <= 20;
+    }
+
     // 그 밖의 모든 경로는 막는다.
     match /{document=**} {
       allow read, write: if false;

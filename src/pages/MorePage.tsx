@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
-import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, MenuIcon, MessageIcon, MoonIcon, SunIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
+import { BoxIcon, CalendarIcon, ChevronIcon, GlassIcon, LogoutIcon, MenuIcon, MessageIcon, MoonIcon, SunIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
 import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
 import { resetLocalMeetings } from '../data/meetings';
 import { resetLocalMembers } from '../data/members';
+import { resetLocalRecipes } from '../data/recipes';
 import { resetLocalStaff } from '../data/staff';
 import { toggleTheme, useTheme } from '../data/theme';
 
 // 메뉴는 묶음으로 나눠 보여준다. to가 없는 메뉴는 아직 만들지 않은 것으로, 자리만 잡아 둔다.
-// 운영진은 "기록"만 쓴다. "운영" 묶음은 회장·부회장과 관리자 계정에게만 보인다.
+// 운영진은 "기록" 묶음(회의록, 대여 기록, 레시피)만 쓴다. "운영" 묶음은 회장·부회장과 관리자 계정에게만 보인다.
 const groups = [
   {
     title: '기록',
@@ -20,6 +21,7 @@ const groups = [
     items: [
       { to: '/more/meetings', label: '회의록', icon: MessageIcon },
       { to: '/more/loans', label: '대여 기록', icon: BoxIcon },
+      { to: '/more/recipes', label: '레시피', icon: GlassIcon },
     ],
   },
   {
@@ -41,7 +43,7 @@ export default function MorePage() {
   const theme = useTheme();
 
   async function resetAll() {
-    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.()]);
+    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.(), resetLocalRecipes?.()]);
     location.reload();
   }
 
