@@ -16,11 +16,13 @@ interface Session {
   // 모든 기능을 쓸 수 있는지: 관리자 계정이거나 회장·부회장. 운영진은 더보기에서 회의록과 대여 기록만 쓴다.
   isManager: boolean;
   title: Title;
+  // 운영진 권한 화면에서 정한 이름. 정하지 않았으면 빈 값
+  name: string;
   logout: (() => Promise<void>) | null;
 }
 
 // Firebase 설정이 없을 때(브라우저 저장소 모드)의 가상 세션.
-const LOCAL_SESSION: Session = { uid: LOCAL_UID, email: 'me@example.com', isManager: true, title: '', logout: null };
+const LOCAL_SESSION: Session = { uid: LOCAL_UID, email: 'me@example.com', isManager: true, title: '', name: '', logout: null };
 
 const SessionContext = createContext<Session>(LOCAL_SESSION);
 export const useSession = () => useContext(SessionContext);
@@ -29,7 +31,7 @@ type Access =
   | 'checking'
   | 'denied'
   | { error: string }
-  | { staff: { isManager: boolean; title: Title } }
+  | { staff: StaffAccess }
   | { member: MemberSession };
 
 // 첫 화면에서 들어온 사람을 부원과 운영진으로 가른다.
@@ -117,7 +119,7 @@ function FirebaseGate({ children }: { children: ReactNode }) {
         const data = snap.data();
         if (!data) { forgetStaff(); return setAccess('denied'); }
         const title = toTitle(data.level, data.title);
-        const staff = { isManager: hasFullAccess(data.level, title), title };
+        const staff = { isManager: hasFullAccess(data.level, title), title, name: typeof data.name === 'string' ? data.name : '' };
         rememberStaff(user.uid, staff);
         // 처음 여는 기기에서는 모든 운영진이 함께 쓰는 학기를 받은 뒤에 화면을 연다.
         if (!known) await semesterReady;
@@ -188,20 +190,20 @@ function FirebaseGate({ children }: { children: ReactNode }) {
 
   if ('member' in access) return <MemberHome member={access.member} onLogout={logoutMember} />;
 
-  const session: Session = { uid: user.uid, email: user.email ?? '', isManager: access.staff.isManager, title: access.staff.title, logout };
+  const session: Session = { uid: user.uid, email: user.email ?? '', isManager: access.staff.isManager, title: access.staff.title, name: access.staff.name, logout };
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
 
 // 지난번에 확인된 운영진 권한을 기기에 적어 둔다. 앱을 다시 열 때 확인을 기다리지 않고 화면을 여는 데만 쓴다.
 const STAFF_CACHE = 'martini-tool:staff';
-type StaffAccess = { isManager: boolean; title: Title };
+type StaffAccess = { isManager: boolean; title: Title; name: string };
 function rememberStaff(uid: string, staff: StaffAccess) {
   try { localStorage.setItem(STAFF_CACHE, JSON.stringify({ uid, ...staff })); } catch { /* 저장소를 못 쓰면 매번 확인을 기다린다 */ }
 }
 function recallStaff(uid: string): StaffAccess | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STAFF_CACHE) ?? 'null') as (StaffAccess & { uid: string }) | null;
-    return saved?.uid === uid ? { isManager: saved.isManager === true, title: saved.isManager === true && !saved.title ? '' : toTitle('staff', saved.title) } : null;
+    return saved?.uid === uid ? { isManager: saved.isManager === true, title: saved.isManager === true && !saved.title ? '' : toTitle('staff', saved.title), name: typeof saved.name === 'string' ? saved.name : '' } : null;
   } catch {
     return null;
   }

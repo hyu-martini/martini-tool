@@ -39,15 +39,23 @@ service cloud.firestore {
       allow get: if request.auth != null && (request.auth.uid == uid || isManager());
       allow list: if isManager();
       // 직책은 회장, 부회장, 운영진 중 하나이고 직책이 곧 권한이다.
-      // 관리자 계정(level이 'admin')은 처음 등록된 것뿐이다. 새로 만들 수 없고, 누구도 고치거나 지울 수 없다.
+      // 관리자 계정(level이 'admin')은 처음 등록된 것뿐이다. 새로 만들 수 없고, 이름 말고는 누구도 고칠 수 없고 지울 수도 없다.
       // 그래서 모든 권한을 가진 계정이 하나도 없는 상태가 되지 않는다.
       allow create, update: if isManager()
         && (resource == null || resource.data.get('level', '') != 'admin')
-        && request.resource.data.keys().hasOnly(['level', 'title', 'email', 'updatedAt', 'addedAt'])
+        && request.resource.data.keys().hasOnly(['level', 'title', 'name', 'email', 'updatedAt', 'addedAt'])
         && request.resource.data.level == 'staff'
         && request.resource.data.title in ['회장', '부회장', '운영진']
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 20
         && request.resource.data.email is string
         && request.resource.data.email.size() <= 320;
+      // 관리자 계정은 이름만 바꿀 수 있다.
+      allow update: if isManager()
+        && resource.data.get('level', '') == 'admin'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 20;
       allow delete: if isManager() && uid != request.auth.uid && resource.data.get('level', '') != 'admin';
     }
 

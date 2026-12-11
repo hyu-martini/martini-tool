@@ -2,7 +2,7 @@
 //   users/{uid}    로그인한 계정이 스스로 남기는 기록 (이메일, 마지막 로그인)
 //   admins/{uid}   권한. 문서가 있으면 앱을 쓸 수 있다. title이 직책이고, level이 'admin'이면 관리자 계정이다.
 // 누가 무엇을 할 수 있는지는 firestore.rules가 강제한다.
-import { collection, deleteDoc, doc, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDocs, updateDoc, writeBatch } from 'firebase/firestore';
 import { getDb } from './firebase';
 import { SINGLE_TITLES, sortAccounts, toTitle, type Account, type StaffStore } from './staffModel';
 
@@ -24,7 +24,7 @@ export function createFirestoreStaffStore(): StaffStore {
           if (!adminIds.has(snap.id)) void deleteDoc(snap.ref).catch(() => {});
           continue;
         }
-        accounts.set(snap.id, { uid: snap.id, email: data.email, lastLoginAt: data.lastLoginAt ?? '', level: 'none', title: '' });
+        accounts.set(snap.id, { uid: snap.id, email: data.email, name: '', lastLoginAt: data.lastLoginAt ?? '', level: 'none', title: '' });
       }
       for (const snap of admins.docs) {
         const data = snap.data();
@@ -32,6 +32,7 @@ export function createFirestoreStaffStore(): StaffStore {
         accounts.set(snap.id, {
           uid: snap.id,
           email: known?.email || data.email || '',
+          name: typeof data.name === 'string' ? data.name : '',
           lastLoginAt: known?.lastLoginAt ?? '',
           level: data.level === 'admin' ? 'admin' : 'staff',
           title: toTitle(data.level, data.title),
@@ -40,19 +41,24 @@ export function createFirestoreStaffStore(): StaffStore {
       return sortAccounts([...accounts.values()]);
     },
 
-    async save(account, title, accounts) {
-      if (account.level === 'admin') throw new Error('관리자 계정은 바꿀 수 없습니다.');
+    async save(account, title, name, accounts) {
       const now = new Date().toISOString();
+      const cleanName = name.trim();
+      // 관리자 계정은 이름만 바꿀 수 있다.
+      if (account.level === 'admin') {
+        await updateDoc(adminRef(account.uid), { name: cleanName, updatedAt: now });
+        return;
+      }
       const batch = writeBatch(getDb());
       if (!title) {
         batch.delete(adminRef(account.uid));
       } else {
-        batch.set(adminRef(account.uid), { level: 'staff', title, email: account.email, updatedAt: now });
+        batch.set(adminRef(account.uid), { level: 'staff', title, name: cleanName, email: account.email, updatedAt: now });
         // 회장·부회장은 한 사람만 맡는다. 맡고 있던 다른 계정은 운영진이 된다.
         if (SINGLE_TITLES.includes(title)) {
           for (const other of accounts) {
             if (other.uid !== account.uid && other.level === 'staff' && other.title === title) {
-              batch.set(adminRef(other.uid), { level: 'staff', title: '운영진', email: other.email, updatedAt: now });
+              batch.set(adminRef(other.uid), { level: 'staff', title: '운영진', name: other.name, email: other.email, updatedAt: now });
             }
           }
         }

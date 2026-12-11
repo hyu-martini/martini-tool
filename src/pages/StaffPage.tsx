@@ -6,9 +6,9 @@ import { useToast } from '../components/Toast';
 import { ChevronIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
 import { describeError } from '../data/firebase';
-import { SINGLE_TITLES, staffStore, TITLES, type Account, type Title } from '../data/staff';
+import { displayName, MAX_NAME, SINGLE_TITLES, staffStore, TITLES, type Account, type Title } from '../data/staff';
 
-// 계정의 직책을 정하는 화면. 직책이 곧 권한이다. 회장·부회장과 관리자 계정만 연다.
+// 계정의 직책과 이름을 정하는 화면. 직책이 곧 권한이다. 회장·부회장과 관리자 계정만 연다.
 export default function StaffPage() {
   const session = useSession();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -68,7 +68,7 @@ export default function StaffPage() {
           accounts={accounts}
           isMe={selected.uid === session.uid}
           onClose={() => setSelected(null)}
-          onSaved={() => { setSelected(null); show('직책을 저장했습니다'); void reload(); }}
+          onSaved={() => { setSelected(null); show('저장했습니다'); void reload(); }}
         />
       )}
     </>
@@ -81,10 +81,10 @@ function AccountList({ accounts, me, onSelect }: { accounts: Account[]; me: stri
       {accounts.map((a) => (
         <li key={a.uid}>
           <button type="button" className="row" onClick={() => onSelect(a)}>
-            <span className="avatar" aria-hidden="true">{(a.email[0] ?? '?').toUpperCase()}</span>
+            <span className="avatar" aria-hidden="true">{displayName(a).slice(0, 1).toUpperCase()}</span>
             <span className="row-text">
-              <strong className="ellipsis">{a.email || '이메일 없음'}</strong>
-              <small>{a.uid === me && '나 · '}{a.lastLoginAt ? `마지막 로그인 ${formatDate(a.lastLoginAt)}` : '로그인 기록 없음'}</small>
+              <strong className="ellipsis">{displayName(a)}</strong>
+              <small className="ellipsis">{a.uid === me && '나 · '}{a.name ? a.email : a.lastLoginAt ? `마지막 로그인 ${formatDate(a.lastLoginAt)}` : '로그인 기록 없음'}</small>
             </span>
             {a.level === 'admin' ? <span className="badge">관리자</span>
               : a.title && <span className={`badge ${SINGLE_TITLES.includes(a.title) ? 'accent' : ''}`}>{a.title}</span>}
@@ -115,19 +115,27 @@ const DESCRIPTION: Record<Title, string> = {
 
 function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps) {
   const [title, setTitle] = useState<Title>(account.title);
+  const [name, setName] = useState(account.name);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   // 관리자 계정은 직책 없이 모든 권한을 가지며 바꿀 수 없다.
   const isRoot = account.level === 'admin';
 
   const holder = SINGLE_TITLES.includes(title) ? accounts.find((a) => a.uid !== account.uid && a.level === 'staff' && a.title === title) : undefined;
-  const changed = title !== account.title;
+  const changed = title !== account.title || name.trim() !== account.name;
+  // 이름은 권한이 있는 계정에만 붙는다. 직책을 없음으로 두면 이름도 함께 지워진다.
+  const nameField = (
+    <label className="field">
+      <span>이름</span>
+      <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" maxLength={MAX_NAME} placeholder="목록과 프로필에 보여줄 이름" disabled={!isRoot && !title} />
+    </label>
+  );
 
   async function save() {
     setSaving(true);
     setError('');
     try {
-      await staffStore.save(account, title, accounts);
+      await staffStore.save(account, title, name, accounts);
       onSaved();
     } catch (err) {
       setError(describeError(err));
@@ -136,9 +144,9 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
   }
 
   return (
-    <Sheet title="직책 설정" onClose={onClose}>
+    <Sheet title={isRoot ? '관리자 계정' : '직책 설정'} onClose={onClose}>
       <div className="profile">
-        <span className="avatar large" aria-hidden="true">{(account.email[0] ?? '?').toUpperCase()}</span>
+        <span className="avatar large" aria-hidden="true">{displayName(account).slice(0, 1).toUpperCase()}</span>
         <div>
           <strong className="email">{account.email || '이메일 없음'}</strong>
           <small>{isMe ? '지금 로그인한 계정' : account.lastLoginAt ? `마지막 로그인 ${formatDate(account.lastLoginAt)}` : '로그인 기록 없음'}</small>
@@ -147,9 +155,11 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
 
       {isRoot ? (
         <>
-          <p className="note-box">관리자 계정입니다. 직책 없이 모든 기능을 사용하며, 직책을 지정하거나 권한을 바꿀 수 없습니다.</p>
+          <p className="note-box">관리자 계정입니다. 직책 없이 모든 기능을 사용하며, 직책을 지정하거나 권한을 바꿀 수 없습니다. 이름만 바꿀 수 있습니다.</p>
+          {nameField}
+          {error && <p className="error" role="alert">{error}</p>}
           <div className="actions">
-            <button type="button" className="button primary" onClick={onClose}>닫기</button>
+            <button type="button" className="button primary" onClick={save} disabled={saving || !changed}>{saving ? '저장 중' : '저장'}</button>
           </div>
         </>
       ) : (
@@ -167,10 +177,11 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
             <small>{isMe ? '본인의 직책은 바꿀 수 없습니다.' : DESCRIPTION[title]}</small>
             {holder && !isMe && <small>지금 {title}은 {holder.email}입니다. 저장하면 이 계정이 {title}이 되고, 그 계정은 운영진이 됩니다.</small>}
           </fieldset>
+          {nameField}
 
           {error && <p className="error" role="alert">{error}</p>}
           <div className="actions">
-            <button type="button" className="button primary" onClick={save} disabled={saving || !changed || isMe}>{saving ? '저장 중' : '저장'}</button>
+            <button type="button" className="button primary" onClick={save} disabled={saving || !changed}>{saving ? '저장 중' : '저장'}</button>
           </div>
         </>
       )}

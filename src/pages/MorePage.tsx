@@ -37,13 +37,13 @@ export default function MorePage() {
     <>
       <PageHeader title="더보기" />
       <main className="content">
-        {/* 로그인한 계정의 프로필. 직책(회장, 부회장, 운영진)을 크게 보여주고, 직책이 없는 관리자 계정은 관리자라고 보여준다. */}
+        {/* 로그인한 계정의 프로필. 이름을 정했으면 이름을 크게, 아니면 직책(회장, 부회장, 운영진)을 크게 보여준다. 직책이 없는 관리자 계정은 관리자라고 보여준다. */}
         <section className="me" aria-label="내 계정">
           <span className="me-avatar" aria-hidden="true"><UserIcon /></span>
           <div className="me-text">
-            <strong>{session.title || '관리자'}</strong>
+            <strong>{session.name || session.title || '관리자'}</strong>
             <span>{session.email}</span>
-            <small>{semesterLabel(semester)}</small>
+            <small>{[session.name && (session.title || '관리자'), semesterLabel(semester)].filter(Boolean).join(' · ')}</small>
           </div>
           {session.logout && <button type="button" className="button small" onClick={() => void session.logout?.()}>로그아웃</button>}
         </section>
