@@ -41,11 +41,11 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
       <main className="login" ref={main}>
         <form className="login-body" id="login-form" onSubmit={submit}>
           <div className="login-brand">
-            <img src="/icon-192.png" alt="" width="36" height="36" />
-            <strong>마티니</strong>
+            <img src="/logo.png" alt="" width="34" height="26" />
+            <strong lang="en">Martini</strong>
           </div>
 
-          <h1>이름과 학번을<br />입력해 주세요</h1>
+          <h1>이름과 학번을 입력해 주세요</h1>
 
           <label className="float-field">
             <input
