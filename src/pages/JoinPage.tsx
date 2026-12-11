@@ -135,7 +135,6 @@ function Done({ form }: { form: JoinForm }) {
       <span className="done-mark" aria-hidden="true"><CheckIcon /></span>
       <h1>신청이 접수되었습니다</h1>
       <PaymentCard form={form} />
-      {form.notice && <p className="note-box">{form.notice}</p>}
     </section>
   );
 }

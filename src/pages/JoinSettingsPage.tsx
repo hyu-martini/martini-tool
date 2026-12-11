@@ -90,17 +90,17 @@ export default function JoinSettingsPage() {
 
 // 회비 안내. 신청 받기 설정 바로 아래에 펼쳐 둔다.
 function FeeForm({ form, onSaved }: { form: JoinForm; onSaved: (form: JoinForm) => void }) {
-  const [values, setValues] = useState({ fee: form.fee, account: form.account, notice: form.notice });
+  const [values, setValues] = useState({ fee: form.fee, account: form.account });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const set = (key: keyof typeof values) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError('');
     try {
-      const next = { ...form, ...values };
+      // 신청 완료 후 안내 칸은 없앴다. 예전에 적어 둔 안내가 남아 있으면 함께 비운다.
+      const next = { ...form, ...values, notice: '' };
       await joinStore.saveForm(next);
       onSaved(next);
     } catch (err) {
@@ -120,10 +120,6 @@ function FeeForm({ form, onSaved }: { form: JoinForm; onSaved: (form: JoinForm) 
         </label>
         {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 아직 정한 계좌가 없으면 기본 계좌를 먼저 골라 둔다. */}
         <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} preselectDefault={!form.account} />
-        <label className="field">
-          <span>신청 완료 후 안내</span>
-          <textarea value={values.notice} onChange={set('notice')} rows={3} maxLength={300} placeholder="입금자명, 단체 채팅방 안내 등" />
-        </label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button type="submit" className="button primary" disabled={saving}>{saving ? '저장 중' : '저장'}</button>

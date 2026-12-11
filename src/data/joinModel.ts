@@ -8,7 +8,7 @@ export interface JoinForm {
   open: boolean; // 신청을 받는 중인지
   fee: string; // 회비 안내 (예: "20,000원")
   account: string; // 입금 계좌 안내
-  notice: string; // 신청 완료 화면에 보여줄 추가 안내
+  notice: string; // 예전의 신청 완료 후 안내. 이제 쓰지 않고 늘 빈 값으로 저장한다
 }
 
 export interface Application {
