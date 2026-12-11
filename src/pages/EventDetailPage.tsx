@@ -1,0 +1,401 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import EventForm from '../components/EventForm';
+import PageHeader from '../components/PageHeader';
+import Sheet from '../components/Sheet';
+import { useToast } from '../components/Toast';
+import { CheckIcon, ChevronIcon, CopyIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
+import { describeError } from '../data/firebase';
+import {
+  ATTENDANCE_LABEL, eventLink, eventStatus, eventStore, formatWhen, seatOf, STATUS_LABEL, TYPE_LABEL,
+  type Attendance, type ClubEvent, type EventApplication,
+} from '../data/events';
+import { memberStore, type Member } from '../data/members';
+import { useSemester } from '../data/semester';
+
+// 행사 하나의 운영 화면: 안내와 신청 링크, 신청자의 입금·출석 확인.
+export default function EventDetailPage() {
+  const { id = '' } = useParams();
+  const semester = useSemester();
+  const navigate = useNavigate();
+  // undefined: 불러오는 중, null: 없는 행사
+  const [event, setEvent] = useState<ClubEvent | null | undefined>(undefined);
+  const [applications, setApplications] = useState<EventApplication[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [selected, setSelected] = useState<EventApplication | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const { show, toast } = useToast();
+
+  const reload = useCallback(async () => {
+    setLoadError('');
+    try {
+      const found = await eventStore.get(semester, id);
+      setApplications(found ? await eventStore.listApplications(found) : []);
+      setEvent(found);
+    } catch (error) {
+      setLoadError(describeError(error));
+    }
+  }, [semester, id]);
+
+  useEffect(() => {
+    setEvent(undefined);
+    void reload();
+  }, [reload]);
+
+  async function copyLink() {
+    if (!event) return;
+    try {
+      await navigator.clipboard.writeText(eventLink(event));
+      show('신청 링크를 복사했습니다');
+    } catch {
+      show('복사하지 못했습니다. 링크를 길게 눌러 복사해 주세요.');
+    }
+  }
+
+  const header = (
+    <PageHeader
+      title="행사"
+      back={{ to: '/events', label: '행사 목록' }}
+      action={event ? <button type="button" className="button quiet" onClick={() => setEditing(true)}>수정</button> : undefined}
+    />
+  );
+
+  if (loadError || !event) {
+    return (
+      <>
+        {header}
+        <main className="content">
+          {loadError ? (
+            <div className="empty" role="alert">
+              <strong>행사를 불러오지 못했습니다</strong>
+              <p>{loadError}</p>
+              <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
+            </div>
+          ) : event === undefined ? (
+            <div className="empty" role="status"><p>불러오는 중</p></div>
+          ) : (
+            <div className="empty">
+              <strong>행사를 찾을 수 없습니다</strong>
+              <p>삭제되었거나 다른 학기의 행사입니다. 더보기에서 학기를 확인해 주세요.</p>
+            </div>
+          )}
+        </main>
+      </>
+    );
+  }
+
+  const status = eventStatus(event);
+  const registered = applications.slice(0, event.capacity);
+  const waiting = applications.slice(event.capacity);
+  const paid = registered.filter((a) => a.paid).length;
+  const present = registered.filter((a) => a.attendance === 'present').length;
+  const selectedIndex = selected ? applications.findIndex((a) => a.id === selected.id) : -1;
+
+  return (
+    <>
+      {header}
+      <main className="content">
+        <section className="card">
+          <div className="card-top">
+            <span className="badges">
+              <span className={`badge ${status === 'open' ? 'accent' : ''}`}>{STATUS_LABEL[status]}</span>
+              <span className="badge dashed">{TYPE_LABEL[event.type]}</span>
+            </span>
+          </div>
+          <strong className="event-title">{event.title}</strong>
+          <small>{formatWhen(event.startsAt)} ~ {formatWhen(event.endsAt)}</small>
+          {event.location && <small>{event.location}</small>}
+          <div className="meter" aria-hidden="true"><span style={{ width: `${Math.min(100, (applications.length / event.capacity) * 100)}%` }} /></div>
+          <small>
+            참가 등록 {registered.length}명 / 정원 {event.capacity}명{waiting.length > 0 && ` · 대기 ${waiting.length}명`}
+            {event.fee && ` · 입금 확인 ${paid}명`}{present > 0 && ` · 출석 ${present}명`}
+          </small>
+        </section>
+
+        <dl className="detail on-bg">
+          <div><dt>신청 기간</dt><dd>{formatWhen(event.opensAt)} ~ {formatWhen(event.closesAt)}</dd></div>
+          <div><dt>참가비</dt><dd>{event.fee || '무료'}{event.fee && event.account && <><br /><small>{event.account}</small></>}</dd></div>
+          {event.description && <div><dt>안내</dt><dd className="note">{event.description}</dd></div>}
+        </dl>
+
+        {event.status === 'draft' ? (
+          <p className="hint">초안은 운영진만 볼 수 있습니다. 수정에서 상태를 공개로 바꾸면 신청 링크가 열립니다.</p>
+        ) : (
+          <section className="card spaced">
+            <strong>신청 링크</strong>
+            <p className="link-box">{eventLink(event)}</p>
+            <div className="actions">
+              <button type="button" className="button small primary" onClick={copyLink}><CopyIcon />링크 복사</button>
+            </div>
+            <small>이 학기 명부에 이름과 학번이 있는 부원만 신청할 수 있습니다.</small>
+          </section>
+        )}
+
+        {applications.length === 0 ? (
+          <div className="empty">
+            <UsersIcon />
+            <strong>아직 신청이 없습니다</strong>
+            <p>오른쪽 아래의 버튼으로 명부에서 직접 추가할 수도 있습니다.</p>
+          </div>
+        ) : (
+          <>
+            <section aria-label="참가 등록">
+              <h2 className="section-label">참가 등록 {registered.length}</h2>
+              <ApplicantList event={event} applications={registered} offset={0} onSelect={setSelected} />
+            </section>
+            {waiting.length > 0 && (
+              <section aria-label="대기">
+                <h2 className="section-label">대기 {waiting.length}</h2>
+                <ApplicantList event={event} applications={waiting} offset={event.capacity} onSelect={setSelected} />
+              </section>
+            )}
+            <p className="hint">참가 등록된 신청을 삭제하면 대기 1번이 자동으로 참가 등록이 됩니다.</p>
+          </>
+        )}
+      </main>
+
+      {event.status !== 'cancelled' && (
+        <div className="fab-stack">
+          <button type="button" className="fab" onClick={() => setAdding(true)} aria-label="참가자 직접 추가"><PlusIcon /></button>
+        </div>
+      )}
+      {toast}
+
+      {selected && (
+        <ApplicantSheet
+          event={event}
+          application={selected}
+          index={selectedIndex}
+          onClose={() => setSelected(null)}
+          onChanged={(next) => { setSelected(next); void reload(); }}
+          onRemoved={() => { show(`${selected.name} 님의 신청을 삭제했습니다`); setSelected(null); void reload(); }}
+        />
+      )}
+      {adding && (
+        <AddApplicantSheet
+          event={event}
+          applied={applications}
+          onClose={() => setAdding(false)}
+          onAdded={() => void reload()}
+        />
+      )}
+      {editing && (
+        <EventForm
+          event={event}
+          semester={semester}
+          onClose={() => setEditing(false)}
+          onSaved={(saved) => { setEvent(saved); setEditing(false); show('수정했습니다'); }}
+          onRemoved={() => navigate('/events', { replace: true })}
+        />
+      )}
+    </>
+  );
+}
+
+interface ListProps {
+  event: ClubEvent;
+  applications: EventApplication[];
+  offset: number; // 전체 신청 순서에서 이 목록이 시작하는 위치
+  onSelect: (application: EventApplication) => void;
+}
+
+function ApplicantList({ event, applications, offset, onSelect }: ListProps) {
+  return (
+    <ul className="list">
+      {applications.map((a, i) => {
+        const seat = seatOf(offset + i, event.capacity);
+        return (
+          <li key={a.id}>
+            <button type="button" className="row" onClick={() => onSelect(a)}>
+              <span className="avatar" aria-hidden="true">{a.name.slice(0, 1)}</span>
+              <span className="row-text">
+                <strong>{a.name}</strong>
+                <small>{a.studentId}</small>
+              </span>
+              {!seat.registered && <span className="badge">대기 {seat.waitingNumber}번</span>}
+              {seat.registered && event.fee && <span className={`badge ${a.paid ? 'accent' : ''}`}>{a.paid ? '입금 확인' : '입금 전'}</span>}
+              {seat.registered && a.attendance !== 'unchecked' && <span className={`badge ${a.attendance === 'present' ? 'accent' : ''}`}>{ATTENDANCE_LABEL[a.attendance]}</span>}
+              <ChevronIcon />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+interface ApplicantSheetProps {
+  event: ClubEvent;
+  application: EventApplication;
+  index: number;
+  onClose: () => void;
+  onChanged: (application: EventApplication) => void;
+  onRemoved: () => void;
+}
+
+function ApplicantSheet({ event, application, index, onClose, onChanged, onRemoved }: ApplicantSheetProps) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [removing, setRemoving] = useState(false);
+  const seat = seatOf(index, event.capacity);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const togglePaid = () => run(async () => {
+    await eventStore.setPaid(application, !application.paid);
+    onChanged({ ...application, paid: !application.paid });
+  });
+  const setAttendance = (attendance: Attendance) => run(async () => {
+    await eventStore.setAttendance(application, attendance);
+    onChanged({ ...application, attendance });
+  });
+  const remove = () => run(async () => {
+    await eventStore.removeApplication(application);
+    onRemoved();
+  });
+
+  return (
+    <Sheet title="신청 정보" onClose={onClose}>
+      <div className="profile">
+        <span className="avatar large" aria-hidden="true">{application.name.slice(0, 1)}</span>
+        <div>
+          <strong>{application.name}</strong>
+          <small>
+            {application.studentId} · {seat.registered ? '참가 등록' : `대기 ${seat.waitingNumber}번`}
+            {application.createdAt && ` · ${formatWhen(new Date(application.createdAt).getTime())} 신청`}
+          </small>
+        </div>
+      </div>
+
+      {!seat.registered && <p className="hint flush">대기 중인 신청입니다. 앞 순서의 신청이 삭제되면 순서대로 참가 등록이 됩니다.</p>}
+
+      {seat.registered && event.fee && (
+        <button type="button" className={`check-row ${application.paid ? 'on' : ''}`} role="checkbox" aria-checked={application.paid} onClick={togglePaid} disabled={busy}>
+          <span className="check-box" aria-hidden="true">{application.paid && <CheckIcon />}</span>
+          <span className="row-text">
+            <strong>참가비 입금을 확인했습니다</strong>
+            <small>참가비 {event.fee}</small>
+          </span>
+        </button>
+      )}
+
+      {seat.registered && (
+        <fieldset className="choice" disabled={busy}>
+          <legend>출석</legend>
+          <div className="segmented">
+            {(['unchecked', 'present', 'absent'] as Attendance[]).map((value) => (
+              <label key={value}>
+                <input type="radio" name="attendance" checked={application.attendance === value} onChange={() => void setAttendance(value)} />
+                <span>{ATTENDANCE_LABEL[value]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {error && <p className="error" role="alert">{error}</p>}
+
+      {removing ? (
+        <div className="confirm">
+          <p>{application.name} 님의 신청을 삭제할까요?<br /><small>입금·출석 기록도 함께 지워지며, 다시 신청하면 맨 뒤 순서가 됩니다.</small></p>
+          <div className="actions">
+            <button type="button" className="button" onClick={() => setRemoving(false)}>취소</button>
+            <button type="button" className="button danger" onClick={remove} disabled={busy}>신청 삭제</button>
+          </div>
+        </div>
+      ) : (
+        <div className="actions">
+          <button type="button" className="button danger-text narrow" onClick={() => setRemoving(true)} disabled={busy}>신청 삭제</button>
+          <button type="button" className="button primary" onClick={onClose}>닫기</button>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+interface AddProps {
+  event: ClubEvent;
+  applied: EventApplication[];
+  onClose: () => void;
+  onAdded: () => void;
+}
+
+// 명부에서 골라 직접 추가한다. 여러 명을 이어서 넣을 수 있게 시트를 닫지 않는다.
+function AddApplicantSheet({ event, applied, onClose, onAdded }: AddProps) {
+  const [members, setMembers] = useState<Member[] | null>(null);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    let stale = false;
+    memberStore.list(event.semester)
+      .then((rows) => { if (!stale) setMembers(rows); })
+      .catch((err) => { if (!stale) setError(describeError(err)); });
+    return () => { stale = true; };
+  }, [event.semester]);
+
+  const candidates = useMemo(() => {
+    const taken = new Set(applied.map((a) => a.studentId));
+    const q = query.trim().toLowerCase();
+    return (members ?? []).filter((m) => !taken.has(m.studentId) && (!q || [m.name, m.studentId, m.department].some((v) => v.toLowerCase().includes(q))));
+  }, [members, applied, query]);
+
+  async function add(member: Member) {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await eventStore.addApplicant(event, { name: member.name, studentId: member.studentId });
+      setMessage(`${member.name} 님을 추가했습니다`);
+      onAdded();
+    } catch (err) {
+      setError(describeError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="참가자 직접 추가" onClose={onClose}>
+      <div className="search">
+        <SearchIcon />
+        <input type="search" enterKeyHint="search" placeholder="이름, 학번, 학과" aria-label="부원 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      <p className="hint flush" role="status">{message || '누르면 신청 순서의 맨 뒤에 추가됩니다. 모집 기간이 아니어도 추가할 수 있습니다.'}</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {members === null ? (
+        !error && <div className="empty" role="status"><p>불러오는 중</p></div>
+      ) : candidates.length === 0 ? (
+        <div className="empty compact"><p>{query.trim() ? '검색 결과가 없습니다.' : '추가할 수 있는 부원이 없습니다.'}</p></div>
+      ) : (
+        <ul className="list on-surface">
+          {candidates.map((m) => (
+            <li key={m.id}>
+              <button type="button" className="row" onClick={() => void add(m)} disabled={busy}>
+                <span className="avatar" aria-hidden="true">{m.name.slice(0, 1)}</span>
+                <span className="row-text">
+                  <strong>{m.name}</strong>
+                  <small>{m.studentId}{m.department && ` · ${m.department}`}</small>
+                </span>
+                <PlusIcon />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
+}

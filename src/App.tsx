@@ -6,10 +6,12 @@ import { useSemester } from './data/semester';
 import MembersPage from './pages/MembersPage';
 import ApplicationsPage from './pages/ApplicationsPage';
 import EventsPage from './pages/EventsPage';
+import EventDetailPage from './pages/EventDetailPage';
 import EquipmentPage from './pages/EquipmentPage';
 import MorePage from './pages/MorePage';
 import JoinSettingsPage from './pages/JoinSettingsPage';
 import StaffPage from './pages/StaffPage';
+import AccountsPage from './pages/AccountsPage';
 
 const tabs = [
   { to: '/members', label: '명부', icon: UsersIcon },
@@ -49,11 +51,13 @@ export default function App() {
       <Routes>
         <Route path="/members" element={<MembersPage />} />
         <Route path="/events" element={<EventsPage />} />
+        <Route path="/events/:id" element={<EventDetailPage />} />
         <Route path="/equipment" element={<EquipmentPage />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="/members/applications" element={<ApplicationsPage />} />
         <Route path="/more/join" element={<JoinSettingsPage />} />
         <Route path="/more/staff" element={<StaffPage />} />
+        <Route path="/more/accounts" element={<AccountsPage />} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
       <nav className="tabbar" aria-label="주요 메뉴" style={{ '--tabs': tabs.length, '--index': Math.max(active, 0) } as CSSProperties}>

@@ -1,0 +1,147 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useParams } from 'react-router-dom';
+import { CopyIcon } from '../components/icons';
+import { describeError } from '../data/firebase';
+import { EVENT_CONSENT, eventStatus, eventStore, formatWhen, TYPE_LABEL, type ClubEvent } from '../data/events';
+
+// 로그인 없이 여는 행사 신청 화면. 운영진이 공유한 링크로 들어온다.
+export default function EventApplyPage() {
+  const { semester = '', id = '' } = useParams();
+  // undefined: 불러오는 중, null: 없는 행사이거나 초안
+  const [event, setEvent] = useState<ClubEvent | null | undefined>(undefined);
+  const [loadError, setLoadError] = useState('');
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    let stale = false;
+    eventStore.get(semester, id)
+      .then((value) => { if (!stale) setEvent(value); })
+      .catch((error) => { if (!stale) setLoadError(describeError(error)); });
+    return () => { stale = true; };
+  }, [semester, id]);
+
+  const status = event ? eventStatus(event) : null;
+
+  return (
+    <div className="app">
+      <main className="gate join">
+        <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
+        {loadError ? (
+          <>
+            <h1>신청 화면을 불러오지 못했습니다</h1>
+            <p>{loadError}</p>
+          </>
+        ) : event === undefined ? (
+          <div className="empty" role="status"><p>불러오는 중</p></div>
+        ) : !event || status === 'draft' ? (
+          <>
+            <h1>행사를 찾을 수 없습니다</h1>
+            <p>링크가 바뀌었거나 아직 공개되지 않은 행사입니다. 운영진에게 문의해 주세요.</p>
+          </>
+        ) : done ? (
+          <>
+            <h1>신청이 접수되었습니다</h1>
+            <p>
+              정원은 {event.capacity}명이며, 정원을 넘으면 신청 순서대로 대기가 됩니다. 참가 여부는 운영진이 안내합니다.
+              {event.fee && ' 참가비는 아래 계좌로 입금해 주세요.'} 신청을 취소하려면 운영진에게 알려 주세요.
+            </p>
+            <EventInfo event={event} />
+          </>
+        ) : (
+          <>
+            <h1>{event.title}</h1>
+            <p>{TYPE_LABEL[event.type]} · 정원 {event.capacity}명</p>
+            <EventInfo event={event} />
+            {event.description && <p className="note-box">{event.description}</p>}
+            {status === 'open' ? (
+              <ApplyForm event={event} onDone={() => { setDone(true); window.scrollTo(0, 0); }} />
+            ) : (
+              <p className="note-box" role="status">
+                {status === 'scheduled' && `신청은 ${formatWhen(event.opensAt)}부터 받습니다.`}
+                {status === 'closed' && '신청이 마감되었습니다. 궁금한 점은 운영진에게 문의해 주세요.'}
+                {status === 'completed' && '진행이 끝난 행사입니다.'}
+                {status === 'cancelled' && '취소된 행사입니다. 이미 입금했다면 운영진에게 문의해 주세요.'}
+              </p>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function ApplyForm({ event, onDone }: { event: ClubEvent; onDone: () => void }) {
+  const [values, setValues] = useState({ name: '', studentId: '' });
+  const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await eventStore.apply(event, values);
+      onDone();
+    } catch (err) {
+      setError(describeError(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <label className="field">
+        <span>이름 <em aria-hidden="true">*</em></span>
+        <input value={values.name} onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))} autoComplete="name" enterKeyHint="next" required maxLength={30} />
+        <small>부원 명부에 등록된 이름과 같아야 합니다.</small>
+      </label>
+      <label className="field">
+        <span>학번 <em aria-hidden="true">*</em></span>
+        <input value={values.studentId} onChange={(e) => setValues((v) => ({ ...v, studentId: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" autoComplete="off" enterKeyHint="done" required maxLength={10} placeholder="2026012345" />
+      </label>
+
+      <label className="consent">
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+        <span>
+          <strong>{EVENT_CONSENT.title} <em aria-hidden="true">*</em></strong>
+          <ul>{EVENT_CONSENT.items.map((item) => <li key={item}>{item}</li>)}</ul>
+        </span>
+      </label>
+
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="submit" className="button primary" disabled={busy || !agreed}>{busy ? '신청 중' : '참가 신청'}</button>
+      <small className="form-note">신청 마감 {formatWhen(event.closesAt)}</small>
+    </form>
+  );
+}
+
+function EventInfo({ event }: { event: ClubEvent }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(event.account);
+      setCopied(true);
+    } catch {
+      // 복사 권한이 없으면 화면의 계좌를 직접 보고 입력하면 된다.
+    }
+  }
+
+  return (
+    <dl className="detail on-bg">
+      <div><dt>일시</dt><dd>{formatWhen(event.startsAt)} ~ {formatWhen(event.endsAt)}</dd></div>
+      {event.location && <div><dt>장소</dt><dd>{event.location}</dd></div>}
+      <div><dt>참가비</dt><dd>{event.fee || '무료'}</dd></div>
+      {event.fee && event.account && (
+        <div>
+          <dt>입금 계좌</dt>
+          <dd>
+            {event.account}
+            <button type="button" className="button small copy" onClick={copy}><CopyIcon />{copied ? '복사했습니다' : '계좌 복사'}</button>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}

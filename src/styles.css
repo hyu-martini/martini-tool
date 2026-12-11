@@ -288,6 +288,15 @@ a.row:active { background: var(--raised); }
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .email { word-break: break-all; }
 .hint { padding: var(--s4) var(--s1) 0; font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
+
+/* ---------- 계좌 ---------- */
+/* 고르는 입력(select). 글자 입력칸과 같은 모양으로 맞춘다. */
+.field > label { font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
+.field select { width: 100%; min-height: 52px; padding: var(--s3) var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); font-size: 16px; text-overflow: ellipsis; }
+.field select:focus { outline: none; border-color: var(--accent); }
+.field small a { color: var(--accent); font-weight: 600; }
+.add-row { width: 100%; margin-top: var(--s3); background: var(--surface); }
+.add-row .icon { width: 20px; height: 20px; }
 .choice { display: grid; gap: var(--s2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .choice legend { padding: 0; margin-bottom: var(--s2); font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
 .choice small { font-size: var(--t-caption); color: var(--muted); }
@@ -330,6 +339,30 @@ a.row:active { background: var(--raised); }
 .consent strong { display: block; font-size: var(--t-body); line-height: 24px; }
 .consent strong em { font-style: normal; color: var(--danger); }
 .consent ul { margin-top: var(--s2); padding-left: var(--s4); list-style: disc; font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
+
+/* ---------- 행사 ---------- */
+a.card { text-decoration: none; }
+a.card:active { background: var(--raised); }
+.card.spaced, .detail.on-bg + .hint { margin-top: var(--s3); }
+.content > .detail.on-bg { margin-top: var(--s3); }
+.badges { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.event-title { font-size: var(--t-heading) !important; font-weight: 700 !important; letter-spacing: -.02em; }
+.card small { white-space: normal; }
+.hint.flush { padding: 0 var(--s1); }
+.detail dd small { font-size: var(--t-caption); color: var(--muted); }
+/* 지난 행사는 접어 둔다 */
+.fold { margin-top: var(--s4); }
+.fold summary { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s1); font-size: var(--t-caption); font-weight: 700; color: var(--accent); cursor: pointer; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.fold summary .icon { width: 16px; height: 16px; margin-left: auto; color: var(--muted); transform: rotate(90deg); transition: transform .2s var(--ease); }
+.fold[open] summary .icon { transform: rotate(-90deg); }
+/* 시트 안의 목록과 입력 */
+.list.on-surface { background: var(--bg); }
+.empty.compact { padding: var(--s6) var(--s4); }
+.field select { width: 100%; min-height: 52px; padding: 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
+.field select:focus { outline: none; border-color: var(--accent); }
+.form-note { text-align: center; font-size: var(--t-caption); color: var(--muted); }
 
 /* ---------- 로그인 · 권한 안내 ---------- */
 .gate { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s3); padding: calc(var(--safe-top) + var(--s8)) var(--s6) calc(var(--safe-bottom) + var(--s8)); }

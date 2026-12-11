@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import { ChevronIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
+import { resetLocalAccounts } from '../data/accounts';
+import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
 import { currentSemester, memberStore, resetLocalMembers, semesterLabel } from '../data/members';
 import { nextSemester, setSemester, useSemester } from '../data/semester';
@@ -28,7 +30,7 @@ export default function MorePage() {
   }, [semester]);
 
   async function resetAll() {
-    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.()]);
+    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.()]);
     location.reload();
   }
 
@@ -49,7 +51,7 @@ export default function MorePage() {
             <div className="row static">
               <span className="row-text">
                 <strong>학기</strong>
-                <small>명부와 가입 신청에 적용</small>
+                <small>명부, 가입 신청, 행사에 적용</small>
               </span>
               <label className="chip-select">
                 <span>{semesterLabel(semester)}</span>
@@ -65,6 +67,15 @@ export default function MorePage() {
               <span className="row-text">
                 <strong>가입 신청</strong>
                 <small>신청 받기 · 링크 공유 · 회비 안내</small>
+              </span>
+              <ChevronIcon />
+            </Link>
+          </li>
+          <li>
+            <Link to="/more/accounts" className="row">
+              <span className="row-text">
+                <strong>계좌 설정</strong>
+                <small>회비 · 참가비를 받을 입금 계좌</small>
               </span>
               <ChevronIcon />
             </Link>
