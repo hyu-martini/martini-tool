@@ -109,7 +109,7 @@ export default function MembersPage() {
           </div>
         ) : (
           <div className="header-row">
-            <p className="roster-label">{semesterLabel(semester)}{members && <strong>{members.length}명</strong>}</p>
+            <p className="roster-label">{members && <>전체<strong>{members.length}명</strong></>}</p>
             <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
               <BellIcon />
               {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
