@@ -8,7 +8,7 @@ import { startSemesterSync, stopSemesterSync } from '../data/semester';
 import { LOCAL_UID, toTitle, type Title } from '../data/staff';
 import MemberHome from '../pages/MemberHome';
 import LoginPage, { looksLikeEmail } from './LoginPage';
-import { loginMember, logoutMember, MEMBER_NOT_FOUND, readMemberSession, type MemberSession } from './memberSession';
+import { loginMember, logoutMember, MEMBER_NOT_FOUND, readMemberSession, recallMemberSession, type MemberSession } from './memberSession';
 
 interface Session {
   uid: string;
@@ -85,19 +85,28 @@ function FirebaseGate({ children }: { children: ReactNode }) {
     }
     if (memberLogin.current) return;
     let stale = false;
-    setAccess('checking');
 
     if (user.isAnonymous) {
-      // 부원: 이 기기에 남아 있는 부원 로그인을 확인한다. 없으면 로그인 화면으로 돌아간다.
+      // 부원: 이 기기에서 마지막으로 확인된 로그인이 있으면 화면부터 열고, 서버 확인은 뒤에서 한다.
+      // 확인해 보니 더 쓸 수 없으면(명부에서 삭제 등) 그때 로그인 화면으로 돌려보낸다.
+      const cached = recallMemberSession(user.uid);
+      setAccess(cached ? { member: cached } : 'checking');
       readMemberSession(user.uid)
         .then((session) => {
           if (stale) return;
           if (session) setAccess({ member: session });
           else void logoutMember();
         })
-        .catch((error) => { if (!stale) setAccess({ error: describeError(error) }); });
+        .catch((error) => { if (!stale && !cached) setAccess({ error: describeError(error) }); });
       return () => { stale = true; };
     }
+
+    // 운영진: 지난번에 확인된 권한이 이 기기에 있으면 화면부터 연다. 실제 차단은 보안 규칙이 하므로,
+    // 그 사이 권한이 없어졌다면 아래 확인에서 바로 막힌다.
+    const known = recallStaff(user.uid);
+    setAccess(known ? { staff: known } : 'checking');
+    // 학기 받기와 권한 확인을 차례로 하지 않고 동시에 시작한다.
+    const semesterReady = startSemesterSync();
 
     // 운영진. 관리자가 운영진 권한 화면에서 이 계정을 볼 수 있게 로그인 기록을 남긴다. 실패해도 진행한다.
     setDoc(doc(getDb(), 'users', user.uid), { email: user.email ?? '', lastLoginAt: new Date().toISOString() }).catch(() => {});
@@ -106,15 +115,19 @@ function FirebaseGate({ children }: { children: ReactNode }) {
       .then(async (snap) => {
         if (stale) return;
         const data = snap.data();
-        if (!data) return setAccess('denied');
-        // 모든 운영진이 함께 쓰는 학기를 받은 뒤에 화면을 연다.
-        await startSemesterSync();
-        if (!stale) setAccess({ staff: { isManager: data.level === 'admin', title: toTitle(data.title) } });
+        if (!data) { forgetStaff(); return setAccess('denied'); }
+        const staff = { isManager: data.level === 'admin', title: toTitle(data.title) };
+        rememberStaff(user.uid, staff);
+        // 처음 여는 기기에서는 모든 운영진이 함께 쓰는 학기를 받은 뒤에 화면을 연다.
+        if (!known) await semesterReady;
+        if (!stale) setAccess({ staff });
       })
       .catch((error) => {
         if (stale) return;
         // 규칙이 본인 문서 읽기를 막으면 등록되지 않은 계정과 같은 화면을 보여준다.
-        setAccess(error?.code === 'permission-denied' ? 'denied' : { error: describeError(error) });
+        if (error?.code === 'permission-denied') { forgetStaff(); return setAccess('denied'); }
+        // 연결 문제일 때, 이미 화면을 열어 둔 운영진은 그대로 둔다.
+        if (!known) setAccess({ error: describeError(error) });
       });
     return () => { stale = true; };
   }, [user, attempt]);
@@ -139,7 +152,7 @@ function FirebaseGate({ children }: { children: ReactNode }) {
     }
   }
 
-  const logout = () => signOut(getAuthInstance());
+  const logout = () => { forgetStaff(); return signOut(getAuthInstance()); };
   const retry = () => setAttempt((n) => n + 1);
 
   if (user === undefined) return <Notice>불러오는 중</Notice>;
@@ -176,6 +189,24 @@ function FirebaseGate({ children }: { children: ReactNode }) {
 
   const session: Session = { uid: user.uid, email: user.email ?? '', isManager: access.staff.isManager, title: access.staff.title, logout };
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}
+
+// 지난번에 확인된 운영진 권한을 기기에 적어 둔다. 앱을 다시 열 때 확인을 기다리지 않고 화면을 여는 데만 쓴다.
+const STAFF_CACHE = 'martini-tool:staff';
+type StaffAccess = { isManager: boolean; title: Title };
+function rememberStaff(uid: string, staff: StaffAccess) {
+  try { localStorage.setItem(STAFF_CACHE, JSON.stringify({ uid, ...staff })); } catch { /* 저장소를 못 쓰면 매번 확인을 기다린다 */ }
+}
+function recallStaff(uid: string): StaffAccess | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STAFF_CACHE) ?? 'null') as (StaffAccess & { uid: string }) | null;
+    return saved?.uid === uid ? { isManager: saved.isManager === true, title: toTitle(saved.title) } : null;
+  } catch {
+    return null;
+  }
+}
+function forgetStaff() {
+  try { localStorage.removeItem(STAFF_CACHE); } catch { /* 지울 것이 없다 */ }
 }
 
 // 로그인 실패 문구. 부원으로 틀렸든 운영진으로 틀렸든 같은 문구를 보여준다.

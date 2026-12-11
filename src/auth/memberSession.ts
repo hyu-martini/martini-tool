@@ -28,7 +28,8 @@ const CACHE = 'martini-tool:member';
 function remember(uid: string, session: MemberSession) {
   try { localStorage.setItem(CACHE, JSON.stringify({ uid, ...session })); } catch { /* 저장소를 못 쓰면 연결될 때만 열린다 */ }
 }
-function recall(uid: string): MemberSession | null {
+// 이 기기에서 마지막으로 확인된 부원 로그인. 앱을 다시 열 때 서버 확인을 기다리지 않고 화면부터 여는 데 쓴다.
+export function recallMemberSession(uid: string): MemberSession | null {
   try {
     const saved = JSON.parse(localStorage.getItem(CACHE) ?? 'null') as (MemberSession & { uid: string }) | null;
     return saved?.uid === uid ? { semester: saved.semester, studentId: saved.studentId, name: saved.name } : null;
@@ -62,8 +63,18 @@ export async function loginMember(name: string, studentId: string): Promise<Memb
 
   const { user } = await signInAnonymously(getAuthInstance());
   try {
-    const session = { semester: await sharedSemester().catch(() => currentSemester()), ...clean };
-    await setDoc(sessionRef(user.uid), { ...session, createdAt: new Date().toISOString() });
+    // 학기 확인과 로그인 기록을 차례로 보내면 서버를 두 번 기다려야 한다.
+    // 달력상 지금 학기로 먼저 기록하면서 동시에 운영진이 정한 학기를 읽어, 한 번만 기다린다.
+    // 두 학기가 다를 때(학기를 미리 넘겨 둔 경우 등)만 정한 학기로 한 번 더 기록한다.
+    const guess = currentSemester();
+    const write = (semester: string) => setDoc(sessionRef(user.uid), { semester, ...clean, createdAt: new Date().toISOString() });
+    const [semester, firstError] = await Promise.all([
+      sharedSemester().catch(() => guess),
+      write(guess).then(() => null, (error: unknown) => error),
+    ]);
+    if (semester !== guess) await write(semester);
+    else if (firstError) throw firstError;
+    const session = { semester, ...clean };
     remember(user.uid, session);
     return session;
   } catch (error) {
@@ -76,14 +87,18 @@ export async function loginMember(name: string, studentId: string): Promise<Memb
 
 // 이 기기에 남아 있는 부원 로그인을 확인한다. 더 쓸 수 없으면 null.
 export async function readMemberSession(uid: string): Promise<MemberSession | null> {
-  let data;
-  try {
-    data = (await getDoc(sessionRef(uid))).data();
-  } catch (error) {
+  // 로그인 기록과 지금 학기를 동시에 읽는다.
+  const [read, semester] = await Promise.all([
+    getDoc(sessionRef(uid)).then((snap) => ({ data: snap.data(), error: null as unknown }), (error: unknown) => ({ data: undefined, error })),
+    sharedSemester().catch(() => null),
+  ]);
+  const data = read.data;
+  if (read.error) {
+    const error = read.error;
     // 명부에서 삭제됐거나 이름·학번이 바뀌면 규칙이 읽기를 거절한다. 로그인이 끊긴 것이다.
     if (denied(error)) return null;
     // 그 밖의 실패(연결 끊김 등)로는 끊지 않는다. 마지막으로 확인된 로그인으로 연다.
-    const cached = recall(uid);
+    const cached = recallMemberSession(uid);
     if (cached) return cached;
     throw error;
   }
@@ -91,7 +106,6 @@ export async function readMemberSession(uid: string): Promise<MemberSession | nu
   let session: MemberSession = { semester: data.semester ?? '', studentId: data.studentId ?? '', name: data.name ?? '' };
 
   // 학기가 바뀌었으면 새 학기 명부로 이어 준다. 새 명부에도 있으면 다시 로그인할 필요가 없다.
-  const semester = await sharedSemester().catch(() => null);
   if (semester && semester !== session.semester) {
     const next = { ...session, semester };
     try {

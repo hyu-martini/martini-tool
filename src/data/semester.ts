@@ -24,11 +24,14 @@ function readLocal(): string {
   return currentSemester();
 }
 
-let value = isFirebaseConfigured ? currentSemester() : readLocal();
+// Firebase를 쓸 때도 마지막으로 받은 학기를 기기에 적어 두고 그 값으로 시작한다.
+// 앱을 다시 열 때 서버 값을 기다리지 않아도 지난번과 같은 학기가 바로 보인다.
+let value = readLocal();
 
 function apply(next: string) {
   if (next === value) return;
   value = next;
+  try { localStorage.setItem(KEY, next); } catch { /* 저장소를 쓸 수 없으면 다음에 열 때 서버 값을 기다린다 */ }
   listeners.forEach((listener) => listener());
 }
 
