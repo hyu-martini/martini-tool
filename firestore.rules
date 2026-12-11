@@ -199,7 +199,6 @@ service cloud.firestore {
           && request.resource.data.note.size() <= 500;
       }
 
-      // 행사. 신청 화면이 로그인 없이 읽으므로 공개해도 되는 내용만 둔다.
       // 회의록. 운영진만 읽고 쓴다. 조건은 src/data/meetingModel.ts의 검증과 같다.
       // 삭제는 회장과 부회장(과 관리자 계정)만 한다.
       match /meetings/{meetingId} {
@@ -223,16 +222,7 @@ service cloud.firestore {
           && request.resource.data.body.size() <= 50000;
       }
 
-      // 예전에 쓰던 회의 운영진 명단. 지금은 admins에서 명단을 만들어 쓰지 않는다. 남아 있는 문서를 위해 규칙만 둔다.
-      match /meetingStaff/{docId} {
-        allow read: if isAdmin();
-        allow create, update: if isAdmin()
-          && docId == 'list'
-          && request.resource.data.keys().hasOnly(['studentIds', 'updatedAt'])
-          && request.resource.data.studentIds is list
-          && request.resource.data.studentIds.size() <= 100;
-      }
-
+      // 행사. 신청 화면이 로그인 없이 읽으므로 공개해도 되는 내용만 둔다.
       // 조건은 src/data/eventModel.ts의 검증과 같다. 시각은 밀리초 숫자다.
       match /events/{eventId} {
         // 초안은 운영진만 본다. 없는 행사는 로그인하지 않은 사람에게 거절로 보인다.
