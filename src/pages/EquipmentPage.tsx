@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import PageHeader from '../components/PageHeader';
+import StaffBell from '../components/StaffBell';
 import { useToast } from '../components/Toast';
 import { PlusIcon } from '../components/icons';
 import { equipmentStore, type StockItem } from '../data/equipment';
@@ -37,7 +38,7 @@ export default function EquipmentPage() {
   return (
     <>
       {/* 보기 전환을 맨 위 한 줄에 둔다. 스크롤해도 위에 붙어 있다. */}
-      <PageHeader title="비품">
+      <PageHeader title="비품" brandAction={<StaffBell />}>
         <div className="segmented view-switch" role="radiogroup" aria-label="보기">
           <label>
             <input type="radio" name="equipment-view" checked={view === 'stock'} onChange={() => setView('stock')} />

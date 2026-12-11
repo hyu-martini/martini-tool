@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import DepartmentPicker from '../components/DepartmentPicker';
 import PageHeader from '../components/PageHeader';
+import StaffBell from '../components/StaffBell';
 import SelectField from '../components/SelectField';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { BellIcon, ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
-import { Link } from 'react-router-dom';
+import { ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
-import { JOIN_CHANGED, joinStore } from '../data/join';
 import { formatPhone, memberStore, semesterLabel, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
-import { useSession } from '../auth/AuthGate';
 import Skeleton from '../components/Skeleton';
 import { useCached } from '../data/screenCache';
 import PullToRefresh from '../components/PullToRefresh';
@@ -40,13 +38,10 @@ function groupByInitial(members: Member[]): [string, Member[]][] {
 
 export default function MembersPage() {
   const semester = useSemester();
-  // 가입 신청은 회장·부회장과 관리자 계정만 본다. 운영진에게는 알림 버튼을 보여주지 않는다.
-  const { isManager } = useSession();
   const [members, setMembers] = useCached<Member[]>(`members:${semester}`);
   const [loadError, setLoadError] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [pending, setPending] = useState(0);
   const [selected, setSelected] = useState<Member | null>(null);
   const [editing, setEditing] = useState<Member | 'new' | null>(null);
   const { show, toast } = useToast();
@@ -65,20 +60,6 @@ export default function MembersPage() {
     void reload();
   }, [reload]);
 
-  // 처리할 가입 신청 수. 못 불러와도 명부는 그대로 쓴다.
-  useEffect(() => {
-    let stale = false;
-    const check = () => {
-      if (!isManager) return;
-      joinStore.listApplications(semester)
-        .then((rows) => { if (!stale) setPending(rows.length); })
-        .catch(() => {});
-    };
-    check();
-    window.addEventListener(JOIN_CHANGED, check);
-    return () => { stale = true; window.removeEventListener(JOIN_CHANGED, check); };
-  }, [semester, isManager]);
-
   function closeSearch() {
     setSearchOpen(false);
     setQuery('');
@@ -93,15 +74,7 @@ export default function MembersPage() {
 
   return (
     <>
-      <PageHeader
-        title="부원 명부"
-        brandAction={isManager && (
-          <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
-            <BellIcon />
-            {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
-          </Link>
-        )}
-      >
+      <PageHeader title="부원 명부" brandAction={<StaffBell />}>
         {searchOpen ? (
           <div className="header-row">
             <div className="search">

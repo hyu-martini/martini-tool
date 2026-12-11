@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
 import MemberHeader from '../components/MemberHeader';
+import { consumeNoticeState } from '../components/NoticeBell';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { BoxIcon, ChevronIcon } from '../components/icons';
@@ -32,6 +34,14 @@ export default function MemberEquipment({ member }: { member: MemberSession }) {
     const stopLoans = equipmentStore.watchMyLoans(member.studentId, setLoans, fail);
     return () => { stopGear(); stopLoans(); };
   }, [member.studentId, attempt]);
+
+  // 알림에서 넘어왔으면 그 대여의 반납 창을 바로 연다.
+  const openLoanId = (useLocation().state as { openLoan?: string } | null)?.openLoan;
+  useEffect(() => {
+    if (!openLoanId) return;
+    setReturning(openLoanId);
+    consumeNoticeState();
+  }, [openLoanId]);
 
   const active = (loans ?? []).filter((l) => l.status === 'borrowed');
   const past = (loans ?? []).filter((l) => l.status === 'returned');

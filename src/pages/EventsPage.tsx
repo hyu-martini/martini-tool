@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import EventForm from '../components/EventForm';
 import PageHeader from '../components/PageHeader';
+import StaffBell from '../components/StaffBell';
 import { useToast } from '../components/Toast';
 import { ChevronIcon, PlusIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
@@ -41,7 +42,7 @@ export default function EventsPage() {
 
   return (
     <>
-      <PageHeader title="행사" />
+      <PageHeader title="행사" brandAction={<StaffBell />} />
 
       <PullToRefresh onRefresh={reload} />
       <main className="content">

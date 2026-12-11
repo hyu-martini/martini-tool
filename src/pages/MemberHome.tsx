@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
 import MemberHeader, { MemberContext } from '../components/MemberHeader';
+import { consumeNoticeState } from '../components/NoticeBell';
 import PageHeader from '../components/PageHeader';
 import RouteStage from '../components/RouteStage';
 import Sheet from '../components/Sheet';
@@ -83,7 +84,7 @@ function EventsTab({ member }: { member: MemberSession }) {
   useEffect(() => {
     if (!openEvent) return;
     setSelected(openEvent);
-    window.history.replaceState({ ...window.history.state, usr: null }, '');
+    consumeNoticeState();
   }, [openEvent]);
 
   // 끝난 행사는 아래에 접어 둔다. 앞으로의 행사는 가까운 순, 지난 행사는 최근 순.
