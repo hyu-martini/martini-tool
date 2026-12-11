@@ -6,7 +6,7 @@ import { BellIcon, ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, Plu
 import { Link } from 'react-router-dom';
 import { describeError } from '../data/firebase';
 import { JOIN_CHANGED, joinStore } from '../data/join';
-import { formatPhone, memberStore, type Member } from '../data/members';
+import { formatPhone, memberStore, semesterLabel, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
@@ -106,7 +106,7 @@ export default function MembersPage() {
           </div>
         ) : (
           <div className="header-row">
-            <p className="roster-label">{semester}학기{members && <strong>{members.length}명</strong>}</p>
+            <p className="roster-label">{semesterLabel(semester)}{members && <strong>{members.length}명</strong>}</p>
             <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
               <BellIcon />
               {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
@@ -136,7 +136,7 @@ export default function MembersPage() {
         ) : members.length === 0 ? (
           <div className="empty">
             <UsersIcon />
-            <strong>{semester}학기 명부가 비어 있습니다</strong>
+            <strong>{semesterLabel(semester)} 명부가 비어 있습니다</strong>
             <p>가입 신청을 수락하거나 직접 추가하면 여기에 나타납니다.</p>
             <button type="button" className="button small" onClick={() => setEditing('new')}>부원 추가</button>
           </div>
@@ -247,7 +247,7 @@ function MemberDetail({ member, onClose, onEdit, onCopied, onRemoved }: DetailPr
         <span className="avatar large" aria-hidden="true">{member.name.slice(0, 1)}</span>
         <div>
           <strong>{member.name}</strong>
-          <small>{member.semester}학기{member.department && ` · ${member.department}`}</small>
+          <small>{semesterLabel(member.semester)}{member.department && ` · ${member.department}`}</small>
         </div>
       </div>
 
@@ -266,7 +266,7 @@ function MemberDetail({ member, onClose, onEdit, onCopied, onRemoved }: DetailPr
 
       {confirming ? (
         <div className="confirm">
-          <p>{member.name} 님을 명부에서 삭제할까요?<br /><small>{member.semester}학기 명부에서만 삭제되며 되돌릴 수 없습니다.</small></p>
+          <p>{member.name} 님을 명부에서 삭제할까요?<br /><small>{semesterLabel(member.semester)} 명부에서만 삭제되며 되돌릴 수 없습니다.</small></p>
           {error && <p className="error" role="alert">{error}</p>}
           <div className="actions">
             <button type="button" className="button" onClick={() => setConfirming(false)}>취소</button>
@@ -342,7 +342,7 @@ function MemberForm({ member, semester, onClose, onSaved }: FormProps) {
         {error && <p className="error" role="alert">{error}</p>}
         <div className="actions">
           <button type="submit" className="button primary" disabled={saving}>
-            {saving ? '저장 중' : member ? '저장' : `${semester}학기 명부에 추가`}
+            {saving ? '저장 중' : member ? '저장' : `${semesterLabel(semester)} 명부에 추가`}
           </button>
         </div>
       </form>

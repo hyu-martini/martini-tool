@@ -4,7 +4,7 @@ import PageHeader from '../components/PageHeader';
 import { ChevronIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
 import { resetLocalJoin } from '../data/join';
-import { currentSemester, memberStore, resetLocalMembers } from '../data/members';
+import { currentSemester, memberStore, resetLocalMembers, semesterLabel } from '../data/members';
 import { nextSemester, setSemester, useSemester } from '../data/semester';
 import { resetLocalStaff } from '../data/staff';
 
@@ -52,10 +52,10 @@ export default function MorePage() {
                 <small>명부와 가입 신청에 적용</small>
               </span>
               <label className="chip-select">
-                <span>{semester}학기</span>
+                <span>{semesterLabel(semester)}</span>
                 <ChevronIcon />
                 <select aria-label="학기 선택" value={semester} onChange={(e) => setSemester(e.target.value)}>
-                  {semesters.map((term) => <option key={term} value={term}>{term}학기</option>)}
+                  {semesters.map((term) => <option key={term} value={term}>{semesterLabel(term)}</option>)}
                 </select>
               </label>
             </div>

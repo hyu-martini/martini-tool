@@ -32,6 +32,11 @@ export function currentSemester(now = new Date()): string {
   return month <= 8 ? `${year}-1` : `${year}-2`;
 }
 
+// 화면에 보여줄 학기 이름. 저장값 "2026-2"를 "2026 2학기"로 쓴다. (주소와 저장에는 저장값을 그대로 쓴다)
+export function semesterLabel(semester: string): string {
+  return semester.replace('-', ' ') + '학기';
+}
+
 export function formatPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   if (digits.length === 11) return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;

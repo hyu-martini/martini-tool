@@ -5,7 +5,7 @@ import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, UsersIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { JOIN_CHANGED, joinStore, type Application } from '../data/join';
-import { formatPhone } from '../data/members';
+import { formatPhone, semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
 
 // 들어온 가입 신청을 처리하는 화면: 입금 확인 → 수락하면 명부에 등록.
@@ -38,7 +38,7 @@ export default function ApplicationsPage() {
         back={{ to: '/members', label: '명부' }}
         count={applications?.length ?? null}
         countUnit="건"
-        action={<span className="badge">{semester}학기</span>}
+        action={<span className="badge">{semesterLabel(semester)}</span>}
       />
 
       <main className="content">
@@ -133,7 +133,7 @@ function ApplicationSheet({ application, onClose, onChanged, onDone }: Applicati
         <span className="avatar large" aria-hidden="true">{application.name.slice(0, 1)}</span>
         <div>
           <strong>{application.name}</strong>
-          <small>{application.semester}학기 신청{application.createdAt && ` · ${new Date(application.createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}`}</small>
+          <small>{semesterLabel(application.semester)} 신청{application.createdAt && ` · ${new Date(application.createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}`}</small>
         </div>
       </div>
 

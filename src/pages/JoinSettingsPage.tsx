@@ -5,6 +5,7 @@ import { useToast } from '../components/Toast';
 import { CopyIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { joinLink, joinStore, type JoinForm } from '../data/join';
+import { semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
 
 // 가입 신청을 받기 위한 설정: 신청 받기 켜고 끄기, 링크 공유, 회비 안내.
@@ -51,7 +52,7 @@ export default function JoinSettingsPage() {
 
   return (
     <>
-      <PageHeader title="가입 신청" back={{ to: '/more', label: '더보기' }} action={<span className="badge">{semester}학기</span>} />
+      <PageHeader title="가입 신청" back={{ to: '/more', label: '더보기' }} action={<span className="badge">{semesterLabel(semester)}</span>} />
 
       <main className="content">
         {loadError ? (

@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { CopyIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { CONSENT, joinStore, type JoinForm } from '../data/join';
+import { semesterLabel } from '../data/members';
 
 // 로그인 없이 여는 가입 신청 화면. 운영진이 공유한 링크로 들어온다.
 export default function JoinPage() {
@@ -69,7 +70,7 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
   return (
     <>
       <h1>마티니 가입 신청</h1>
-      <p>{form.semester}학기 부원을 모집합니다. 신청 후 회비를 입금하면 운영진이 확인해 명부에 등록합니다.</p>
+      <p>{semesterLabel(form.semester)} 부원을 모집합니다. 신청 후 회비를 입금하면 운영진이 확인해 명부에 등록합니다.</p>
       {form.fee && <PaymentInfo form={form} />}
       <form className="form" onSubmit={submit}>
         <label className="field">
