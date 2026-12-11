@@ -30,7 +30,6 @@ export default function ApplicationsPage() {
 
   useEffect(() => { void reload(); }, [reload]);
 
-  const waiting = applications?.filter((a) => !a.paid).length ?? 0;
 
   return (
     <>
@@ -58,7 +57,6 @@ export default function ApplicationsPage() {
           </div>
         ) : (
           <>
-            <p className="result-count">입금 확인 전 <strong>{waiting}건</strong> · 수락 대기 <strong>{applications.length - waiting}건</strong></p>
             <ul className="list">
               {applications.map((a) => (
                 <li key={a.id}>
