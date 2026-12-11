@@ -72,3 +72,9 @@ export const LogoutIcon = () => (
 export const GlassIcon = () => (
   <Icon><path d="M4.500 4.500h15L12 13 4.500 4.500Z" /><path d="M12 13v6.500M8 19.500h8" /></Icon>
 );
+export const PinIcon = () => (
+  <Icon><path d="M12 21s-6.500-5.600-6.500-10.500a6.500 6.500 0 0 1 13 0C18.500 15.400 12 21 12 21Z" /><circle cx="12" cy="10.500" r="2.300" /></Icon>
+);
+export const WalletIcon = () => (
+  <Icon><path d="M4 7.500A2.500 2.500 0 0 1 6.500 5H17a1 1 0 0 1 1 1v2" /><path d="M4 7.500V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H6.500A2.500 2.500 0 0 1 4 7.500Z" /><path d="M16 13.500h.010" /></Icon>
+);

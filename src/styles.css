@@ -784,3 +784,41 @@ img { -webkit-user-drag: none; }
 /* 시트(행사 만들기 등) 안의 스크롤바는 숨긴다. 둥근 모서리와 내용을 가리지 않게 하고, 스크롤은 그대로 된다. */
 .sheet { scrollbar-width: none; }
 .sheet::-webkit-scrollbar { display: none; }
+
+/* 행사 신청 화면(로그인 없이 여는 링크): 행사 안내와 신청 카드, 신청 내역 카드 */
+.ev-head { display: flex; align-items: center; gap: var(--s3); }
+.ev-eyebrow { display: block; font-size: var(--t-caption); font-weight: 600; letter-spacing: .04em; color: var(--accent); }
+.ev-status { padding: 4px 10px; border-radius: var(--r-full); background: var(--raised); font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
+.ev-status.on { background: var(--accent-soft); color: var(--accent); }
+.ev-facts { display: grid; gap: var(--s4); margin-top: var(--s2); padding: var(--s5) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ev-facts li { display: flex; align-items: flex-start; gap: var(--s3); line-height: 1.5; }
+.ev-facts .icon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; color: var(--accent); }
+.ev-facts small { display: block; margin-top: 2px; font-size: var(--t-caption); color: var(--muted); }
+.ev-section { display: grid; gap: var(--s2); padding: var(--s3) 0; }
+.ev-section h2, .ev-card h2 { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.02em; }
+.ev-text { white-space: pre-wrap; line-height: 1.7; color: var(--muted); overflow-wrap: anywhere; }
+.ev-dates { display: grid; gap: var(--s1); font-size: var(--t-caption); line-height: 1.7; color: var(--muted); }
+.ev-dates div { display: flex; gap: var(--s3); }
+.ev-dates dt { width: 60px; flex-shrink: 0; }
+.ev-dates dd { color: var(--text); }
+.ev-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); margin-top: var(--s3); padding: var(--s5) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.ev-card h1 { font-size: var(--t-heading); line-height: 1.35; overflow-wrap: anywhere; }
+.ev-card > p { line-height: 1.6; color: var(--muted); }
+.ev-card .form { margin-top: var(--s3); }
+.ev-card .consent, .ev-card .ev-box { background: var(--bg); }
+.ev-card .button .icon { width: 18px; height: 18px; }
+.ev-note { padding: var(--s3) var(--s4); border-radius: var(--r-sm); background: var(--bg); font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
+.ev-card.center { text-align: center; }
+.ev-card.center > .button { margin-top: var(--s2); }
+.ev-mark { width: 56px; height: 56px; margin: 0 auto var(--s2); display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.ev-mark.off { background: var(--raised); color: var(--muted); }
+.ev-mark .icon { width: 28px; height: 28px; stroke-width: 2.2; }
+.ev-box { word-break: keep-all; overflow-wrap: anywhere; display: grid; gap: var(--s3); margin-top: var(--s3); padding: var(--s4); border-radius: var(--r-sm); font-size: var(--t-caption); line-height: 1.7; }
+.ev-help { color: var(--muted); }
+.ev-account { display: grid; gap: var(--s1); padding-bottom: var(--s4); border-bottom: 1px solid var(--line); font-size: var(--t-body); }
+.ev-account h3 { font-size: var(--t-body); font-weight: 700; }
+.ev-account p { color: var(--muted); }
+.ev-account strong { color: var(--text); }
+.ev-account .ev-number { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.01em; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.ev-account .button { margin-top: var(--s2); }
+.ev-account .button .icon { width: 16px; height: 16px; }
