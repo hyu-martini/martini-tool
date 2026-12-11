@@ -480,6 +480,15 @@ button.card:active { background: var(--raised); }
 .uid { display: block; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); word-break: break-all; user-select: all; }
 @media (prefers-color-scheme: dark) { .gate-logo { filter: invert(1); } }
 
+/* ---------- 비품 ---------- */
+.view-switch { margin-bottom: var(--s3); }
+.list-note { padding: 0 var(--s1) var(--s1); font-size: var(--t-caption); color: var(--muted); }
+.amount { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.badge.alert-soft { background: color-mix(in srgb, var(--alert) 14%, transparent); color: var(--alert); }
+.thumb { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-weight: 700; object-fit: cover; }
+.photo { display: block; width: 100%; max-height: 240px; border-radius: var(--r-md); object-fit: cover; background: var(--bg); }
+.empty-photo { height: 120px; display: grid; place-items: center; border: 1px dashed var(--line); font-size: var(--t-caption); color: var(--muted); }
+.photo-field { display: grid; gap: var(--s2); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
 }

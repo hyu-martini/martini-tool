@@ -297,6 +297,47 @@ service cloud.firestore {
         && request.resource.data.isDefault is bool;
     }
 
+    // 재고(술·재료의 남은 양). 운영진만 보고 고친다.
+    // 조건은 src/data/equipmentModel.ts의 검증과 같다.
+    match /stock/{itemId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'category', 'unit', 'quantity', 'note', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.category in ['증류주', '리큐르', '베르무트', '음료·주스', '시럽·믹스', '기타 재료']
+        && request.resource.data.unit in ['ml', '개', '병', '팩', 'g']
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 0
+        && request.resource.data.quantity <= 1000000
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 200;
+    }
+
+    // 대여 비품. 운영진만 보고 고친다. 사진은 줄여서 문서에 함께 넣는다.
+    match /gear/{itemId} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'quantity', 'location', 'description', 'precautions', 'photo', 'lendable', 'createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.quantity is int
+        && request.resource.data.quantity >= 1
+        && request.resource.data.quantity <= 1000
+        && request.resource.data.location is string
+        && request.resource.data.location.size() <= 100
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 1000
+        && request.resource.data.precautions is string
+        && request.resource.data.precautions.size() <= 1000
+        && request.resource.data.photo is string
+        && request.resource.data.photo.size() <= 400000
+        && (request.resource.data.photo == '' || request.resource.data.photo.matches('^data:image/(webp|jpeg|png);base64,.*'))
+        && request.resource.data.lendable is bool;
+    }
+
     // 그 밖의 모든 경로는 막는다.
     match /{document=**} {
       allow read, write: if false;
