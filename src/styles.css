@@ -168,6 +168,9 @@ button.row:active { background: var(--raised); }
 .cards { display: grid; gap: var(--s3); }
 .card { display: flex; flex-direction: column; gap: var(--s1); padding: var(--s4); border-radius: var(--r-md); background: var(--surface); }
 .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s1); color: var(--muted); }
+/* 카드 제목과 그 오른쪽의 작은 상태 글자(저장 중, 저장됨) */
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.card-head small { color: var(--muted); }
 .card-top .icon { width: 18px; height: 18px; opacity: .7; }
 .card strong { font-size: var(--t-body-lg); font-weight: 600; letter-spacing: -.01em; }
 .meter { height: 6px; margin: var(--s2) 0 2px; border-radius: 3px; background: var(--raised); overflow: hidden; }
@@ -267,8 +270,8 @@ button.row:active { background: var(--raised); }
 .confirm small { color: var(--muted); font-weight: 400; }
 
 /* ---------- 입력 ---------- */
-.form { display: grid; gap: var(--s4); }
-.field { display: grid; gap: 6px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .field > span { font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
 .field > span em { font-style: normal; color: var(--danger); }
 .field small { font-size: var(--t-caption); color: var(--muted); }
@@ -312,7 +315,7 @@ a.row:active { background: var(--raised); }
 .options.compact .option strong { font-size: var(--t-body-lg); font-weight: 500; }
 .options.compact .option.on strong { font-weight: 700; }
 /* 시트를 여는 입력칸 모양의 버튼 (SelectField) */
-.select-button { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 52px; padding: 0 var(--s3) 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); font-size: 16px; text-align: left; transition: border-color .15s; }
+.select-button { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-width: 0; min-height: 52px; padding: 0 var(--s3) 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); font-size: 16px; text-align: left; transition: border-color .15s; }
 .select-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .select-button.unset span { color: var(--muted); opacity: .7; }
 .select-button .icon { width: 18px; height: 18px; color: var(--muted); transform: rotate(90deg); }

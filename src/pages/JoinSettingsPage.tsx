@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AccountPicker from '../components/AccountPicker';
 import FeeInput from '../components/FeeInput';
 import PageHeader from '../components/PageHeader';
@@ -79,7 +79,7 @@ export default function JoinSettingsPage() {
               </div>
             </section>
             {/* 학기가 바뀌면 그 학기의 값으로 다시 채우도록 key를 준다. */}
-            <FeeForm key={semester} form={form} onSaved={(next) => { setForm(next); show('회비 안내를 저장했습니다'); }} />
+            <FeeForm key={semester} form={form} onSaved={setForm} />
           </>
         )}
       </main>
@@ -89,42 +89,59 @@ export default function JoinSettingsPage() {
 }
 
 // 회비 안내. 신청 받기 설정 바로 아래에 펼쳐 둔다.
+// 저장 버튼이 없다. 값을 바꾸고 잠깐 멈추면 저장하고, 저장 전에 화면을 떠나면 떠나면서 저장한다.
 function FeeForm({ form, onSaved }: { form: JoinForm; onSaved: (form: JoinForm) => void }) {
   const [values, setValues] = useState({ fee: form.fee, account: form.account });
+  const [status, setStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  // 늦게 실행되는 저장이 가장 최근의 설정(신청 받기 여부 등)과 입력값을 쓰도록 따로 들고 있는다.
+  const latest = useRef({ form, values, onSaved });
+  latest.current = { form, values, onSaved };
 
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError('');
-    try {
-      // 신청 완료 후 안내 칸은 없앴다. 예전에 적어 둔 안내가 남아 있으면 함께 비운다.
-      const next = { ...form, ...values, notice: '' };
-      await joinStore.saveForm(next);
-      onSaved(next);
-    } catch (err) {
-      setError(describeError(err));
-    } finally {
-      setSaving(false);
+  const changed = values.fee !== form.fee || values.account !== form.account;
+
+  useEffect(() => {
+    if (!changed) return;
+    const timer = setTimeout(async () => {
+      setStatus('saving');
+      setError('');
+      try {
+        // 신청 완료 후 안내 칸은 없앴다. 예전에 적어 둔 안내가 남아 있으면 함께 비운다.
+        const next = { ...latest.current.form, ...values, notice: '' };
+        await joinStore.saveForm(next);
+        latest.current.onSaved(next);
+        setStatus('saved');
+      } catch (err) {
+        setError(describeError(err));
+        setStatus('idle');
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [values, changed]);
+
+  // 저장을 기다리는 사이에 화면을 떠나면 그 값을 그대로 저장한다.
+  useEffect(() => () => {
+    const { form: saved, values: current } = latest.current;
+    if (current.fee !== saved.fee || current.account !== saved.account) {
+      void joinStore.saveForm({ ...saved, ...current, notice: '' }).catch(() => { /* 화면이 이미 닫혀 알릴 곳이 없다 */ });
     }
-  }
+  }, []);
 
   return (
     <section className="card spaced" aria-label="회비 안내">
-      <strong>회비 안내</strong>
-      <form className="form" onSubmit={submit}>
+      <div className="card-head">
+        <strong>회비 안내</strong>
+        <small role="status">{status === 'saving' || changed ? '저장 중' : status === 'saved' ? '저장됨' : ''}</small>
+      </div>
+      <div className="form">
         <label className="field">
           <span>회비</span>
           <FeeInput value={values.fee} onChange={(fee) => setValues((v) => ({ ...v, fee }))} placeholder="20,000" />
         </label>
-        {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 아직 정한 계좌가 없으면 기본 계좌를 먼저 골라 둔다. */}
-        <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} preselectDefault={!form.account} />
+        {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 고르는 즉시 저장되므로 기본 계좌를 미리 골라 두지 않는다. */}
+        <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} />
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="actions">
-          <button type="submit" className="button primary" disabled={saving}>{saving ? '저장 중' : '저장'}</button>
-        </div>
-      </form>
+      </div>
     </section>
   );
 }
