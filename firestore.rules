@@ -75,6 +75,11 @@ service cloud.firestore {
         && request.resource.data.lastLoginAt.size() <= 40;
     }
 
+    // 환불을 기다리는 취소를 모든 행사에서 한 번에 찾을 때 쓴다 (운영진만). 문서 하나하나의 읽기·쓰기는 아래 행사 안의 규칙이 맡는다.
+    match /{path=**}/cancellations/{studentId} {
+      allow list: if isAdmin();
+    }
+
     match /semesters/{semester} {
       allow read: if isAdmin();
       allow create, update: if isAdmin() && semester.matches('^[0-9]{4}-[12]$');
@@ -179,15 +184,30 @@ service cloud.firestore {
 
         // 본인이 직접 취소한 기록. 문서 ID는 학번이다.
         // 로그인이 없으므로, 신청할 때 쓴 이름을 알아야 하고 같은 묶음에서 신청이 지워져야만 남길 수 있다.
+        // refund(환불)는 보내는 사람이 고를 수 없다. 지워지는 신청이 입금 확인된 것이거나, 전에 남긴 환불 신청이
+        // 아직 처리 전이면 'requested', 아니면 'none'이어야 한다. 이 칸이 생기기 전의 화면은 보내지 않으므로 없으면 'none'으로 본다.
         match /cancellations/{studentId} {
           allow read, delete: if isAdmin();
+          // 로그인한 부원은 자기 취소 기록만 읽는다 (환불 상태를 보여주기 위해).
+          allow get: if isMemberOf(semester) && memberSession().studentId == studentId;
           allow create, update: if cancellable()
-            && request.resource.data.keys().hasOnly(['name', 'studentId', 'cancelledAt'])
+            && request.resource.data.keys().hasOnly(['name', 'studentId', 'cancelledAt', 'refund'])
             && request.resource.data.keys().hasAll(['name', 'studentId', 'cancelledAt'])
             && request.resource.data.studentId == studentId
             && request.resource.data.cancelledAt == request.time
             && request.resource.data.name == get(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(studentId)).data.name
-            && !existsAfter(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(studentId));
+            && !existsAfter(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(studentId))
+            && request.resource.data.get('refund', 'none') == (
+              (get(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(studentId)).data.paid == true
+                || (resource != null && resource.data.get('refund', 'none') == 'requested'))
+              ? 'requested' : 'none');
+          // 운영진은 환불 대기인 기록을 환불 완료로 적거나 되돌리는 것만 한다.
+          allow update: if isAdmin()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['refund', 'refundedAt'])
+            && resource.data.get('refund', 'none') in ['requested', 'done']
+            && request.resource.data.refund in ['requested', 'done']
+            && request.resource.data.refundedAt is string
+            && request.resource.data.refundedAt.size() <= 40;
         }
 
         // 신청 인원수. 신청 화면에 "3 / 20명"을 보여주려고 숫자만 공개한다 (신청 목록에는 이름과 학번이 있어 공개하지 않는다).

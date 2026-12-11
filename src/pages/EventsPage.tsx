@@ -103,6 +103,7 @@ function EventCards({ events, now }: { events: EventSummary[]; now: number }) {
                   <span className={`badge ${status === 'open' ? 'accent' : ''}`}>{STATUS_LABEL[status]}</span>
                   <span className="badge dashed">{TYPE_LABEL[event.type]}</span>
                   {event.hidden && <span className="badge">숨김</span>}
+                  {event.refunds > 0 && <span className="badge alert-soft">환불 대기 {event.refunds}</span>}
                 </span>
                 <ChevronIcon />
               </div>

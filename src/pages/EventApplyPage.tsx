@@ -5,7 +5,7 @@ import PageHeader from '../components/PageHeader';
 import { CalendarIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, PinIcon, UsersIcon, WalletIcon } from '../components/icons';
 import { accountNumber } from '../data/accountModel';
 import { describeError } from '../data/firebase';
-import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ApplicantInput, type ClubEvent, type EventApplication } from '../data/events';
+import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ApplicantInput, type ClubEvent, type EventApplication, type Refund } from '../data/events';
 
 // 저장된 계좌 한 줄("국민 123-45-678901 (예금주 홍길동)")을 은행·번호·예금주로 나눈다. 형식이 다르면 통째로 보여준다.
 function accountParts(text: string): { bank: string; number: string; holder: string } {
@@ -32,6 +32,10 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
   const [mine, setMine] = useState<EventApplication | null>(null);
   // 지금 신청한 인원. 알 수 없으면 null이고 정원만 보여준다.
   const [count, setCount] = useState<number | null>(null);
+  // 방금 한 취소가 환불 신청으로 남았는지 (입금이 확인된 신청이었는지)
+  const [refundRequested, setRefundRequested] = useState(false);
+  // 부원 화면에서만 읽는, 전에 취소하며 남긴 환불의 상태
+  const [refund, setRefund] = useState<Refund>('none');
   // undefined: 불러오는 중, null: 없는 행사이거나 초안
   const [event, setEvent] = useState<ClubEvent | null | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
@@ -47,7 +51,9 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
       // 내 신청 여부는 못 읽어도 행사 안내는 보여준다.
       const applied = value && member ? await eventStore.myApplication(value, member.studentId).catch(() => null) : null;
       const applicants = value ? await eventStore.appliedCount(value) : null;
+      const cancelled = value && member && !applied ? await eventStore.myCancellation(value, member.studentId).catch(() => null) : null;
       if (stale) return;
+      setRefund(cancelled?.refund ?? 'none');
       setCount(applicants);
       setMine(applied);
       if (applied) setView('applied');
@@ -64,6 +70,17 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
     go('applied');
   }
 
+  // 취소한 뒤: 환불 신청으로 남았는지 기억하고 인원수를 다시 읽는다.
+  function afterCancel(result: { refund: boolean }) {
+    setRefundRequested(result.refund);
+    if (result.refund) setRefund('requested');
+    if (event) void eventStore.appliedCount(event).then(setCount);
+    go('cancelled');
+  }
+
+  // 입금이 확인된 신청은 취소가 곧 환불 신청이다.
+  const paid = !!event?.fee && mine?.paid === true;
+  const cancelLabel = paid ? '신청 취소 및 환불 신청' : '신청 취소';
   const status = event ? eventStatus(event) : null;
   const heading = !loadError && !!event && status !== 'draft';
 
@@ -106,32 +123,35 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
               {event.fee && !mine?.paid && <AccountBlock event={event} />}
               <p className="ev-help">{canCancel(event) ? `취소 마감 ${formatWhen(event.cancelUntil)}` : '취소 기한이 지났습니다. 취소가 필요하면 운영진에게 문의해 주세요.'}</p>
             </div>
-            {canCancel(event) && <button type="button" className="button" onClick={() => go('cancel')}>신청 취소</button>}
+            {canCancel(event) && <button type="button" className="button" onClick={() => go('cancel')}>{cancelLabel}</button>}
           </section>
         ) : view === 'cancelled' ? (
           <section className="ev-card center">
             <span className="ev-mark off"><CloseIcon /></span>
             <span className="ev-eyebrow">신청 내역</span>
-            <h2>신청을 취소했습니다</h2>
+            <h2>{refundRequested ? '취소와 환불 신청이 접수되었습니다' : '신청을 취소했습니다'}</h2>
+            {refundRequested && <div><span className="ev-status on">환불 대기</span></div>}
             <p>{applicant.name}님 · {formatWhen(event.startsAt)}</p>
             <div className="ev-box">
-              <p>{event.fee && '참가비를 이미 입금했다면 운영진에게 환불을 요청해 주세요. '}다시 참가하려면 새로 신청해야 하며, 순서는 맨 뒤가 됩니다.</p>
+              {refundRequested
+                ? <p>운영진이 확인한 뒤 참가비 {event.fee}을 환불해 드립니다. 다시 참가하려면 새로 신청해야 하며, 순서는 맨 뒤가 됩니다.</p>
+                : <p>{event.fee && '입금했는데 아직 확인 전이었다면 운영진에게 알려 주세요. '}다시 참가하려면 새로 신청해야 하며, 순서는 맨 뒤가 됩니다.</p>}
             </div>
             {status === 'open' && <button type="button" className="button" onClick={() => go('apply')}>행사 안내로 돌아가기</button>}
           </section>
         ) : view === 'cancel' ? (
           <section className="ev-card">
             <span className="ev-eyebrow">행사 신청</span>
-            <h2>신청 취소</h2>
+            <h2>{cancelLabel}</h2>
             {me ? (
               <>
-                <p className="ev-note">{me.name}님의 신청을 취소할까요? 다시 신청하면 순서가 맨 뒤가 됩니다. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
-                <MemberCancel event={event} me={me} onDone={() => { setMine(null); void eventStore.appliedCount(event).then(setCount); go('cancelled'); }} onBack={() => go('applied')} />
+                <p className="ev-note">{me.name}님의 신청을 취소할까요? {paid && `입금한 참가비 ${event.fee}은 운영진이 확인한 뒤 환불합니다. `}다시 신청하면 순서가 맨 뒤가 됩니다. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
+                <MemberCancel event={event} me={me} paid={paid} label={cancelLabel} onDone={(result) => { setMine(null); afterCancel(result); }} onBack={() => go('applied')} />
               </>
             ) : (
               <>
-                <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
-                <CancelForm event={event} initial={applicant} onDone={(input) => { setApplicant(input); void eventStore.appliedCount(event).then(setCount); go('cancelled'); }} onBack={() => go('apply')} />
+                <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {event.fee && '입금이 확인된 신청이면 환불 신청도 함께 접수됩니다. '}{formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
+                <CancelForm event={event} initial={applicant} onDone={(input, result) => { setApplicant(input); afterCancel(result); }} onBack={() => go('apply')} />
               </>
             )}
           </section>
@@ -155,6 +175,9 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
                 <div><dt>취소 마감</dt><dd>{formatWhen(event.cancelUntil)}</dd></div>
               </dl>
             </section>
+            {refund !== 'none' && (
+              <p className="ev-note" role="status">전에 취소한 신청의 참가비는 <strong>{refund === 'done' ? '환불이 완료되었습니다' : '환불을 기다리고 있습니다'}</strong>.</p>
+            )}
             <section className="ev-card" aria-labelledby="apply-title">
               <span className="ev-eyebrow">행사 신청</span>
               <h2 id="apply-title">{status === 'open' ? '참가 신청' : status && STATUS_LABEL[status]}</h2>
@@ -187,7 +210,7 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
 }
 
 // 부원 화면의 취소: 로그인한 이름과 학번으로 바로 취소한다.
-function MemberCancel({ event, me, onDone, onBack }: { event: ClubEvent; me: ApplicantInput; onDone: () => void; onBack: () => void }) {
+function MemberCancel({ event, me, paid, label, onDone, onBack }: { event: ClubEvent; me: ApplicantInput; paid: boolean; label: string; onDone: (result: { refund: boolean }) => void; onBack: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -195,8 +218,7 @@ function MemberCancel({ event, me, onDone, onBack }: { event: ClubEvent; me: App
     setBusy(true);
     setError('');
     try {
-      await eventStore.cancel(event, me);
-      onDone();
+      onDone(await eventStore.cancel(event, me, paid));
     } catch (err) {
       setError(describeError(err));
       setBusy(false);
@@ -206,14 +228,14 @@ function MemberCancel({ event, me, onDone, onBack }: { event: ClubEvent; me: App
   return (
     <div className="form">
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="button" className="button danger" onClick={() => void cancel()} disabled={busy}>{busy ? '취소하는 중' : '신청 취소'}</button>
+      <button type="button" className="button danger" onClick={() => void cancel()} disabled={busy}>{busy ? '취소하는 중' : label}</button>
       <button type="button" className="button" onClick={onBack} disabled={busy}>돌아가기</button>
     </div>
   );
 }
 
 // 본인이 직접 취소한다. 신청 내용을 읽을 권한이 없으므로 이름과 학번이 신청과 같은지는 서버가 확인한다.
-function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; initial: ApplicantInput; onDone: (input: ApplicantInput) => void; onBack: () => void }) {
+function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; initial: ApplicantInput; onDone: (input: ApplicantInput, result: { refund: boolean }) => void; onBack: () => void }) {
   const [values, setValues] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -223,8 +245,8 @@ function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; init
     setBusy(true);
     setError('');
     try {
-      await eventStore.cancel(event, values);
-      onDone({ name: values.name.trim(), studentId: values.studentId });
+      const result = await eventStore.cancel(event, values);
+      onDone({ name: values.name.trim(), studentId: values.studentId }, result);
     } catch (err) {
       setError(describeError(err));
       setBusy(false);

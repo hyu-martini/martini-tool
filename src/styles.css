@@ -741,6 +741,10 @@ img { -webkit-user-drag: none; }
 .notice-list svg { flex: none; color: var(--muted); }
 .notice-list li.urgent strong { color: var(--danger); }
 
+/* 환불 대기처럼 처리할 일이 남은 것을 알리는 글자색 */
+.section-label.warn, .stats dd.warn { color: var(--alert); }
+.row.applicant > span.applicant-main { cursor: default; }
+
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

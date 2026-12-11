@@ -117,6 +117,22 @@ export default function EventDetailPage() {
   const paid = registered.filter((a) => a.paid).length;
   const present = registered.filter((a) => a.attendance === 'present').length;
   const selectedIndex = selected ? applications.findIndex((a) => a.id === selected.id) : -1;
+  // 입금한 뒤 취소해 환불을 기다리는 사람. 처리할 일이라 신청자 목록보다 위에 따로 보여준다.
+  const refundsWaiting = cancellations.filter((c) => c.refund === 'requested');
+  const otherCancellations = cancellations.filter((c) => c.refund !== 'requested');
+
+  // 환불 완료로 적거나 되돌린다. 화면을 먼저 바꾸고, 저장하지 못하면 되돌린다.
+  async function setRefunded(cancellation: EventCancellation, done: boolean) {
+    if (!event) return;
+    setCancellations((rows) => rows.map((row) => (row.id === cancellation.id ? { ...row, refund: done ? 'done' : 'requested' } : row)));
+    try {
+      await eventStore.setRefunded(event, cancellation, done);
+      show(done ? `${cancellation.name}님 환불을 완료로 적었습니다` : `${cancellation.name}님을 환불 대기로 되돌렸습니다`);
+    } catch (error) {
+      show(describeError(error));
+      void reload();
+    }
+  }
 
   return (
     <>
@@ -137,6 +153,7 @@ export default function EventDetailPage() {
             {waiting.length > 0 && <div><dt>대기</dt><dd>{waiting.length}</dd></div>}
             {event.fee && <div><dt>입금 확인</dt><dd>{paid}<small>/{registered.length}</small></dd></div>}
             {registered.length > 0 && <div><dt>출석</dt><dd>{present}<small>/{registered.length}</small></dd></div>}
+            {refundsWaiting.length > 0 && <div><dt>환불 대기</dt><dd className="warn">{refundsWaiting.length}</dd></div>}
           </dl>
         </section>
 
@@ -157,6 +174,27 @@ export default function EventDetailPage() {
             {event.status !== 'draft' && <div><dt>신청 링크</dt><dd className="link-text">{eventLink(event)}</dd></div>}
           </dl>
         </details>
+
+        {/* 환불 대기: 입금이 확인된 뒤 본인이 취소한 사람. 환불한 뒤 "환불 완료"를 누르면 아래 직접 취소 목록으로 내려간다. */}
+        {refundsWaiting.length > 0 && (
+          <section aria-label="환불 대기">
+            <h2 className="section-label warn">환불 대기 {refundsWaiting.length}</h2>
+            <ul className="list">
+              {refundsWaiting.map((c) => (
+                <li key={c.id} className="row applicant">
+                  <span className="applicant-main">
+                    <span className="avatar" aria-hidden="true">{c.name.slice(0, 1)}</span>
+                    <span className="row-text">
+                      <strong>{c.name}</strong>
+                      <small>{c.studentId}{event.fee && ` · ${event.fee}`}{c.cancelledAt && ` · ${formatWhen(new Date(c.cancelledAt).getTime())} 취소`}</small>
+                    </span>
+                  </span>
+                  <button type="button" className="mark" onClick={() => void setRefunded(c, true)} aria-label={`${c.name} 환불 완료로 적기`}>환불 완료</button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {applications.length === 0 ? (
           <div className="empty">
@@ -180,19 +218,21 @@ export default function EventDetailPage() {
         )}
 
         {/* 부원이 신청 화면에서 직접 취소한 기록. 입금한 사람이면 환불해야 하므로 남겨 둔다. */}
-        {cancellations.length > 0 && (
+        {otherCancellations.length > 0 && (
           <section aria-label="직접 취소">
-            <h2 className="section-label">직접 취소 {cancellations.length}</h2>
+            <h2 className="section-label">직접 취소 {otherCancellations.length}</h2>
             <ul className="list">
-              {cancellations.map((c) => (
-                <li key={c.id}>
-                  <div className="row">
+              {otherCancellations.map((c) => (
+                <li key={c.id} className="row applicant">
+                  <span className="applicant-main">
                     <span className="avatar" aria-hidden="true">{c.name.slice(0, 1)}</span>
                     <span className="row-text">
                       <strong>{c.name}</strong>
                       <small>{c.studentId}{c.cancelledAt && ` · ${formatWhen(new Date(c.cancelledAt).getTime())} 취소`}</small>
                     </span>
-                  </div>
+                  </span>
+                  {/* 환불한 사람은 표시해 두고, 잘못 눌렀으면 다시 눌러 환불 대기로 되돌린다. */}
+                  {c.refund === 'done' && <button type="button" className="mark on" aria-pressed="true" onClick={() => void setRefunded(c, false)} aria-label={`${c.name} 환불 완료, 누르면 환불 대기로 되돌림`}>환불 완료</button>}
                 </li>
               ))}
             </ul>

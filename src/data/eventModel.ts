@@ -39,7 +39,7 @@ export interface ClubEvent {
 }
 
 // 목록에 보여줄 신청 인원을 더한 것.
-export type EventSummary = ClubEvent & { applied: number };
+export type EventSummary = ClubEvent & { applied: number; refunds: number }; // refunds: 환불을 기다리는 취소 수
 
 export type EventFields = Omit<ClubEvent, 'id' | 'createdAt' | 'updatedAt'>;
 export type EventInput = EventFields & { id?: string };
@@ -66,18 +66,25 @@ export interface EventCancellation {
   name: string;
   studentId: string;
   cancelledAt: string;
+  // 환불. none: 입금 확인 전에 취소해 환불할 것이 없음, requested: 입금한 뒤 취소해 환불을 기다림, done: 운영진이 환불함
+  refund: Refund;
+  refundedAt: string; // 환불 완료로 적은 시각. 아니면 빈 값
 }
+export type Refund = 'none' | 'requested' | 'done';
 
 // 화면은 이 인터페이스만 쓴다. 구현은 eventsLocal.ts와 eventsFirestore.ts에 있다.
 export interface EventStore {
   // 누구나 (초안은 운영진만 읽을 수 있다)
   get(semester: string, id: string): Promise<ClubEvent | null>;
   apply(event: ClubEvent, input: ApplicantInput): Promise<void>;
-  cancel(event: ClubEvent, input: ApplicantInput): Promise<void>; // 취소 마감 전까지 본인이 직접 취소
+  // 취소 마감 전까지 본인이 직접 취소. 입금이 확인된 신청이면 환불 신청으로 남는다 (refund: true).
+  // paid는 화면이 아는 입금 여부로, 먼저 시도할 쪽을 고르는 데만 쓴다. 실제 판단은 서버가 한다.
+  cancel(event: ClubEvent, input: ApplicantInput, paid?: boolean): Promise<{ refund: boolean }>;
   appliedCount(event: ClubEvent): Promise<number | null>; // 지금 신청한 인원. 신청 화면에 보여준다. 알 수 없으면 null
   // 로그인한 부원 (부원 화면의 행사 탭)
   listForMember(semester: string): Promise<ClubEvent[]>; // 초안을 뺀 그 학기의 행사. 숨긴 행사도 들어 있으니 화면에서 visibleToMember로 거른다
   myApplication(event: ClubEvent, studentId: string): Promise<EventApplication | null>; // 내 신청. 없으면 null
+  myCancellation(event: ClubEvent, studentId: string): Promise<EventCancellation | null>; // 내 취소 기록 (환불 상태를 보여준다). 없으면 null
   // 운영진만
   list(semester: string): Promise<EventSummary[]>;
   save(input: EventInput): Promise<ClubEvent>;
@@ -88,6 +95,8 @@ export interface EventStore {
   setPaid(application: EventApplication, paid: boolean): Promise<void>;
   setAttendance(application: EventApplication, attendance: Attendance): Promise<void>;
   removeApplication(application: EventApplication): Promise<void>;
+  setRefunded(event: ClubEvent, cancellation: EventCancellation, done: boolean): Promise<void>; // 환불 완료로 적거나 되돌린다
+  pendingRefunds(): Promise<number>; // 환불을 기다리는 취소 수 (모든 행사)
 }
 
 export const APPLY_BLOCKED_MESSAGE = '신청하지 못했습니다. 이름과 학번이 부원 명부와 같은지, 이미 신청하지 않았는지 확인해 주세요. 계속 안 되면 운영진에게 문의해 주세요.';

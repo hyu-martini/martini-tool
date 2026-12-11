@@ -87,6 +87,10 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
   const commit = (next: State) => { state = next; persist(state); };
   const same = (a: EventApplication, b: EventApplication) => a.semester === b.semester && a.eventId === b.eventId && a.id === b.id;
   const of = (event: ClubEvent) => state.applications.filter((a) => a.semester === event.semester && a.eventId === event.id);
+  // 환불 칸이 생기기 전에 저장된 취소 기록은 환불할 것이 없는 것으로 본다.
+  const cancellationsOf = (event: { semester: string; id: string }) => (state.cancellations ?? [])
+    .filter((c) => c.semester === event.semester && c.eventId === event.id)
+    .map((c) => ({ ...c, refund: c.refund ?? 'none', refundedAt: c.refundedAt ?? '' }));
   const patch = (application: EventApplication, change: Partial<EventApplication>) =>
     commit({ ...state, applications: state.applications.map((a) => (same(a, application) ? { ...a, ...change } : a)) });
 
@@ -113,26 +117,41 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
       if (!current || eventStatus(current) !== 'open') throw new Error(APPLY_BLOCKED_MESSAGE);
       await add(current, input, { notMember: APPLY_BLOCKED_MESSAGE, duplicate: APPLY_BLOCKED_MESSAGE });
     },
-    async cancel(event, input) {
+    async cancel(event, input, _paid) {
       const clean = cleanApplicantInput(input);
       const current = state.events.find((e) => e.semester === event.semester && e.id === event.id);
       const mine = current && of(current).find((a) => a.id === clean.studentId && a.name === clean.name);
       if (!current || !mine || !canCancel(current)) throw new Error(CANCEL_BLOCKED_MESSAGE);
+      // 서버 규칙과 같다: 입금이 확인된 신청이거나, 전에 남긴 환불 신청이 아직 처리 전이면 환불 신청으로 남는다.
+      const refund = mine.paid || cancellationsOf(current).some((c) => c.id === clean.studentId && c.refund === 'requested');
       commit({
         ...state,
         applications: state.applications.filter((a) => !same(a, mine)),
         cancellations: [
           ...(state.cancellations ?? []).filter((c) => !(c.semester === current.semester && c.eventId === current.id && c.id === clean.studentId)),
-          { ...clean, id: clean.studentId, semester: current.semester, eventId: current.id, cancelledAt: new Date().toISOString() },
+          { ...clean, id: clean.studentId, semester: current.semester, eventId: current.id, cancelledAt: new Date().toISOString(), refund: refund ? 'requested' : 'none', refundedAt: '' },
         ],
       });
+      return { refund };
+    },
+    async myCancellation(event, studentId) {
+      return cancellationsOf(event).find((c) => c.id === studentId) ?? null;
+    },
+    async setRefunded(event, cancellation, done) {
+      commit({
+        ...state,
+        cancellations: (state.cancellations ?? []).map((c) => (c.semester === event.semester && c.eventId === event.id && c.id === cancellation.id
+          ? { ...c, refund: done ? 'done' : 'requested', refundedAt: done ? new Date().toISOString() : '' } : c)),
+      });
+    },
+    async pendingRefunds() {
+      return (state.cancellations ?? []).filter((c) => c.refund === 'requested').length;
     },
     async appliedCount(event) {
       return of(event).length;
     },
     async listCancellations(event) {
-      return (state.cancellations ?? [])
-        .filter((c) => c.semester === event.semester && c.eventId === event.id)
+      return cancellationsOf(event)
         .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
     },
     async listForMember(semester) {
@@ -142,7 +161,7 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
       return of(event).find((a) => a.id === studentId) ?? null;
     },
     async list(semester) {
-      return state.events.filter((e) => e.semester === semester).map((e) => ({ ...e, applied: of(e).length }));
+      return state.events.filter((e) => e.semester === semester).map((e) => ({ ...e, applied: of(e).length, refunds: cancellationsOf(e).filter((c) => c.refund === 'requested').length }));
     },
     async save(input) {
       const clean = cleanEventInput(input);
