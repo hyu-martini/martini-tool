@@ -127,6 +127,9 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
         ],
       });
     },
+    async appliedCount(event) {
+      return of(event).length;
+    },
     async listCancellations(event) {
       return (state.cancellations ?? [])
         .filter((c) => c.semester === event.semester && c.eventId === event.id)

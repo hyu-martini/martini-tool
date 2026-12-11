@@ -74,6 +74,7 @@ export interface EventStore {
   get(semester: string, id: string): Promise<ClubEvent | null>;
   apply(event: ClubEvent, input: ApplicantInput): Promise<void>;
   cancel(event: ClubEvent, input: ApplicantInput): Promise<void>; // 취소 마감 전까지 본인이 직접 취소
+  appliedCount(event: ClubEvent): Promise<number | null>; // 지금 신청한 인원. 신청 화면에 보여준다. 알 수 없으면 null
   // 로그인한 부원 (부원 화면의 행사 탭)
   listForMember(semester: string): Promise<ClubEvent[]>; // 초안을 뺀 그 학기의 행사. 숨긴 행사도 들어 있으니 화면에서 visibleToMember로 거른다
   myApplication(event: ClubEvent, studentId: string): Promise<EventApplication | null>; // 내 신청. 없으면 null

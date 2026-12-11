@@ -30,6 +30,8 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
   const me = member ? { name: member.name, studentId: member.studentId } : null;
   // 부원 화면에서만 읽는 내 신청 (입금 확인 여부를 보여준다)
   const [mine, setMine] = useState<EventApplication | null>(null);
+  // 지금 신청한 인원. 알 수 없으면 null이고 정원만 보여준다.
+  const [count, setCount] = useState<number | null>(null);
   // undefined: 불러오는 중, null: 없는 행사이거나 초안
   const [event, setEvent] = useState<ClubEvent | null | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
@@ -44,7 +46,9 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
       const value = await eventStore.get(semester, id);
       // 내 신청 여부는 못 읽어도 행사 안내는 보여준다.
       const applied = value && member ? await eventStore.myApplication(value, member.studentId).catch(() => null) : null;
+      const applicants = value ? await eventStore.appliedCount(value) : null;
       if (stale) return;
+      setCount(applicants);
       setMine(applied);
       if (applied) setView('applied');
       setEvent(value);
@@ -55,6 +59,7 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
   // 부원 화면: 신청·취소한 뒤 내 신청을 다시 읽는다.
   async function afterApply(input: ApplicantInput) {
     setApplicant(input);
+    if (event) setCount(await eventStore.appliedCount(event));
     if (member && event) setMine(await eventStore.myApplication(event, member.studentId).catch(() => null));
     go('applied');
   }
@@ -121,12 +126,12 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
             {me ? (
               <>
                 <p className="ev-note">{me.name}님의 신청을 취소할까요? 다시 신청하면 순서가 맨 뒤가 됩니다. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
-                <MemberCancel event={event} me={me} onDone={() => { setMine(null); go('cancelled'); }} onBack={() => go('applied')} />
+                <MemberCancel event={event} me={me} onDone={() => { setMine(null); void eventStore.appliedCount(event).then(setCount); go('cancelled'); }} onBack={() => go('applied')} />
               </>
             ) : (
               <>
                 <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
-                <CancelForm event={event} initial={applicant} onDone={(input) => { setApplicant(input); go('cancelled'); }} onBack={() => go('apply')} />
+                <CancelForm event={event} initial={applicant} onDone={(input) => { setApplicant(input); void eventStore.appliedCount(event).then(setCount); go('cancelled'); }} onBack={() => go('apply')} />
               </>
             )}
           </section>
@@ -136,7 +141,7 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
               <li><CalendarIcon /><span>{formatWhen(event.startsAt)}<small>종료 {formatWhen(event.endsAt)}</small></span></li>
               {event.location && <li><PinIcon /><span>{event.location}</span></li>}
               <li><WalletIcon /><span>{event.fee || '참가비 없음'}</span></li>
-              <li><UsersIcon /><span>정원 {event.capacity}명<small>정원을 넘으면 신청 순서대로 대기가 됩니다</small></span></li>
+              <li><UsersIcon /><span>{count === null ? '' : `${count} / `}{event.capacity}명<small>정원을 넘으면 신청 순서대로 대기가 됩니다</small></span></li>
             </ul>
             <section className="ev-section">
               <h2>활동 안내</h2>

@@ -190,6 +190,32 @@ service cloud.firestore {
             && !existsAfter(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(studentId));
         }
 
+        // 신청 인원수. 신청 화면에 "3 / 20명"을 보여주려고 숫자만 공개한다 (신청 목록에는 이름과 학번이 있어 공개하지 않는다).
+        // 운영진은 실제 신청 수에 맞춰 고칠 수 있다. 그 밖에는 같은 묶음에서 last에 적힌 학번의 신청이
+        // 새로 생길 때 1 올리거나, 지워질 때 1 내리는 것만 된다. 없는 문서를 만드는 것은 운영진만 한다.
+        match /counters/{docId} {
+          function application(sid) {
+            return /databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(sid);
+          }
+          allow get: if true;
+          allow delete: if isAdmin();
+          allow create, update: if docId == 'applied'
+            && request.resource.data.keys().hasOnly(['count', 'last'])
+            && request.resource.data.keys().hasAll(['count', 'last'])
+            && request.resource.data.count is int
+            && request.resource.data.count >= 0
+            && request.resource.data.last is string
+            && (isAdmin()
+              || (resource != null
+                && request.resource.data.last.matches('^[0-9]{8,10}$')
+                && ((request.resource.data.count == resource.data.count + 1
+                    && !exists(application(request.resource.data.last))
+                    && existsAfter(application(request.resource.data.last)))
+                  || (request.resource.data.count == resource.data.count - 1
+                    && exists(application(request.resource.data.last))
+                    && !existsAfter(application(request.resource.data.last))))));
+        }
+
         // 행사 신청. 문서 ID는 학번이다.
         match /applications/{studentId} {
           // 지금 모집 중인지. 운영진은 모집 기간과 상관없이 참가자를 추가할 수 있다.

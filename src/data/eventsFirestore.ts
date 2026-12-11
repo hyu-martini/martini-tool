@@ -2,6 +2,9 @@
 //   semesters/{학기}/events/{행사}                       행사 (초안이 아니면 누구나 읽기, 목록은 운영진과 로그인한 부원, 운영진만 쓰기)
 //   semesters/{학기}/events/{행사}/applications/{학번}   신청 (명부에 있는 부원이 만들기, 운영진이 읽기·처리, 로그인한 부원은 자기 것만 읽기)
 //   semesters/{학기}/events/{행사}/cancellations/{학번}  본인이 직접 취소한 기록 (운영진만 읽기)
+//   semesters/{학기}/events/{행사}/counters/applied      신청 인원수 { count, last } (누구나 읽기). 신청 화면에 "3 / 20명"을 보여주는 데 쓴다.
+//       신청 목록은 이름과 학번이 들어 있어 공개할 수 없으므로 숫자만 따로 둔다. 신청·취소와 같은 묶음에서 1씩 바뀌고,
+//       규칙이 last에 적힌 학번의 신청이 실제로 생기거나 지워졌는지 확인한다. 운영진 화면이 열릴 때 실제 수와 다르면 맞춘다.
 // 문서 ID가 학번이라 같은 행사에 같은 학번으로 두 번 신청할 수 없다.
 import {
   collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch,
@@ -41,6 +44,17 @@ function toEvent(semester: string, id: string, data: DocumentData): ClubEvent {
   };
 }
 
+const counterRef = (event: { semester: string; id: string }) => doc(getDb(), 'semesters', event.semester, 'events', event.id, 'counters', 'applied');
+
+// 운영진: 신청 인원수를 실제 신청 수에 맞춘다. 실패해도 하던 일은 막지 않는다.
+async function syncCount(event: { semester: string; id: string }, known?: number): Promise<void> {
+  try {
+    const count = known ?? (await getCountFromServer(applicationsRef(event))).data().count;
+    const saved = (await getDoc(counterRef(event))).data()?.count;
+    if (saved !== count) await setDoc(counterRef(event), { count, last: '' });
+  } catch { /* 숫자는 다음에 화면이 열릴 때 다시 맞춘다 */ }
+}
+
 const cancellationsRef = (event: { semester: string; id: string }) => collection(getDb(), 'semesters', event.semester, 'events', event.id, 'cancellations');
 
 function toApplication(event: { semester: string; id: string }, id: string, data: DocumentData): EventApplication {
@@ -77,7 +91,12 @@ export function createFirestoreEventStore(): EventStore {
       const clean = cleanApplicantInput(input);
       try {
         // 이미 신청했으면 수정 요청이 되어 규칙에서 거절된다. 모집 기간과 명부 확인도 규칙이 한다.
-        await setDoc(applicationRef(event.semester, event.id, clean.studentId), newApplication(clean));
+        // 신청 인원수를 같은 묶음에서 1 올린다. 숫자 문서가 아직 없는 행사는 신청만 한다.
+        await runTransaction(getDb(), async (tx) => {
+          const counter = await tx.get(counterRef(event));
+          tx.set(applicationRef(event.semester, event.id, clean.studentId), newApplication(clean));
+          if (counter.exists()) tx.set(counterRef(event), { count: (counter.data().count ?? 0) + 1, last: clean.studentId });
+        });
       } catch (error) {
         if ((error as { code?: string }).code === 'permission-denied') throw new Error(APPLY_BLOCKED_MESSAGE);
         throw error;
@@ -88,14 +107,26 @@ export function createFirestoreEventStore(): EventStore {
       const clean = cleanApplicantInput(input);
       // 로그인이 없어서 신청 문서를 읽을 수 없다. 취소 기록과 신청 삭제를 한 묶음으로 보내면
       // 규칙이 기록의 이름을 신청의 이름과 대조하고, 취소 마감 전인지 확인한다.
-      const batch = writeBatch(getDb());
-      batch.set(doc(cancellationsRef(event), clean.studentId), { name: clean.name, studentId: clean.studentId, cancelledAt: serverTimestamp() });
-      batch.delete(applicationRef(event.semester, event.id, clean.studentId));
+      // 신청 인원수도 같은 묶음에서 1 내린다.
       try {
-        await batch.commit();
+        await runTransaction(getDb(), async (tx) => {
+          const counter = await tx.get(counterRef(event));
+          tx.set(doc(cancellationsRef(event), clean.studentId), { name: clean.name, studentId: clean.studentId, cancelledAt: serverTimestamp() });
+          tx.delete(applicationRef(event.semester, event.id, clean.studentId));
+          if (counter.exists() && counter.data().count > 0) tx.set(counterRef(event), { count: counter.data().count - 1, last: clean.studentId });
+        });
       } catch (error) {
         if ((error as { code?: string }).code === 'permission-denied') throw new Error(CANCEL_BLOCKED_MESSAGE);
         throw error;
+      }
+    },
+
+    async appliedCount(event) {
+      try {
+        const count = (await getDoc(counterRef(event))).data()?.count;
+        return typeof count === 'number' ? count : null;
+      } catch {
+        return null;
       }
     },
 
@@ -127,6 +158,7 @@ export function createFirestoreEventStore(): EventStore {
       if (input.id && !old) throw new Error('행사를 찾을 수 없습니다. 목록을 새로 불러와 주세요.');
       const data = { ...fields, createdAt: old?.createdAt ?? now, updatedAt: now };
       await setDoc(target, data);
+      await syncCount({ semester, id: target.id });
       return toEvent(semester, target.id, data);
     },
 
@@ -138,11 +170,13 @@ export function createFirestoreEventStore(): EventStore {
         docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
         await batch.commit();
       }
+      await deleteDoc(counterRef(event)).catch(() => {});
       await deleteDoc(eventRef(event.semester, event.id));
     },
 
     async listApplications(event) {
       const snap = await getDocs(applicationsRef(event));
+      void syncCount(event, snap.size);
       return sortByOldest(snap.docs.map((d) => toApplication(event, d.id, d.data())));
     },
 
@@ -166,6 +200,7 @@ export function createFirestoreEventStore(): EventStore {
         if ((error as { code?: string }).code === 'permission-denied') throw new Error(NOT_MEMBER_MESSAGE);
         throw error;
       }
+      await syncCount(event);
     },
 
     async setPaid(application, paid) {
@@ -178,6 +213,7 @@ export function createFirestoreEventStore(): EventStore {
 
     async removeApplication(application) {
       await deleteDoc(applicationRef(application.semester, application.eventId, application.id));
+      await syncCount({ semester: application.semester, id: application.eventId });
     },
   };
 }
