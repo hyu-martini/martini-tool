@@ -8,6 +8,15 @@ import JoinPage from './pages/JoinPage';
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles.css';
 
+// 기기 상단 알림바가 앱과 이어져 보이도록 알림바 색을 앱 배경색(--bg)과 같게 둔다.
+// 밝은·어두운 테마가 바뀌면 따라 바꾼다.
+function syncThemeColor() {
+  const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (background) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
+}
+syncThemeColor();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
