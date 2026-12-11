@@ -760,3 +760,20 @@ img { -webkit-user-drag: none; }
 .row-icon { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); }
 .row-icon .icon { width: 18px; height: 18px; }
 .row.muted .row-icon { opacity: .5; }
+/* 행사 운영 화면: 현황 숫자, 자주 쓰는 동작, 목록에서 바로 누르는 입금·출석 단추 */
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s2); margin-top: var(--s3); }
+.stats div { display: flex; flex-direction: column; gap: 2px; padding: var(--s2) var(--s3); border-radius: var(--r-sm); background: var(--raised); }
+.stats dt { font-size: var(--t-micro); color: var(--muted); white-space: nowrap; }
+.stats dd { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stats dd small { margin-left: 1px; font-size: var(--t-caption); font-weight: 400; color: var(--muted); }
+.quick.spaced { margin-top: var(--s3); }
+.content > .quick a, .content > .quick button { background: var(--surface); border-radius: var(--r-card); }
+.fold > .detail.on-bg { margin-top: 0; }
+.link-text { font-size: var(--t-caption); color: var(--muted); word-break: break-all; user-select: all; -webkit-user-select: all; }
+.row.applicant { gap: var(--s2); padding: 0 var(--s3) 0 0; }
+.applicant-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0 var(--s2) var(--s4); border: 0; background: none; text-align: left; }
+.applicant-main:active { background: var(--raised); }
+.mark { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 56px; min-height: 40px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-full); background: none; color: var(--muted); font-size: var(--t-caption); font-weight: 600; transition: border-color .15s, background .15s, color .15s; user-select: none; -webkit-user-select: none; }
+.mark.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+.mark.off { border-style: dashed; }
+.mark .icon { width: 14px; height: 14px; stroke-width: 2.8; color: var(--accent); }

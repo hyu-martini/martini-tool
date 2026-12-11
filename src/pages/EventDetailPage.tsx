@@ -4,7 +4,7 @@ import EventForm from '../components/EventForm';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { CheckIcon, ChevronIcon, CopyIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, CopyIcon, GlassIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import {
   ATTENDANCE_LABEL, eventLink, eventStatus, eventStore, formatWhen, seatOf, STATUS_LABEL, TYPE_LABEL,
@@ -13,7 +13,19 @@ import {
 import { memberStore, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
 
-// 행사 하나의 운영 화면: 안내와 신청 링크, 신청자의 입금·출석 확인.
+// 하루 안에 끝나는 행사는 끝나는 날짜를 되풀이하지 않고 시각만 적는다.
+function formatRange(startsAt: number, endsAt: number): string {
+  const sameDay = new Date(startsAt).toDateString() === new Date(endsAt).toDateString();
+  const end = sameDay
+    ? new Date(endsAt).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })
+    : formatWhen(endsAt);
+  return `${formatWhen(startsAt)} ~ ${end}`;
+}
+
+type QuickPatch = { paid?: boolean; attendance?: Attendance };
+
+// 행사 하나의 운영 화면. 위에서부터 요약과 현황, 자주 쓰는 동작, 신청자의 입금·출석 확인 순서로 놓는다.
+// 행사를 만들 때 적은 안내는 자주 보지 않으므로 접어 둔다.
 export default function EventDetailPage() {
   const { id = '' } = useParams();
   const semester = useSemester();
@@ -51,7 +63,19 @@ export default function EventDetailPage() {
       await navigator.clipboard.writeText(eventLink(event));
       show('신청 링크를 복사했습니다');
     } catch {
-      show('복사하지 못했습니다. 링크를 길게 눌러 복사해 주세요.');
+      show('복사하지 못했습니다. 행사 정보에서 링크를 길게 눌러 복사해 주세요.');
+    }
+  }
+
+  // 목록에서 바로 누르는 입금·출석 확인. 화면을 먼저 바꾸고, 저장하지 못하면 되돌린다.
+  async function quickSet(application: EventApplication, patch: QuickPatch) {
+    setApplications((rows) => rows.map((row) => (row.id === application.id ? { ...row, ...patch } : row)));
+    try {
+      if (patch.paid !== undefined) await eventStore.setPaid(application, patch.paid);
+      if (patch.attendance !== undefined) await eventStore.setAttendance(application, patch.attendance);
+    } catch (error) {
+      show(describeError(error));
+      void reload();
     }
   }
 
@@ -107,59 +131,49 @@ export default function EventDetailPage() {
             </span>
           </div>
           <strong className="event-title">{event.title}</strong>
-          <small>{formatWhen(event.startsAt)} ~ {formatWhen(event.endsAt)}</small>
-          {event.location && <small>{event.location}</small>}
-          <div className="meter" aria-hidden="true"><span style={{ width: `${Math.min(100, (applications.length / event.capacity) * 100)}%` }} /></div>
-          <small>
-            참가 등록 {registered.length}명 / 정원 {event.capacity}명{waiting.length > 0 && ` · 대기 ${waiting.length}명`}
-            {event.fee && ` · 입금 확인 ${paid}명`}{present > 0 && ` · 출석 ${present}명`}
-          </small>
+          <small>{formatRange(event.startsAt, event.endsAt)}{event.location && ` · ${event.location}`}</small>
+          <dl className="stats">
+            <div><dt>참가 등록</dt><dd>{registered.length}<small>/{event.capacity}</small></dd></div>
+            {waiting.length > 0 && <div><dt>대기</dt><dd>{waiting.length}</dd></div>}
+            {event.fee && <div><dt>입금 확인</dt><dd>{paid}<small>/{registered.length}</small></dd></div>}
+            {registered.length > 0 && <div><dt>출석</dt><dd>{present}<small>/{registered.length}</small></dd></div>}
+          </dl>
         </section>
 
-        <dl className="detail on-bg">
-          <div><dt>신청 기간</dt><dd>{formatWhen(event.opensAt)} ~ {formatWhen(event.closesAt)}</dd></div>
-          <div><dt>취소 마감</dt><dd>{formatWhen(event.cancelUntil)}</dd></div>
-          <div><dt>참가비</dt><dd>{event.fee || '무료'}{event.fee && event.account && <><br /><small>{event.account}</small></>}</dd></div>
-          {event.description && <div><dt>안내</dt><dd className="note">{event.description}</dd></div>}
-        </dl>
+        <div className="quick spaced">
+          {event.status !== 'draft' && <button type="button" onClick={copyLink}><CopyIcon />신청 링크 복사</button>}
+          {event.status !== 'cancelled' && <button type="button" onClick={() => setAdding(true)}><PlusIcon />참가자 추가</button>}
+          {/* 교육 준비: 만들 칵테일과 인원으로 필요한 재료와 부족한 양을 계산하는 화면으로 간다. */}
+          <Link to={`/events/${event.id}/prep`}><GlassIcon />교육 준비</Link>
+        </div>
 
-        {/* 교육 준비: 만들 칵테일과 인원으로 필요한 재료와 부족한 양을 계산하는 화면으로 간다. */}
-        <ul className="list spaced">
-          <li>
-            <Link to={`/events/${event.id}/prep`} className="row">
-              <span className="row-text">
-                <strong>교육 준비</strong>
-              </span>
-              <ChevronIcon />
-            </Link>
-          </li>
-        </ul>
-
-        {event.status !== 'draft' && (
-          <section className="card spaced">
-            <strong>신청 링크</strong>
-            <p className="link-box">{eventLink(event)}</p>
-            <div className="actions">
-              <button type="button" className="button small primary" onClick={copyLink}><CopyIcon />링크 복사</button>
-            </div>
-          </section>
-        )}
+        <details className="fold">
+          <summary>행사 정보<ChevronIcon /></summary>
+          <dl className="detail on-bg">
+            <div><dt>신청 기간</dt><dd>{formatWhen(event.opensAt)} ~ {formatWhen(event.closesAt)}</dd></div>
+            <div><dt>취소 마감</dt><dd>{formatWhen(event.cancelUntil)}</dd></div>
+            <div><dt>참가비</dt><dd>{event.fee || '무료'}{event.fee && event.account && <><br /><small>{event.account}</small></>}</dd></div>
+            {event.description && <div><dt>안내</dt><dd className="note">{event.description}</dd></div>}
+            {event.status !== 'draft' && <div><dt>신청 링크</dt><dd className="link-text">{eventLink(event)}</dd></div>}
+          </dl>
+        </details>
 
         {applications.length === 0 ? (
           <div className="empty">
             <UsersIcon />
             <strong>아직 신청이 없습니다</strong>
+            {event.status !== 'draft' && <p>신청 링크를 복사해 부원에게 보내 주세요.</p>}
           </div>
         ) : (
           <>
             <section aria-label="참가 등록">
               <h2 className="section-label">참가 등록 {registered.length}</h2>
-              <ApplicantList event={event} applications={registered} offset={0} onSelect={setSelected} />
+              <ApplicantList event={event} applications={registered} offset={0} onSelect={setSelected} onQuick={quickSet} />
             </section>
             {waiting.length > 0 && (
               <section aria-label="대기">
                 <h2 className="section-label">대기 {waiting.length}</h2>
-                <ApplicantList event={event} applications={waiting} offset={event.capacity} onSelect={setSelected} />
+                <ApplicantList event={event} applications={waiting} offset={event.capacity} onSelect={setSelected} onQuick={quickSet} />
               </section>
             )}
           </>
@@ -186,11 +200,6 @@ export default function EventDetailPage() {
         )}
       </main>
 
-      {event.status !== 'cancelled' && (
-        <div className="fab-stack">
-          <button type="button" className="fab" onClick={() => setAdding(true)} aria-label="참가자 직접 추가"><PlusIcon /></button>
-        </div>
-      )}
       {toast}
 
       {selected && (
@@ -229,26 +238,42 @@ interface ListProps {
   applications: EventApplication[];
   offset: number; // 전체 신청 순서에서 이 목록이 시작하는 위치
   onSelect: (application: EventApplication) => void;
+  onQuick: (application: EventApplication, patch: QuickPatch) => void;
 }
 
-function ApplicantList({ event, applications, offset, onSelect }: ListProps) {
+// 이름 쪽을 누르면 신청 정보가 열리고, 오른쪽 단추로는 입금과 출석을 바로 확인한다.
+// 불참으로 적는 일과 신청 삭제는 드물어서 신청 정보 안에 둔다.
+function ApplicantList({ event, applications, offset, onSelect, onQuick }: ListProps) {
   return (
     <ul className="list">
       {applications.map((a, i) => {
         const seat = seatOf(offset + i, event.capacity);
+        const present = a.attendance === 'present';
         return (
-          <li key={a.id}>
-            <button type="button" className="row" onClick={() => onSelect(a)}>
+          <li key={a.id} className="row applicant">
+            <button type="button" className="applicant-main" onClick={() => onSelect(a)} aria-label={`${a.name} 신청 정보`}>
               <span className="avatar" aria-hidden="true">{a.name.slice(0, 1)}</span>
               <span className="row-text">
                 <strong>{a.name}</strong>
                 <small>{a.studentId}</small>
               </span>
-              {!seat.registered && <span className="badge">대기 {seat.waitingNumber}번</span>}
-              {seat.registered && event.fee && <span className={`badge ${a.paid ? 'accent' : ''}`}>{a.paid ? '입금 확인' : '입금 전'}</span>}
-              {seat.registered && a.attendance !== 'unchecked' && <span className={`badge ${a.attendance === 'present' ? 'accent' : ''}`}>{ATTENDANCE_LABEL[a.attendance]}</span>}
-              <ChevronIcon />
             </button>
+            {!seat.registered && <span className="badge">대기 {seat.waitingNumber}번</span>}
+            {seat.registered && event.fee && (
+              <button type="button" className={`mark ${a.paid ? 'on' : ''}`} aria-pressed={a.paid} onClick={() => onQuick(a, { paid: !a.paid })}>
+                {a.paid && <CheckIcon />}입금
+              </button>
+            )}
+            {seat.registered && (
+              <button
+                type="button"
+                className={`mark ${present ? 'on' : ''} ${a.attendance === 'absent' ? 'off' : ''}`}
+                aria-pressed={present}
+                onClick={() => onQuick(a, { attendance: present ? 'unchecked' : 'present' })}
+              >
+                {present && <CheckIcon />}{a.attendance === 'absent' ? '불참' : '출석'}
+              </button>
+            )}
           </li>
         );
       })}
