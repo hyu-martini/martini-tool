@@ -42,7 +42,7 @@ export default function EquipmentPage() {
         <div className="segmented view-switch" role="radiogroup" aria-label="보기">
           <label>
             <input type="radio" name="equipment-view" checked={view === 'stock'} onChange={() => setView('stock')} />
-            <span>재고{stock && ` ${stock.length}`}</span>
+            <span>재고</span>
           </label>
           <label>
             <input type="radio" name="equipment-view" checked={view === 'gear'} onChange={() => setView('gear')} />
