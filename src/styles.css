@@ -404,14 +404,22 @@ a.card:active { background: var(--raised); }
 .login-brand img { width: 34px; height: auto; }
 @media (prefers-color-scheme: dark) { .login-brand img { filter: invert(1); } }
 .login-brand strong { font-size: var(--t-body-lg); font-weight: 800; letter-spacing: -.02em; }
-.login h1 { margin: var(--s8) 0 var(--s5); font-size: clamp(19px, 6.3vw, 26px); font-weight: 800; letter-spacing: -.04em; line-height: 1.32; white-space: nowrap; animation: login-in .6s var(--ease) .05s both; }
+.login h1 { margin: var(--s8) 0 var(--s5); font-size: clamp(19px, 6.3vw, 26px); font-weight: 800; letter-spacing: -.04em; line-height: 1.32; white-space: nowrap; min-height: 1.32em; }
+/* 타이핑 효과의 깜빡이는 커서. 다 치고 나면 몇 번 깜빡이다 사라진다. */
+.type-caret { display: inline-block; width: 2px; height: 1em; margin-left: 3px; vertical-align: -0.12em; border-radius: 1px; background: var(--accent); }
+.type-caret.is-idle { animation: caret-blink .9s steps(1) 2, caret-out .25s ease 1.8s forwards; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+@keyframes caret-out { to { opacity: 0; } }
 
 /* 칸 이름이 칸 안에 있다가, 누르거나 글자가 들어가면 작아지며 위로 올라간다. */
 .float-field { position: relative; display: block; animation: login-in .6s var(--ease) .1s both; }
 /* 2단계에서 아래로 펼쳐지는 학번 칸. 접혀 있을 때는 높이가 0이고, 위 칸과의 간격도 차지하지 않는다. */
-.reveal { display: grid; grid-template-rows: 0fr; margin-top: calc(var(--s3) * -1); opacity: 0; transform: translateY(-10px); transition: grid-template-rows .42s var(--ease), margin-top .42s var(--ease), opacity .3s ease .06s, transform .42s var(--ease); }
+.reveal { --unfold: .62s cubic-bezier(.22, 1, .36, 1); display: grid; grid-template-rows: 0fr; margin-top: calc(var(--s3) * -1); opacity: 0; transition: grid-template-rows var(--unfold), margin-top var(--unfold), opacity .5s ease .08s; }
 .reveal > div { min-height: 0; overflow: hidden; }
-.reveal.open { grid-template-rows: 1fr; margin-top: 0; opacity: 1; transform: none; }
+/* 칸 자체도 살짝 위에서 내려오며 자리를 잡는다. 바깥이 높이를 여는 것과 같은 속도다. */
+.reveal .float-field { transform: translateY(-14px) scale(.985); transform-origin: top center; transition: transform var(--unfold); }
+.reveal.open .float-field { transform: none; }
+.reveal.open { grid-template-rows: 1fr; margin-top: 0; opacity: 1; }
 .reveal .float-field { animation: none; }
 /* 16px 미만이면 iOS가 입력 시 화면을 확대한다. */
 .float-field input { width: 100%; height: 64px; padding: 24px var(--s4) 6px; border: 1.5px solid transparent; border-radius: var(--r-md); background: var(--raised); outline: none; font-size: 18px; font-weight: 600; color: var(--text); transition: border-color .15s, background .15s; }

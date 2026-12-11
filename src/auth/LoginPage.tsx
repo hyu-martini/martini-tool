@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Typed from '../components/Typed';
 
 interface Props {
   // 이름·학번이면 부원, 이메일·비밀번호면 운영진으로 들어간다. 판단과 처리는 AuthGate가 한다.
@@ -55,8 +56,8 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
             <strong lang="en">Martini</strong>
           </div>
 
-          {/* key가 바뀌면 새로 그려져, 문장이 바뀔 때 떠오르는 효과가 다시 재생된다. */}
-          <h1 key={step}>{step === 1 ? '이름을 입력해 주세요' : '학번을 입력해 주세요'}</h1>
+          {/* 안내 문장은 타이핑하듯 나타난다. 단계가 바뀌면 지우고 다시 친다. */}
+          <Typed text={step === 1 ? '이름을 입력해 주세요' : '학번을 입력해 주세요'} delay={step === 1 ? 350 : 120} />
 
           <label className="float-field">
             <input
