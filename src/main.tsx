@@ -16,6 +16,12 @@ function syncThemeColor() {
   if (background) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
 }
 syncThemeColor();
+
+// 핀치 확대를 막는다. iOS Safari는 뷰포트의 user-scalable=no를 따르지 않아 제스처 이벤트를 직접 취소한다.
+// (더블탭 확대와 다른 브라우저의 핀치는 styles.css의 touch-action이 막는다.)
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+}
 // 스타일 파일이 스크립트보다 늦게 도착할 수 있어 로드가 끝난 뒤 한 번 더 맞춘다.
 window.addEventListener('load', syncThemeColor);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);

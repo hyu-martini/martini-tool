@@ -72,6 +72,9 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 앱처럼 쓰도록 핀치·더블탭 확대를 막는다. 스크롤(상하·좌우 끌기)만 허용한다.
+   뷰포트 설정(index.html)을 무시하는 iOS Safari는 이 설정과 main.tsx의 처리로 막는다. */
+html { touch-action: pan-x pan-y; }
 body { margin: 0; overscroll-behavior-y: none; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; }
 ul { padding: 0; list-style: none; }
