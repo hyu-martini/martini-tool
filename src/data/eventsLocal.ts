@@ -1,8 +1,8 @@
 // 브라우저 저장소 구현. Firebase 설정값이 없을 때만 쓰는 개발용이다.
 import { currentSemester, type MemberStore } from './memberModel';
 import {
-  ALREADY_APPLIED_MESSAGE, APPLY_BLOCKED_MESSAGE, cleanApplicantInput, cleanEventInput, eventStatus, NOT_MEMBER_MESSAGE, sortByOldest,
-  type ApplicantInput, type ClubEvent, type EventApplication, type EventStore,
+  ALREADY_APPLIED_MESSAGE, APPLY_BLOCKED_MESSAGE, canCancel, CANCEL_BLOCKED_MESSAGE, cleanApplicantInput, cleanEventInput, eventStatus, NOT_MEMBER_MESSAGE, sortByOldest,
+  type ApplicantInput, type ClubEvent, type EventApplication, type EventCancellation, type EventStore,
 } from './eventModel';
 
 const KEY = 'martini-tool:events';
@@ -12,6 +12,7 @@ const DAY = 24 * HOUR;
 interface State {
   events: ClubEvent[];
   applications: EventApplication[];
+  cancellations?: (EventCancellation & { semester: string; eventId: string })[];
 }
 
 // 화면 확인용 가상 행사. 신청자는 membersLocal.ts의 가상 부원이다.
@@ -111,6 +112,25 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
       const current = state.events.find((e) => e.semester === event.semester && e.id === event.id);
       if (!current || eventStatus(current) !== 'open') throw new Error(APPLY_BLOCKED_MESSAGE);
       await add(current, input, { notMember: APPLY_BLOCKED_MESSAGE, duplicate: APPLY_BLOCKED_MESSAGE });
+    },
+    async cancel(event, input) {
+      const clean = cleanApplicantInput(input);
+      const current = state.events.find((e) => e.semester === event.semester && e.id === event.id);
+      const mine = current && of(current).find((a) => a.id === clean.studentId && a.name === clean.name);
+      if (!current || !mine || !canCancel(current)) throw new Error(CANCEL_BLOCKED_MESSAGE);
+      commit({
+        ...state,
+        applications: state.applications.filter((a) => !same(a, mine)),
+        cancellations: [
+          ...(state.cancellations ?? []).filter((c) => !(c.semester === current.semester && c.eventId === current.id && c.id === clean.studentId)),
+          { ...clean, id: clean.studentId, semester: current.semester, eventId: current.id, cancelledAt: new Date().toISOString() },
+        ],
+      });
+    },
+    async listCancellations(event) {
+      return (state.cancellations ?? [])
+        .filter((c) => c.semester === event.semester && c.eventId === event.id)
+        .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
     },
     async list(semester) {
       return state.events.filter((e) => e.semester === semester).map((e) => ({ ...e, applied: of(e).length }));

@@ -1,6 +1,7 @@
 // Firestore 구현.
 //   semesters/{학기}/events/{행사}                       행사 (초안이 아니면 누구나 읽기, 운영진만 쓰기)
 //   semesters/{학기}/events/{행사}/applications/{학번}   신청 (명부에 있는 부원이 만들기, 운영진만 읽기·처리)
+//   semesters/{학기}/events/{행사}/cancellations/{학번}  본인이 직접 취소한 기록 (운영진만 읽기)
 // 문서 ID가 학번이라 같은 행사에 같은 학번으로 두 번 신청할 수 없다.
 import {
   collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
@@ -8,8 +9,8 @@ import {
 } from 'firebase/firestore';
 import { getDb } from './firebase';
 import {
-  ALREADY_APPLIED_MESSAGE, APPLY_BLOCKED_MESSAGE, cleanApplicantInput, cleanEventInput, NOT_MEMBER_MESSAGE, sortByOldest,
-  type ClubEvent, type EventApplication, type EventStore,
+  ALREADY_APPLIED_MESSAGE, APPLY_BLOCKED_MESSAGE, CANCEL_BLOCKED_MESSAGE, cleanApplicantInput, cleanEventInput, NOT_MEMBER_MESSAGE, sortByOldest,
+  type ClubEvent, type EventApplication, type EventCancellation, type EventStore,
 } from './eventModel';
 
 const eventsRef = (semester: string) => collection(getDb(), 'semesters', semester, 'events');
@@ -38,6 +39,8 @@ function toEvent(semester: string, id: string, data: DocumentData): ClubEvent {
     updatedAt: data.updatedAt ?? '',
   };
 }
+
+const cancellationsRef = (event: { semester: string; id: string }) => collection(getDb(), 'semesters', event.semester, 'events', event.id, 'cancellations');
 
 function toApplication(event: { semester: string; id: string }, id: string, data: DocumentData): EventApplication {
   return {
@@ -80,6 +83,21 @@ export function createFirestoreEventStore(): EventStore {
       }
     },
 
+    async cancel(event, input) {
+      const clean = cleanApplicantInput(input);
+      // 로그인이 없어서 신청 문서를 읽을 수 없다. 취소 기록과 신청 삭제를 한 묶음으로 보내면
+      // 규칙이 기록의 이름을 신청의 이름과 대조하고, 취소 마감 전인지 확인한다.
+      const batch = writeBatch(getDb());
+      batch.set(doc(cancellationsRef(event), clean.studentId), { name: clean.name, studentId: clean.studentId, cancelledAt: serverTimestamp() });
+      batch.delete(applicationRef(event.semester, event.id, clean.studentId));
+      try {
+        await batch.commit();
+      } catch (error) {
+        if ((error as { code?: string }).code === 'permission-denied') throw new Error(CANCEL_BLOCKED_MESSAGE);
+        throw error;
+      }
+    },
+
     async list(semester) {
       const snap = await getDocs(eventsRef(semester));
       return Promise.all(snap.docs.map(async (d) => {
@@ -101,11 +119,11 @@ export function createFirestoreEventStore(): EventStore {
     },
 
     async remove(event) {
-      // 하위 신청은 행사 문서를 지워도 남으므로 먼저 지운다. 한 번에 쓸 수 있는 양만큼 나눈다.
-      const snap = await getDocs(applicationsRef(event));
-      for (let i = 0; i < snap.docs.length; i += 400) {
+      // 하위 신청과 취소 기록은 행사 문서를 지워도 남으므로 먼저 지운다. 한 번에 쓸 수 있는 양만큼 나눈다.
+      const docs = [...(await getDocs(applicationsRef(event))).docs, ...(await getDocs(cancellationsRef(event))).docs];
+      for (let i = 0; i < docs.length; i += 400) {
         const batch = writeBatch(getDb());
-        snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+        docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
         await batch.commit();
       }
       await deleteDoc(eventRef(event.semester, event.id));
@@ -114,6 +132,13 @@ export function createFirestoreEventStore(): EventStore {
     async listApplications(event) {
       const snap = await getDocs(applicationsRef(event));
       return sortByOldest(snap.docs.map((d) => toApplication(event, d.id, d.data())));
+    },
+
+    async listCancellations(event) {
+      const snap = await getDocs(cancellationsRef(event));
+      return snap.docs
+        .map((d): EventCancellation => ({ id: d.id, name: d.data().name ?? '', studentId: d.data().studentId ?? d.id, cancelledAt: d.data().cancelledAt?.toDate?.().toISOString() ?? '' }))
+        .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
     },
 
     async addApplicant(event, input) {

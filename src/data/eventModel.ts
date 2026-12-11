@@ -58,16 +58,26 @@ export interface EventApplication {
 
 export type ApplicantInput = Pick<EventApplication, 'name' | 'studentId'>;
 
+// 부원이 신청 화면에서 직접 취소한 기록. 운영진이 환불할 사람을 알 수 있게 남긴다.
+export interface EventCancellation {
+  id: string; // 학번
+  name: string;
+  studentId: string;
+  cancelledAt: string;
+}
+
 // 화면은 이 인터페이스만 쓴다. 구현은 eventsLocal.ts와 eventsFirestore.ts에 있다.
 export interface EventStore {
   // 누구나 (초안은 운영진만 읽을 수 있다)
   get(semester: string, id: string): Promise<ClubEvent | null>;
   apply(event: ClubEvent, input: ApplicantInput): Promise<void>;
+  cancel(event: ClubEvent, input: ApplicantInput): Promise<void>; // 취소 마감 전까지 본인이 직접 취소
   // 운영진만
   list(semester: string): Promise<EventSummary[]>;
   save(input: EventInput): Promise<ClubEvent>;
   remove(event: ClubEvent): Promise<void>; // 신청도 함께 지운다
   listApplications(event: ClubEvent): Promise<EventApplication[]>; // 신청 순
+  listCancellations(event: ClubEvent): Promise<EventCancellation[]>; // 최근 취소 순
   addApplicant(event: ClubEvent, input: ApplicantInput): Promise<void>; // 모집 기간과 상관없이 직접 추가
   setPaid(application: EventApplication, paid: boolean): Promise<void>;
   setAttendance(application: EventApplication, attendance: Attendance): Promise<void>;
@@ -75,6 +85,7 @@ export interface EventStore {
 }
 
 export const APPLY_BLOCKED_MESSAGE = '신청하지 못했습니다. 이름과 학번이 부원 명부와 같은지, 이미 신청하지 않았는지 확인해 주세요. 계속 안 되면 운영진에게 문의해 주세요.';
+export const CANCEL_BLOCKED_MESSAGE = '취소하지 못했습니다. 신청할 때 쓴 이름과 학번이 맞는지 확인해 주세요. 취소 마감이 지났다면 운영진에게 문의해 주세요.';
 export const ALREADY_APPLIED_MESSAGE = '이미 신청한 부원입니다.';
 export const NOT_MEMBER_MESSAGE = '이 학기 명부에서 이름과 학번을 확인할 수 없습니다.';
 
@@ -94,6 +105,11 @@ export function eventStatus(event: Pick<ClubEvent, 'status' | 'opensAt' | 'close
   if (event.endsAt <= now) return 'completed';
   if (event.closesAt <= now) return 'closed';
   return event.opensAt > now ? 'scheduled' : 'open';
+}
+
+// 부원이 직접 취소할 수 있는 때인지. 초안과 취소된 행사는 대상이 아니다.
+export function canCancel(event: Pick<ClubEvent, 'status' | 'cancelUntil'>, now = Date.now()): boolean {
+  return event.status === 'open' && now < event.cancelUntil;
 }
 
 // 신청 순서에서의 자리. 정원 안이면 참가 등록, 넘으면 대기 순번(1부터)이다.

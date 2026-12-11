@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { CopyIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
-import { EVENT_CONSENT, eventStatus, eventStore, formatWhen, TYPE_LABEL, type ClubEvent } from '../data/events';
+import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, TYPE_LABEL, type ApplicantInput, type ClubEvent } from '../data/events';
 
 // 로그인 없이 여는 행사 신청 화면. 운영진이 공유한 링크로 들어온다.
 export default function EventApplyPage() {
@@ -10,7 +10,10 @@ export default function EventApplyPage() {
   // undefined: 불러오는 중, null: 없는 행사이거나 초안
   const [event, setEvent] = useState<ClubEvent | null | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
-  const [done, setDone] = useState(false);
+  // apply: 안내와 신청, applied: 신청 완료, cancel: 취소 입력, cancelled: 취소 완료
+  const [view, setView] = useState<'apply' | 'applied' | 'cancel' | 'cancelled'>('apply');
+  const [applicant, setApplicant] = useState<ApplicantInput>({ name: '', studentId: '' });
+  const go = (next: typeof view) => { setView(next); window.scrollTo(0, 0); };
 
   useEffect(() => {
     let stale = false;
@@ -38,14 +41,30 @@ export default function EventApplyPage() {
             <h1>행사를 찾을 수 없습니다</h1>
             <p>링크가 바뀌었거나 아직 공개되지 않은 행사입니다. 운영진에게 문의해 주세요.</p>
           </>
-        ) : done ? (
+        ) : view === 'applied' ? (
           <>
             <h1>신청이 접수되었습니다</h1>
             <p>
               정원은 {event.capacity}명이며, 정원을 넘으면 신청 순서대로 대기가 됩니다. 참가 여부는 운영진이 안내합니다.
-              {event.fee && ' 참가비는 아래 계좌로 입금해 주세요.'} 신청을 취소하려면 {formatWhen(event.cancelUntil)}까지 운영진에게 알려 주세요.
+              {event.fee && ' 참가비는 아래 계좌로 입금해 주세요.'} 신청은 {formatWhen(event.cancelUntil)}까지 이 화면에서 직접 취소할 수 있습니다.
             </p>
             <EventInfo event={event} />
+            {canCancel(event) && <button type="button" className="button danger-text" onClick={() => go('cancel')}>신청 취소</button>}
+          </>
+        ) : view === 'cancelled' ? (
+          <>
+            <h1>신청을 취소했습니다</h1>
+            <p>
+              {event.title} 참가 신청이 취소되었습니다.
+              {event.fee && ' 참가비를 이미 입금했다면 운영진에게 환불을 요청해 주세요.'} 다시 참가하려면 새로 신청해야 하며, 순서는 맨 뒤가 됩니다.
+            </p>
+            {status === 'open' && <button type="button" className="button" onClick={() => go('apply')}>행사 안내로 돌아가기</button>}
+          </>
+        ) : view === 'cancel' ? (
+          <>
+            <h1>신청 취소</h1>
+            <p>{event.title} · 신청할 때 쓴 이름과 학번을 입력해 주세요. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
+            <CancelForm event={event} initial={applicant} onDone={() => go('cancelled')} onBack={() => go('apply')} />
           </>
         ) : (
           <>
@@ -54,7 +73,7 @@ export default function EventApplyPage() {
             <EventInfo event={event} />
             {event.description && <p className="note-box">{event.description}</p>}
             {status === 'open' ? (
-              <ApplyForm event={event} onDone={() => { setDone(true); window.scrollTo(0, 0); }} />
+              <ApplyForm event={event} onDone={(input) => { setApplicant(input); go('applied'); }} />
             ) : (
               <p className="note-box" role="status">
                 {status === 'scheduled' && `신청은 ${formatWhen(event.opensAt)}부터 받습니다.`}
@@ -63,6 +82,9 @@ export default function EventApplyPage() {
                 {status === 'cancelled' && '취소된 행사입니다. 이미 입금했다면 운영진에게 문의해 주세요.'}
               </p>
             )}
+            {canCancel(event) && (
+              <button type="button" className="button danger-text" onClick={() => go('cancel')}>이미 신청했다면 · 신청 취소</button>
+            )}
           </>
         )}
       </main>
@@ -70,7 +92,43 @@ export default function EventApplyPage() {
   );
 }
 
-function ApplyForm({ event, onDone }: { event: ClubEvent; onDone: () => void }) {
+// 본인이 직접 취소한다. 신청 내용을 읽을 권한이 없으므로 이름과 학번이 신청과 같은지는 서버가 확인한다.
+function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; initial: ApplicantInput; onDone: () => void; onBack: () => void }) {
+  const [values, setValues] = useState(initial);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await eventStore.cancel(event, values);
+      onDone();
+    } catch (err) {
+      setError(describeError(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <label className="field">
+        <span>이름 <em aria-hidden="true">*</em></span>
+        <input value={values.name} onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))} autoComplete="name" enterKeyHint="next" required maxLength={30} />
+      </label>
+      <label className="field">
+        <span>학번 <em aria-hidden="true">*</em></span>
+        <input value={values.studentId} onChange={(e) => setValues((v) => ({ ...v, studentId: e.target.value.replace(/\D/g, '') }))} inputMode="numeric" autoComplete="off" enterKeyHint="done" required maxLength={10} />
+      </label>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button type="submit" className="button danger" disabled={busy}>{busy ? '취소하는 중' : '신청 취소'}</button>
+      <button type="button" className="button" onClick={onBack} disabled={busy}>돌아가기</button>
+    </form>
+  );
+}
+
+function ApplyForm({ event, onDone }: { event: ClubEvent; onDone: (input: ApplicantInput) => void }) {
   const [values, setValues] = useState({ name: '', studentId: '' });
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
@@ -82,7 +140,7 @@ function ApplyForm({ event, onDone }: { event: ClubEvent; onDone: () => void }) 
     setError('');
     try {
       await eventStore.apply(event, values);
-      onDone();
+      onDone({ name: values.name.trim(), studentId: values.studentId });
     } catch (err) {
       setError(describeError(err));
       setBusy(false);

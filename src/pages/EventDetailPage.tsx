@@ -8,7 +8,7 @@ import { CheckIcon, ChevronIcon, CopyIcon, PlusIcon, SearchIcon, UsersIcon } fro
 import { describeError } from '../data/firebase';
 import {
   ATTENDANCE_LABEL, eventLink, eventStatus, eventStore, formatWhen, seatOf, STATUS_LABEL, TYPE_LABEL,
-  type Attendance, type ClubEvent, type EventApplication,
+  type Attendance, type ClubEvent, type EventApplication, type EventCancellation,
 } from '../data/events';
 import { memberStore, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
@@ -21,6 +21,7 @@ export default function EventDetailPage() {
   // undefined: 불러오는 중, null: 없는 행사
   const [event, setEvent] = useState<ClubEvent | null | undefined>(undefined);
   const [applications, setApplications] = useState<EventApplication[]>([]);
+  const [cancellations, setCancellations] = useState<EventCancellation[]>([]);
   const [loadError, setLoadError] = useState('');
   const [selected, setSelected] = useState<EventApplication | null>(null);
   const [adding, setAdding] = useState(false);
@@ -32,6 +33,7 @@ export default function EventDetailPage() {
     try {
       const found = await eventStore.get(semester, id);
       setApplications(found ? await eventStore.listApplications(found) : []);
+      setCancellations(found ? await eventStore.listCancellations(found) : []);
       setEvent(found);
     } catch (error) {
       setLoadError(describeError(error));
@@ -148,6 +150,26 @@ export default function EventDetailPage() {
               </section>
             )}
           </>
+        )}
+
+        {/* 부원이 신청 화면에서 직접 취소한 기록. 입금한 사람이면 환불해야 하므로 남겨 둔다. */}
+        {cancellations.length > 0 && (
+          <section aria-label="직접 취소">
+            <h2 className="section-label">직접 취소 {cancellations.length}</h2>
+            <ul className="list">
+              {cancellations.map((c) => (
+                <li key={c.id}>
+                  <div className="row">
+                    <span className="avatar" aria-hidden="true">{c.name.slice(0, 1)}</span>
+                    <span className="row-text">
+                      <strong>{c.name}</strong>
+                      <small>{c.studentId}{c.cancelledAt && ` · ${formatWhen(new Date(c.cancelledAt).getTime())} 취소`}</small>
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </main>
 

@@ -108,6 +108,26 @@ service cloud.firestore {
           && request.resource.data.account.size() <= 80
           && request.resource.data.status in ['draft', 'open', 'cancelled'];
 
+        // 부원이 직접 취소할 수 있는 때인지. 취소 마감이 생기기 전의 행사는 신청 마감을 쓴다.
+        function cancellable() {
+          let event = get(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)).data;
+          return event.status == 'open'
+            && request.time.toMillis() < event.get('cancelUntil', event.closesAt);
+        }
+
+        // 본인이 직접 취소한 기록. 문서 ID는 학번이다.
+        // 로그인이 없으므로, 신청할 때 쓴 이름을 알아야 하고 같은 묶음에서 신청이 지워져야만 남길 수 있다.
+        match /cancellations/{studentId} {
+          allow read, delete: if isAdmin();
+          allow create, update: if cancellable()
+            && request.resource.data.keys().hasOnly(['name', 'studentId', 'cancelledAt'])
+            && request.resource.data.keys().hasAll(['name', 'studentId', 'cancelledAt'])
+            && request.resource.data.studentId == studentId
+            && request.resource.data.cancelledAt == request.time
+            && request.resource.data.name == get(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(studentId)).data.name
+            && !existsAfter(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/applications/$(studentId));
+        }
+
         // 행사 신청. 문서 ID는 학번이다.
         match /applications/{studentId} {
           // 지금 모집 중인지. 운영진은 모집 기간과 상관없이 참가자를 추가할 수 있다.
@@ -131,7 +151,13 @@ service cloud.firestore {
             && request.resource.data.attendance == 'unchecked'
             && request.resource.data.createdAt == request.time;
 
-          allow read, delete: if isAdmin();
+          allow read: if isAdmin();
+
+          // 운영진은 언제든 지울 수 있다. 본인은 취소 마감 전에, 같은 묶음에서 이름이 맞는 취소 기록을 남길 때만 지울 수 있다.
+          allow delete: if isAdmin()
+            || (cancellable()
+              && getAfter(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/cancellations/$(studentId)).data.cancelledAt == request.time
+              && getAfter(/databases/$(database)/documents/semesters/$(semester)/events/$(eventId)/cancellations/$(studentId)).data.name == resource.data.name);
 
           // 운영진은 입금 확인과 출석만 바꿀 수 있다.
           allow update: if isAdmin()
