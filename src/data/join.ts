@@ -3,6 +3,7 @@ import { isFirebaseConfigured } from './firebaseConfig';
 import { createFirestoreJoinStore } from './joinFirestore';
 import { createLocalJoinStore } from './joinLocal';
 import { memberStore } from './members';
+import { publicLink } from './site';
 import type { JoinStore } from './joinModel';
 
 export * from './joinModel';
@@ -17,4 +18,4 @@ export const resetLocalJoin = localStore ? () => localStore.reset() : null;
 // 신청이 접수·처리되어 건수가 바뀌었음을 알리는 창 이벤트 이름. 하단 탭의 빨간 점이 듣는다.
 export const JOIN_CHANGED = 'martini:join-changed';
 
-export const joinLink =(semester: string) => `${location.origin}/join/${semester}`;
+export const joinLink = (semester: string) => publicLink(`/join/${semester}`);
