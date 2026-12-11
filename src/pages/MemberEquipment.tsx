@@ -261,7 +261,6 @@ function ReturnSheet({ loan, gear, onClose, onDone }: { loan: GearLoan; gear: Ge
         {gear?.location && <div><dt>돌려놓을 곳</dt><dd>{gear.location}</dd></div>}
         {gear?.precautions && <div><dt>주의</dt><dd className="note">{gear.precautions}</dd></div>}
       </dl>
-      <p className="hint flush">제자리에 돌려놓은 뒤에 눌러 주세요.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="actions">
         <button type="button" className="button" onClick={onClose} disabled={busy}>취소</button>

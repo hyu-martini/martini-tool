@@ -47,8 +47,7 @@ export default function RecipesPage() {
         ) : recipes.length === 0 ? (
           <div className="empty">
             <strong>등록된 레시피가 없습니다</strong>
-            <p>한 잔에 들어가는 재료와 양을 적어 두면, 교육 인원에 맞춰 필요한 양을 계산해 줍니다.</p>
-            <button type="button" className="button small" onClick={() => setEditing('new')}>레시피 추가</button>
+           <button type="button" className="button small" onClick={() => setEditing('new')}>레시피 추가</button>
           </div>
         ) : (
           <ul className="list">
@@ -166,8 +165,7 @@ function RecipeSheet({ recipe, stock, onClose, onDone }: SheetProps) {
           {lines.length < MAX_INGREDIENTS && (
             <button type="button" className="button small" onClick={() => setPicking(true)}><PlusIcon />재료 추가</button>
           )}
-          <small>재료는 비품 탭의 재고 품목 중에서 고릅니다. 얼음이나 가니시처럼 재고에 없는 것은 아래 메모에 적어 주세요.</small>
-        </div>
+       </div>
 
         <label className="field">
           <span>메모</span>
@@ -219,7 +217,7 @@ function StockPicker({ stock, onClose, onPick }: { stock: StockItem[]; onClose: 
         <input type="search" enterKeyHint="search" placeholder="재고 품목 이름" aria-label="재고 품목 검색" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
       {groups.length === 0 ? (
-        <div className="empty compact"><p>{query.trim() ? '검색 결과가 없습니다.' : '고를 수 있는 재고 품목이 없습니다. 비품 탭에서 먼저 등록해 주세요.'}</p></div>
+        <div className="empty compact"><p>{query.trim() ? '검색 결과가 없습니다.' : '고를 수 있는 재고 품목이 없습니다.'}</p></div>
       ) : groups.map((group) => (
         <section key={group.category} aria-label={group.category}>
           <h2 className="section-label">{group.category}</h2>

@@ -7,7 +7,7 @@ import { CheckIcon, ChevronIcon, CopyIcon } from '../components/icons';
 import { equipmentStore, type StockItem } from '../data/equipment';
 import { eventStore, type ClubEvent } from '../data/events';
 import { describeError } from '../data/firebase';
-import { amountText, computeNeeds, EMPTY_PLAN, haveText, MAX_PLAN_RECIPES, recipeStore, shoppingText, SPARE, type PrepPlan, type Recipe } from '../data/recipes';
+import { amountText, computeNeeds, EMPTY_PLAN, haveText, MAX_PLAN_RECIPES, recipeStore, shoppingText, type PrepPlan, type Recipe } from '../data/recipes';
 import { useSemester } from '../data/semester';
 
 interface Loaded {
@@ -141,21 +141,17 @@ export default function EventPrepPage() {
           <div className="card">
             <Counter
               label="실습 인원"
-              hint={plan.people === null ? '참가 등록 인원을 그대로 씁니다' : `참가 등록은 ${applied}명입니다`}
               value={people}
               unit="명"
               max={500}
               onChange={(value) => change({ ...plan, people: value })}
               onReset={plan.people === null ? undefined : () => change({ ...plan, people: null })}
             />
-            <Counter label="시연" hint="앞에서 보여주는 잔" value={plan.demo} unit="잔" max={20} onChange={(value) => change({ ...plan, demo: value })} />
-            <small>한 사람이 한 잔씩 만들어 레시피마다 {cups}잔, 여기에 여유분 {Math.round(SPARE * 100)}%를 더해 계산합니다.</small>
+            <Counter label="시연" value={plan.demo} unit="잔" max={20} onChange={(value) => change({ ...plan, demo: value })} />
           </div>
         </section>
 
-        {chosen.length === 0 ? (
-          <p className="hint">만들 칵테일을 고르면 필요한 재료를 계산합니다.</p>
-        ) : (
+        {chosen.length > 0 && (
           <>
             <section aria-label="부족한 재료">
               <h2 className="section-label">부족한 재료 {short.length}</h2>
@@ -203,8 +199,7 @@ export default function EventPrepPage() {
             )}
 
             <button type="button" className="button primary add-row" onClick={() => void copy()}><CopyIcon />{short.length > 0 ? '장볼 목록 복사' : '준비 결과 복사'}</button>
-            <p className="hint">재고는 비품 탭에 적힌 남은 양 기준입니다. 교육이 끝나면 비품 탭에서 남은 양을 고쳐 주세요.</p>
-          </>
+         </>
         )}
       </main>
       {toast}
@@ -214,7 +209,6 @@ export default function EventPrepPage() {
 
 interface CounterProps {
   label: string;
-  hint: string;
   value: number;
   unit: string;
   max: number;
@@ -223,12 +217,12 @@ interface CounterProps {
 }
 
 // 숫자를 한 칸씩 올리고 내리는 줄.
-function Counter({ label, hint, value, unit, max, onChange, onReset }: CounterProps) {
+function Counter({ label, value, unit, max, onChange, onReset }: CounterProps) {
   return (
     <div className="counter">
       <span className="row-text">
         <strong>{label}</strong>
-        <small>{hint}{onReset && <> · <button type="button" className="text-link" onClick={onReset}>되돌리기</button></>}</small>
+        {onReset && <small><button type="button" className="text-link" onClick={onReset}>등록 인원으로</button></small>}
       </span>
       <div className="stepper">
         <button type="button" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0} aria-label={`${label} 줄이기`}>−</button>

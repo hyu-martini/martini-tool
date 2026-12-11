@@ -129,7 +129,6 @@ export default function EventDetailPage() {
             <Link to={`/events/${event.id}/prep`} className="row">
               <span className="row-text">
                 <strong>교육 준비</strong>
-                <small>인원에 맞춰 필요한 재료와 부족한 양을 계산합니다</small>
               </span>
               <ChevronIcon />
             </Link>

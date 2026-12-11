@@ -75,7 +75,6 @@ export default function AccountsPage() {
             {isManager && (
               <button type="button" className="button add-row" onClick={() => setEditing('new')}><PlusIcon />계좌 추가</button>
             )}
-            {!isManager && <p className="hint">계좌 등록과 수정은 회장과 부회장만 할 수 있습니다.</p>}
           </>
         )}
       </main>

@@ -170,7 +170,7 @@ export function LoanSheet({ loan, onClose, onDone }: { loan: GearLoan; onClose: 
         <div className="confirm">
           <p>
             {borrowed ? `${loan.name} 님의 ${loan.gearName} 대여를 반납 처리할까요?` : '이 대여 기록을 삭제할까요?'}
-            <br /><small>{borrowed ? '비품이 제자리에 돌아온 것을 확인한 뒤 눌러 주세요.' : '되돌릴 수 없습니다.'}</small>
+            {!borrowed && <><br /><small>되돌릴 수 없습니다.</small></>}
           </p>
           <div className="actions">
             <button type="button" className="button" onClick={() => setConfirming(false)}>취소</button>
