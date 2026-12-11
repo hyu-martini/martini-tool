@@ -3,7 +3,7 @@ import AccountPicker from './AccountPicker';
 import SelectField from './SelectField';
 import Sheet from './Sheet';
 import { describeError } from '../data/firebase';
-import { EVENT_TYPES, eventStore, TYPE_LABEL, type ClubEvent, type EventType, type StoredStatus } from '../data/events';
+import { EVENT_TYPES, eventStore, TYPE_LABEL, type ClubEvent, type EventType } from '../data/events';
 import { semesterLabel } from '../data/members';
 
 interface Props {
@@ -15,11 +15,6 @@ interface Props {
 }
 
 const HOUR = 3600000;
-const STATUS_CHOICES: [StoredStatus, string, string][] = [
-  ['draft', '초안', '운영진만 볼 수 있고 신청 링크가 열리지 않습니다.'],
-  ['open', '공개', '신청 시작부터 마감까지 링크로 신청을 받습니다.'],
-  ['cancelled', '취소', '링크를 열면 취소된 행사로 안내합니다. 신청 기록은 남습니다.'],
-];
 
 // <input type="datetime-local">이 쓰는 형식(기기 시간대의 "2026-12-18T19:00")과 밀리초를 오간다.
 function toInput(at: number): string {
@@ -50,7 +45,6 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
       capacity: String(event?.capacity ?? 20),
       fee: event?.fee ?? '',
       account: event?.account ?? '',
-      status: event?.status ?? ('draft' as StoredStatus),
     };
   });
   const [error, setError] = useState('');
@@ -77,7 +71,9 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         capacity: Number(form.capacity),
         fee: form.fee,
         account: form.account,
-        status: form.status,
+        // 상태를 고르는 칸은 없다. 만들면 바로 공개되고, 예전에 초안으로 둔 행사도 저장하면 공개된다.
+        // 이미 취소된 행사만 취소 상태를 유지한다.
+        status: event?.status === 'cancelled' ? 'cancelled' : 'open',
       }));
     } catch (err) {
       setError(describeError(err));
@@ -140,19 +136,6 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
           <span>안내</span>
           <textarea value={form.description} onChange={set('description')} rows={4} maxLength={2000} placeholder="내용, 준비물, 취소 방법 등" />
         </label>
-
-        <fieldset className="choice">
-          <legend>상태</legend>
-          <div className="segmented">
-            {STATUS_CHOICES.filter(([value]) => value !== 'cancelled' || event).map(([value, label]) => (
-              <label key={value}>
-                <input type="radio" name="status" checked={form.status === value} onChange={() => setForm((f) => ({ ...f, status: value }))} />
-                <span>{label}</span>
-              </label>
-            ))}
-          </div>
-          <small>{STATUS_CHOICES.find(([value]) => value === form.status)?.[2]}</small>
-        </fieldset>
 
         {event && onRemoved && (removing ? (
           <div className="confirm">
