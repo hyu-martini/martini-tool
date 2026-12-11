@@ -102,7 +102,8 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
             {mine && event.fee && <div><span className={`ev-status ${mine.paid ? 'on' : ''}`}>{mine.paid ? '입금 확인' : '입금 전'}</span></div>}
             <p>{formatWhen(event.startsAt)}{event.location && <><br />{event.location}</>}</p>
             <div className="ev-box">
-              {event.fee && <AccountBlock event={event} />}
+              {/* 운영진이 입금을 확인했으면 계좌를 다시 보여주지 않는다 (또 보내는 일이 없게). */}
+              {event.fee && !mine?.paid && <AccountBlock event={event} />}
               <p className="ev-help">{canCancel(event) ? `취소 마감 ${formatWhen(event.cancelUntil)}` : '취소 기한이 지났습니다. 취소가 필요하면 운영진에게 문의해 주세요.'}</p>
             </div>
             {canCancel(event) && <button type="button" className="button" onClick={() => go('cancel')}>신청 취소</button>}
