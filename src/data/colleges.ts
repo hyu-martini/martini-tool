@@ -1,6 +1,6 @@
 // 한양대학교 ERICA캠퍼스의 단과대학과 학과(부).
 // 출처: 한양대학교 홈페이지 "대학/학과 소개(ERICA)" https://www.hanyang.ac.kr/e_college_department-info (2026년 12월 확인)
-// 학제가 바뀌면 이 목록만 고친다. 목록에 없는 예전 학과는 화면에서 직접 입력할 수 있다.
+// 학제가 바뀌면 이 목록만 고친다. 화면에서는 이 목록에 있는 것만 고를 수 있다.
 // 세부 전공과 소프트웨어융합대학의 융합전공은 넣지 않았다. 약학대학은 홈페이지에 학과가 따로 나와 있지 않고, LIONS칼리지의 계열은 운영진이 알려준 구분이다.
 
 export interface College {
@@ -26,9 +26,6 @@ export const COLLEGES: College[] = [
   { name: '예체능대학', departments: ['스포츠과학부', '무용예술학과', '실용음악학과'] },
   { name: 'LIONS칼리지', departments: ['전계열', '자연계열', '인문계열'] },
 ];
-
-// 목록에 없는 단과대학(학제 개편 전 소속 등)을 고르는 값. 저장값으로도 쓴다.
-export const OTHER_COLLEGE = '기타';
 
 export const departmentsOf = (college: string): string[] => COLLEGES.find((c) => c.name === college)?.departments ?? [];
 
