@@ -5,6 +5,7 @@ import PageHeader from '../components/PageHeader';
 import { describeError } from '../data/firebase';
 import { BODY_MAX, meetingStore, TITLE_MAX, type Meeting, type MeetingFields, type MeetingPerson } from '../data/meetings';
 import { memberStore, sortByName, type Member } from '../data/members';
+import { useSession } from '../auth/AuthGate';
 import { useSemester } from '../data/semester';
 
 // 마지막 입력 뒤 이만큼 지나면 저장한다.
@@ -29,6 +30,8 @@ export default function MeetingNotePage() {
   const { id = '' } = useParams();
   const semester = useSemester();
   const navigate = useNavigate();
+  // 삭제는 회장과 부회장만 한다 (firestore.rules와 같은 조건).
+  const { isManager } = useSession();
   // undefined: 불러오는 중, null: 없는 회의록
   const [meeting, setMeeting] = useState<Meeting | null | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
@@ -283,7 +286,7 @@ export default function MeetingNotePage() {
           <button type="button" className="button primary" onClick={() => { setRemoving(false); setFinishing(true); }}>작성 완료</button>
         ))}
 
-        {removing ? (
+        {!isManager ? null : removing ? (
           <div className="confirm">
             <p>이 회의록을 삭제할까요?<br /><small>되돌릴 수 없습니다.</small></p>
             <div className="actions">

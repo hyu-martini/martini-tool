@@ -194,8 +194,10 @@ service cloud.firestore {
 
       // 행사. 신청 화면이 로그인 없이 읽으므로 공개해도 되는 내용만 둔다.
       // 회의록. 운영진만 읽고 쓴다. 조건은 src/data/meetingModel.ts의 검증과 같다.
+      // 삭제는 회장과 부회장(과 관리자 계정)만 한다.
       match /meetings/{meetingId} {
-        allow read, delete: if isAdmin();
+        allow read: if isAdmin();
+        allow delete: if isManager();
         allow create, update: if isAdmin()
           && semester.matches('^[0-9]{4}-[12]$')
           && request.resource.data.keys().hasOnly(['title', 'heldAt', 'body', 'attendees', 'lockedAt', 'createdAt', 'updatedAt'])
