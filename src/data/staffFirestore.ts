@@ -65,5 +65,10 @@ export function createFirestoreStaffStore(): StaffStore {
       }
       await batch.commit();
     },
+
+    async dismiss(account) {
+      if (account.level !== 'none') throw new Error('승인 대기 계정만 지울 수 있습니다.');
+      await deleteDoc(doc(getDb(), 'users', account.uid));
+    },
   };
 }

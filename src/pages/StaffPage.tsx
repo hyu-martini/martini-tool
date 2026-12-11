@@ -77,6 +77,7 @@ export default function StaffPage() {
           canRemove={session.isManager && session.title !== '부회장'}
           onClose={() => setSelected(null)}
           onSaved={() => { setSelected(null); show('저장했습니다'); void reload(); }}
+          onDismissed={() => { setSelected(null); show('승인 대기에서 삭제했습니다'); void reload(); }}
         />
       )}
     </>
@@ -113,6 +114,7 @@ interface SheetProps {
   canRemove: boolean;
   onClose: () => void;
   onSaved: () => void;
+  onDismissed: () => void;
 }
 
 const DESCRIPTION: Record<Title, string> = {
@@ -122,11 +124,12 @@ const DESCRIPTION: Record<Title, string> = {
   운영진: '명부, 행사, 비품과 더보기의 회의록, 대여 기록을 사용합니다.',
 };
 
-function AccountSheet({ account, accounts, isMe, canRemove, onClose, onSaved }: SheetProps) {
+function AccountSheet({ account, accounts, isMe, canRemove, onClose, onSaved, onDismissed }: SheetProps) {
   const [title, setTitle] = useState<Title>(account.title);
   const [name, setName] = useState(account.name);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
   // 관리자 계정은 직책 없이 모든 권한을 가지며 바꿀 수 없다.
   const isRoot = account.level === 'admin';
 
@@ -148,6 +151,19 @@ function AccountSheet({ account, accounts, isMe, canRemove, onClose, onSaved }: 
     try {
       await staffStore.save(account, title, name, accounts);
       onSaved();
+    } catch (err) {
+      setError(describeError(err));
+      setSaving(false);
+    }
+  }
+
+  // 승인 대기 계정을 목록에서 지운다.
+  async function dismiss() {
+    setSaving(true);
+    setError('');
+    try {
+      await staffStore.dismiss(account);
+      onDismissed();
     } catch (err) {
       setError(describeError(err));
       setSaving(false);
@@ -195,6 +211,17 @@ function AccountSheet({ account, accounts, isMe, canRemove, onClose, onSaved }: 
           <div className="actions">
             <button type="button" className="button primary" onClick={save} disabled={saving || !changed}>{saving ? '저장 중' : '저장'}</button>
           </div>
+          {account.level === 'none' && !isMe && (dismissing ? (
+            <div className="confirm">
+              <p>승인 대기에서 삭제할까요?<br /><small>이 계정이 다시 로그인하면 승인 대기에 다시 나타납니다.</small></p>
+              <div className="actions">
+                <button type="button" className="button" onClick={() => setDismissing(false)} disabled={saving}>취소</button>
+                <button type="button" className="button danger" onClick={() => void dismiss()} disabled={saving}>삭제</button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="button danger-text" onClick={() => setDismissing(true)}>승인 대기에서 삭제</button>
+          ))}
         </>
       )}
     </Sheet>

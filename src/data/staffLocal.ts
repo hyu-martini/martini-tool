@@ -52,6 +52,11 @@ export function createLocalStaffStore(): StaffStore & { reset(): Promise<void> }
       });
       persist(rows);
     },
+    async dismiss(account) {
+      if (account.level !== 'none') throw new Error('승인 대기 계정만 지울 수 있습니다.');
+      rows = rows.filter((row) => row.uid !== account.uid);
+      persist(rows);
+    },
     async reset() {
       rows = seed();
       persist(rows);

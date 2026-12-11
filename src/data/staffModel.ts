@@ -27,6 +27,8 @@ export interface StaffStore {
   // 직책과 이름을 정한다. 직책이 빈 값이면 권한을 없앤다 (이름도 함께 지워진다).
   // 관리자 계정은 이름만 바뀐다. accounts는 같은 직책을 맡고 있던 계정을 찾는 데 쓴다.
   save(account: Account, title: Title, name: string, accounts: Account[]): Promise<void>;
+  // 승인 대기 계정을 목록에서 지운다 (로그인 기록 삭제). 그 계정이 다시 로그인하면 승인 대기에 다시 나타난다.
+  dismiss(account: Account): Promise<void>;
 }
 
 // 저장된 값을 직책으로 읽는다. 직책 없이 권한만 있던 예전 계정은 운영진으로 본다.
