@@ -1,16 +1,17 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
 import { equipmentStore, formatDay, isOverdue, type GearLoan } from '../data/equipment';
 import { eventStatus, eventStore, formatWhen, visibleToMember, type ClubEvent, type EventApplication } from '../data/events';
 import { useCached } from '../data/screenCache';
 import Sheet from './Sheet';
-import { BellIcon } from './icons';
+import { BellIcon, ChevronIcon } from './icons';
 
 // 로그인한 부원. 부원 화면(MemberHome)이 넣어 주고, 상단 헤더가 알림을 만드는 데 쓴다.
 export const MemberContext = createContext<MemberSession | null>(null);
 
 interface EventRow { event: ClubEvent; mine: EventApplication | null }
-interface Notice { key: string; title: string; detail: string; urgent: boolean }
+interface Notice { key: string; title: string; detail: string; urgent: boolean; to: string } // to: 눌렀을 때 갈 탭
 
 const SEEN_KEY = 'martini-tool:member-notices-seen';
 const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]; } catch { return []; } };
@@ -20,15 +21,15 @@ const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(
 function buildNotices(loans: GearLoan[], rows: EventRow[], now: number): Notice[] {
   const notices: Notice[] = [];
   for (const loan of loans.filter((l) => l.status === 'borrowed')) {
-    if (isOverdue(loan)) notices.push({ key: `late:${loan.id}`, title: `${loan.gearName} 반납일이 지났습니다`, detail: `반납 예정 ${formatDay(loan.dueDate)}`, urgent: true });
-    else if (loan.dueDate) notices.push({ key: `loan:${loan.id}`, title: `${loan.gearName} 대여 중`, detail: `반납 예정 ${formatDay(loan.dueDate)}`, urgent: false });
+    if (isOverdue(loan)) notices.push({ key: `late:${loan.id}`, title: `${loan.gearName} 반납일이 지났습니다`, detail: `반납 예정 ${formatDay(loan.dueDate)}`, urgent: true, to: '/equipment' });
+    else if (loan.dueDate) notices.push({ key: `loan:${loan.id}`, title: `${loan.gearName} 대여 중`, detail: `반납 예정 ${formatDay(loan.dueDate)}`, urgent: false, to: '/equipment' });
   }
   const upcoming = rows.filter((r) => r.event.endsAt > now).sort((a, b) => a.event.startsAt - b.event.startsAt);
   for (const { event, mine } of upcoming) {
-    if (!mine && eventStatus(event, now) === 'open') notices.push({ key: `open:${event.id}`, title: `${event.title} 신청을 받고 있습니다`, detail: `마감 ${formatWhen(event.closesAt)}`, urgent: false });
+    if (!mine && eventStatus(event, now) === 'open') notices.push({ key: `open:${event.id}`, title: `${event.title} 신청을 받고 있습니다`, detail: `마감 ${formatWhen(event.closesAt)}`, urgent: false, to: '/events' });
   }
   for (const { event, mine } of upcoming) {
-    if (mine && event.status === 'open') notices.push({ key: `mine:${event.id}`, title: `${event.title} 신청 완료`, detail: formatWhen(event.startsAt), urgent: false });
+    if (mine && event.status === 'open') notices.push({ key: `mine:${event.id}`, title: `${event.title} 신청 완료`, detail: formatWhen(event.startsAt), urgent: false, to: '/events' });
   }
   return notices;
 }
@@ -37,6 +38,7 @@ function buildNotices(loans: GearLoan[], rows: EventRow[], now: number): Notice[
 // 위에 고정하지 않고 내용과 함께 스크롤된다. 아직 열어 보지 않은 알림이 있으면 버튼에 개수가 붙는다.
 export default function MemberHeader({ title }: { title: string }) {
   const member = useContext(MemberContext);
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(readSeen);
   const [loans, setLoans] = useCached<GearLoan[]>(`my-loans:${member?.studentId}`);
@@ -72,6 +74,13 @@ export default function MemberHeader({ title }: { title: string }) {
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(keys)); } catch { /* 저장하지 못해도 알림은 보여준다 */ }
   };
 
+  // 알림을 누르면 그 탭으로 간다. 시트가 쌓아 둔 방문 기록 자리를 그대로 바꿔 써서,
+  // 뒤로 가기를 누르면 닫힌 시트가 아니라 원래 보던 탭으로 돌아간다.
+  const go = (to: string) => {
+    navigate(to, { replace: true });
+    setOpen(false);
+  };
+
   return (
     <header className="page-header tab-head member-head">
       <h1 className="sr-only">{title}</h1>
@@ -90,8 +99,10 @@ export default function MemberHeader({ title }: { title: string }) {
             <ul className="notice-list">
               {notices.map((n) => (
                 <li key={n.key} className={n.urgent ? 'urgent' : undefined}>
-                  <strong>{n.title}</strong>
-                  <span>{n.detail}</span>
+                  <button type="button" onClick={() => go(n.to)}>
+                    <span><strong>{n.title}</strong><small>{n.detail}</small></span>
+                    <ChevronIcon />
+                  </button>
                 </li>
               ))}
             </ul>
