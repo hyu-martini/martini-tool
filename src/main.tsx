@@ -1,15 +1,18 @@
-import { StrictMode } from 'react';
+import { StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import App from './App';
 import AuthGate from './auth/AuthGate';
-import JoinPage from './pages/JoinPage';
-import EventApplyPage from './pages/EventApplyPage';
+import { BootSplash, ChunkBoundary, lazyPage } from './components/lazyPage';
 import OfflineNotice from './components/OfflineNotice';
 // 가변 글꼴을 글자 묶음별로 나눈 파일이라, 화면에 쓰인 글자만 내려받는다.
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles.css';
 import { syncThemeColor } from './data/theme';
+
+// 운영진 화면, 가입 신청, 행사 신청은 각각 따로 받는다. 가입 신청만 여는 사람이 운영진 화면의 코드까지 받지 않는다.
+const App = lazyPage(() => import('./App'));
+const JoinPage = lazyPage(() => import('./pages/JoinPage'));
+const EventApplyPage = lazyPage(() => import('./pages/EventApplyPage'));
 
 // 테마(밝게·어둡게)를 적용하고, 기기 상단 알림바 색을 앱 배경색과 같게 맞춘다. 자세한 것은 data/theme.ts.
 syncThemeColor();
@@ -26,12 +29,16 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <OfflineNotice />
     <BrowserRouter>
+      <ChunkBoundary>
+      <Suspense fallback={<BootSplash />}>
       <Routes>
         {/* 가입 신청과 행사 신청은 로그인 없이 연다. 나머지는 운영진 로그인 뒤에 있다. */}
         <Route path="/join/:semester" element={<JoinPage />} />
         <Route path="/event/:semester/:id" element={<EventApplyPage />} />
         <Route path="*" element={<AuthGate><App /></AuthGate>} />
       </Routes>
+      </Suspense>
+      </ChunkBoundary>
     </BrowserRouter>
   </StrictMode>,
 );

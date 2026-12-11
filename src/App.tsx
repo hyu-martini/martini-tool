@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useSession } from './auth/AuthGate';
@@ -7,25 +7,52 @@ import TabBar from './components/TabBar';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { eventStore } from './data/events';
 import { usePendingApplicationCount } from './data/usePendingApplications';
-import ActivityPage from './pages/ActivityPage';
-import BingoBoardPage from './pages/BingoBoardPage';
-import BingoEditPage from './pages/BingoEditPage';
-import BingoListPage from './pages/BingoListPage';
+import Skeleton from './components/Skeleton';
+import { lazyPage } from './components/lazyPage';
 import MembersPage from './pages/MembersPage';
-import ApplicationsPage from './pages/ApplicationsPage';
 import EventsPage from './pages/EventsPage';
-import EventDetailPage from './pages/EventDetailPage';
 import EquipmentPage from './pages/EquipmentPage';
 import MorePage from './pages/MorePage';
-import JoinSettingsPage from './pages/JoinSettingsPage';
-import StaffPage from './pages/StaffPage';
-import AccountsPage from './pages/AccountsPage';
-import SettingsPage from './pages/SettingsPage';
-import MeetingsPage from './pages/MeetingsPage';
-import MeetingNotePage from './pages/MeetingNotePage';
-import LoansPage from './pages/LoansPage';
-import RecipesPage from './pages/RecipesPage';
-import EventPrepPage from './pages/EventPrepPage';
+
+// 하단 탭의 네 화면은 바로 열리도록 함께 받고, 안쪽 화면은 열 때 받는다.
+// 한가할 때 미리 받아 두므로(아래 preloadPages) 보통은 기다림 없이 열리고, 연결이 끊겨도 열어 본 적 없는 화면이 열린다.
+const pages = {
+  ActivityPage: () => import('./pages/ActivityPage'),
+  BingoBoardPage: () => import('./pages/BingoBoardPage'),
+  BingoEditPage: () => import('./pages/BingoEditPage'),
+  BingoListPage: () => import('./pages/BingoListPage'),
+  ApplicationsPage: () => import('./pages/ApplicationsPage'),
+  EventDetailPage: () => import('./pages/EventDetailPage'),
+  JoinSettingsPage: () => import('./pages/JoinSettingsPage'),
+  StaffPage: () => import('./pages/StaffPage'),
+  AccountsPage: () => import('./pages/AccountsPage'),
+  SettingsPage: () => import('./pages/SettingsPage'),
+  MeetingsPage: () => import('./pages/MeetingsPage'),
+  MeetingNotePage: () => import('./pages/MeetingNotePage'),
+  LoansPage: () => import('./pages/LoansPage'),
+  RecipesPage: () => import('./pages/RecipesPage'),
+  EventPrepPage: () => import('./pages/EventPrepPage'),
+};
+const ActivityPage = lazyPage(pages.ActivityPage);
+const BingoBoardPage = lazyPage(pages.BingoBoardPage);
+const BingoEditPage = lazyPage(pages.BingoEditPage);
+const BingoListPage = lazyPage(pages.BingoListPage);
+const ApplicationsPage = lazyPage(pages.ApplicationsPage);
+const EventDetailPage = lazyPage(pages.EventDetailPage);
+const JoinSettingsPage = lazyPage(pages.JoinSettingsPage);
+const StaffPage = lazyPage(pages.StaffPage);
+const AccountsPage = lazyPage(pages.AccountsPage);
+const SettingsPage = lazyPage(pages.SettingsPage);
+const MeetingsPage = lazyPage(pages.MeetingsPage);
+const MeetingNotePage = lazyPage(pages.MeetingNotePage);
+const LoansPage = lazyPage(pages.LoansPage);
+const RecipesPage = lazyPage(pages.RecipesPage);
+const EventPrepPage = lazyPage(pages.EventPrepPage);
+
+// 첫 화면이 뜬 뒤 한가할 때 안쪽 화면의 코드를 미리 받는다. 실패해도 그 화면을 열 때 다시 받는다.
+function preloadPages() {
+  for (const load of Object.values(pages)) void load().catch(() => {});
+}
 
 const tabs = [
   { to: '/members', label: '명부', icon: UsersIcon },
@@ -61,9 +88,15 @@ export default function App() {
   const pending = usePendingApplicationCount(useLocation().pathname) > 0;
   const refunds = usePendingRefunds();
 
+  useEffect(() => {
+    const timer = window.setTimeout(preloadPages, 2500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <div className="app">
       <RouteStage>
+      <Suspense fallback={<main className="content"><Skeleton /></main>}>
       <Routes>
         <Route path="/members" element={<MembersPage />} />
         <Route path="/events" element={<EventsPage />} />
@@ -87,6 +120,7 @@ export default function App() {
         <Route path="/more/settings" element={<ManagerOnly><SettingsPage /></ManagerOnly>} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
+      </Suspense>
       </RouteStage>
       <TabBar tabs={tabs.map((tab) => (tab.to === '/members' && pending ? { ...tab, alert: '처리할 가입 신청 있음' } : tab.to === '/events' && refunds ? { ...tab, alert: '환불할 신청 있음' } : tab))} />
     </div>

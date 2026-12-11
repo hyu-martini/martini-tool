@@ -8,10 +8,13 @@ import { currentSemester } from '../data/memberModel';
 import { clearScreenCache } from '../data/screenCache';
 import { startSemesterSync, stopSemesterSync } from '../data/semester';
 import { hasFullAccess, LOCAL_UID, toTitle, type Title } from '../data/staff';
-import MemberHome from '../pages/MemberHome';
+import { lazyPage } from '../components/lazyPage';
 import LoginPage, { looksLikeEmail } from './LoginPage';
 import { loginMember, logoutMember, readMemberSession, recallMemberSession, type MemberSession } from './memberSession';
 import { forgetStaff, loginFailureMessage, recallStaff, rememberStaff, type StaffAccess } from './staffSession';
+
+// 부원 화면은 부원으로 들어왔을 때만 받는다. 받는 동안은 main.tsx의 시작 화면이 보인다.
+const MemberHome = lazyPage(() => import('../pages/MemberHome'));
 
 interface Session {
   uid: string;
