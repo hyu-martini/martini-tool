@@ -11,11 +11,15 @@ interface State {
   gear: GearItem[];
 }
 
+// 가상 재고의 한 병 용량과 부족 기준.
+const SEED_SIZE: Record<string, number> = { 'seed-1': 700, 'seed-2': 750, 'seed-3': 700, 'seed-4': 700, 'seed-5': 750, 'seed-6': 1000, 'seed-8': 500 };
+const SEED_MINIMUM: Record<string, number> = { 'seed-1': 1400, 'seed-2': 1500, 'seed-3': 350, 'seed-6': 500, 'seed-8': 250 };
+
 // 화면 확인용 가상 자료.
 function seed(): State {
   const at = new Date().toISOString();
   const stock = (id: string, name: string, category: StockCategory, quantity: number, unit: StockUnit = 'ml', note = ''): StockItem =>
-    ({ id, name, category, unit, quantity, note, createdAt: at, updatedAt: at });
+    ({ id, name, category, unit, quantity, size: SEED_SIZE[id] ?? 0, minimum: SEED_MINIMUM[id] ?? 0, note, createdAt: at, updatedAt: at });
   const gear = (id: string, name: string, quantity: number, location: string, description: string, precautions: string, lendable = true): GearItem =>
     ({ id, name, quantity, location, description, precautions, photo: '', lendable, createdAt: at, updatedAt: at });
   return {

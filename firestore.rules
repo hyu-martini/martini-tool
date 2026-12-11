@@ -302,7 +302,7 @@ service cloud.firestore {
     match /stock/{itemId} {
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'category', 'unit', 'quantity', 'note', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'category', 'unit', 'quantity', 'size', 'minimum', 'note', 'createdAt', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 60
@@ -311,6 +311,12 @@ service cloud.firestore {
         && request.resource.data.quantity is int
         && request.resource.data.quantity >= 0
         && request.resource.data.quantity <= 1000000
+        && request.resource.data.size is int
+        && request.resource.data.size >= 0
+        && request.resource.data.size <= 100000
+        && request.resource.data.minimum is int
+        && request.resource.data.minimum >= 0
+        && request.resource.data.minimum <= 1000000
         && request.resource.data.note is string
         && request.resource.data.note.size() <= 200;
     }

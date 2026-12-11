@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import PageHeader from '../components/PageHeader';
-import SelectField from '../components/SelectField';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, PlusIcon } from '../components/icons';
 import {
-  equipmentStore, formatAmount, MAX_PHOTO_LENGTH, shrinkPhoto, STOCK_CATEGORIES, STOCK_UNITS,
-  type GearItem, type StockCategory, type StockItem, type StockUnit,
+  equipmentStore, MAX_PHOTO_LENGTH, shrinkPhoto,
+  type GearItem, type StockItem,
 } from '../data/equipment';
 import { describeError } from '../data/firebase';
+import StockView, { StockSheet } from './StockView';
 
 type View = 'stock' | 'gear';
 
@@ -35,12 +35,6 @@ export default function EquipmentPage() {
 
   useEffect(() => { void reload(); }, [reload]);
 
-  // 분류 순서대로 묶는다. 품목이 없는 분류는 보여주지 않는다.
-  const groups = useMemo(
-    () => STOCK_CATEGORIES.map((category) => ({ category, items: (stock ?? []).filter((item) => item.category === category) })).filter((g) => g.items.length > 0),
-    [stock],
-  );
-  const empty = (stock ?? []).filter((item) => item.quantity === 0).length;
   const loaded = stock !== null && gear !== null;
 
   return (
@@ -74,28 +68,7 @@ export default function EquipmentPage() {
               <button type="button" className="button small" onClick={() => setEditingStock('new')}>품목 추가</button>
             </div>
           ) : (
-            <>
-              {empty > 0 && <p className="list-note">다 쓴 품목 {empty}개</p>}
-              {groups.map((group) => (
-                <section key={group.category} aria-label={group.category}>
-                  <h2 className="section-label">{group.category} {group.items.length}</h2>
-                  <ul className="list">
-                    {group.items.map((item) => (
-                      <li key={item.id}>
-                        <button type="button" className="row" onClick={() => setEditingStock(item)}>
-                          <span className="row-text">
-                            <strong>{item.name}</strong>
-                            {item.note && <small>{item.note}</small>}
-                          </span>
-                          {item.quantity === 0 ? <span className="badge alert-soft">소진</span> : <span className="amount">{formatAmount(item)}</span>}
-                          <ChevronIcon />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </>
+            <StockView items={stock} onOpen={setEditingStock} />
           )
         ) : gear.length === 0 ? (
           <div className="empty">
@@ -135,6 +108,7 @@ export default function EquipmentPage() {
         <StockSheet
           item={editingStock === 'new' ? null : editingStock}
           onClose={() => setEditingStock(null)}
+          onChanged={() => void reload()}
           onDone={(message) => { setEditingStock(null); show(message); void reload(); }}
         />
       )}
@@ -150,92 +124,6 @@ export default function EquipmentPage() {
 }
 
 const digits = (value: string) => value.replace(/\D/g, '');
-
-// 재고 품목 추가·수정. 가장 자주 하는 일이 남은 양 고치기라서 그 칸을 맨 위에 둔다.
-function StockSheet({ item, onClose, onDone }: { item: StockItem | null; onClose: () => void; onDone: (message: string) => void }) {
-  const [form, setForm] = useState({
-    name: item?.name ?? '',
-    category: item?.category ?? ('증류주' as StockCategory),
-    unit: item?.unit ?? ('ml' as StockUnit),
-    quantity: item ? String(item.quantity) : '',
-    note: item?.note ?? '',
-  });
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [removing, setRemoving] = useState(false);
-
-  async function run(action: () => Promise<string>) {
-    setBusy(true);
-    setError('');
-    try {
-      onDone(await action());
-    } catch (err) {
-      setError(describeError(err));
-      setBusy(false);
-    }
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    void run(async () => {
-      await equipmentStore.saveStock({ id: item?.id, ...form, quantity: Number(form.quantity || 0) });
-      return item ? '저장했습니다' : '품목을 추가했습니다';
-    });
-  }
-
-  const shown = form.quantity ? Number(form.quantity).toLocaleString('ko-KR') : '';
-
-  return (
-    <Sheet title={item ? item.name : '재고 품목 추가'} onClose={onClose}>
-      <form className="form" onSubmit={submit}>
-        <label className="field">
-          <span>남은 양</span>
-          <span className="fee-input">
-            <input value={shown} onChange={(e) => setForm((f) => ({ ...f, quantity: digits(e.target.value).slice(0, 7).replace(/^0+(?=\d)/, '') }))} inputMode="numeric" autoComplete="off" placeholder="0" maxLength={9} />
-            <span aria-hidden="true">{form.unit}</span>
-          </span>
-        </label>
-        <label className="field">
-          <span>이름 <em aria-hidden="true">*</em></span>
-          <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} autoComplete="off" required maxLength={60} />
-        </label>
-        <SelectField label="분류" value={form.category} options={STOCK_CATEGORIES.map((c) => ({ value: c, label: c }))} onChange={(category) => setForm((f) => ({ ...f, category: category as StockCategory }))} />
-        <fieldset className="choice">
-          <legend>단위</legend>
-          <div className="segmented">
-            {STOCK_UNITS.map((unit) => (
-              <label key={unit}>
-                <input type="radio" name="stock-unit" checked={form.unit === unit} onChange={() => setForm((f) => ({ ...f, unit }))} />
-                <span>{unit}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label className="field">
-          <span>메모</span>
-          <input value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} autoComplete="off" maxLength={200} placeholder="보관 위치, 개봉 여부 등" />
-        </label>
-
-        {error && <p className="error" role="alert">{error}</p>}
-
-        {removing && item ? (
-          <div className="confirm">
-            <p>{item.name} 품목을 삭제할까요?<br /><small>되돌릴 수 없습니다. 다 쓴 것이라면 남은 양을 0으로 두면 됩니다.</small></p>
-            <div className="actions">
-              <button type="button" className="button" onClick={() => setRemoving(false)}>취소</button>
-              <button type="button" className="button danger" disabled={busy} onClick={() => void run(async () => { await equipmentStore.removeStock(item); return '품목을 삭제했습니다'; })}>삭제</button>
-            </div>
-          </div>
-        ) : (
-          <div className="actions">
-            {item && <button type="button" className="button danger-text narrow" onClick={() => setRemoving(true)} disabled={busy}>삭제</button>}
-            <button type="submit" className="button primary" disabled={busy}>{busy ? '저장 중' : '저장'}</button>
-          </div>
-        )}
-      </form>
-    </Sheet>
-  );
-}
 
 // 대여 비품. 있는 것은 먼저 안내(사진, 위치, 주의 사항)를 보여주고, 수정을 누르면 입력 칸으로 바뀐다.
 function GearSheet({ item, onClose, onDone }: { item: GearItem | null; onClose: () => void; onDone: (message: string) => void }) {

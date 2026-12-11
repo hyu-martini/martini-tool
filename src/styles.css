@@ -485,6 +485,45 @@ button.card:active { background: var(--raised); }
 .list-note { padding: 0 var(--s1) var(--s1); font-size: var(--t-caption); color: var(--muted); }
 .amount { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .badge.alert-soft { background: color-mix(in srgb, var(--alert) 14%, transparent); color: var(--alert); }
+/* 재고: 병 카드 목록과 끌어서 고치는 화면 (StockView) */
+.stock-filter { margin-bottom: var(--s2); }
+.stock-filter span { min-height: 36px; font-size: var(--t-caption); }
+.stock-filter input:disabled + span { opacity: .4; }
+.stock-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); }
+.stock-card { width: 100%; height: 100%; min-height: 104px; display: flex; align-items: center; gap: var(--s3); padding: var(--s3); border: 0; border-radius: var(--r-md); background: var(--surface); text-align: left; transition: background .12s; }
+.stock-card:active { background: var(--raised); }
+.stock-card .bottle { width: 34px; height: 80px; flex-shrink: 0; }
+.stock-card .row-text { gap: 3px; align-items: flex-start; }
+.stock-card strong { font-size: var(--t-body); font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+.stock-card small { font-variant-numeric: tabular-nums; }
+.stock-card.is-empty .bottle, .stock-card.is-empty .count-tile { opacity: .45; }
+.count-tile { width: 34px; height: 80px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--raised); font-size: var(--t-micro); color: var(--muted); }
+.count-tile b { font-size: var(--t-body); color: var(--text); font-variant-numeric: tabular-nums; }
+.badge.warn-soft { background: var(--accent-soft); color: var(--accent); }
+.bottle-glass { fill: var(--raised); }
+.bottle-liquid { transition: y .18s var(--ease); }
+.bottle-outline { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .55; }
+.bottle-cap { fill: var(--muted); opacity: .7; }
+/* 남은 양 고치기: 왼쪽의 큰 병을 위아래로 끌고, 오른쪽에서 새 병 개수를 바꾼다. */
+.level { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s5); padding: var(--s2) var(--s2) 0; }
+.level-bottle { touch-action: none; cursor: ns-resize; border-radius: var(--r-md); padding: var(--s2) var(--s4); background: var(--bg); user-select: none; }
+.level-bottle .bottle { display: block; width: 108px; height: 252px; }
+.level-bottle .bottle-liquid { transition: none; }
+.level-bottle:focus-visible { outline: 2px solid var(--accent); }
+.level-side { display: grid; gap: var(--s4); }
+.level-percent { font-size: var(--t-heading); color: var(--muted); font-weight: 600; }
+.level-percent b { font-size: 44px; line-height: 1; color: var(--text); font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.level-total { text-align: center; font-size: var(--t-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
+.stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; border-radius: var(--r-md); background: var(--raised); }
+.stepper button { height: 52px; border: 0; border-radius: var(--r-md); background: none; font-size: 24px; font-weight: 500; }
+.stepper button:active { background: var(--line); }
+.stepper button:disabled { opacity: .3; }
+.stepper span { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.stepper small { font-size: var(--t-micro); color: var(--muted); }
+.stepper b { font-size: var(--t-body-lg); font-variant-numeric: tabular-nums; }
+.stepper.large { grid-template-columns: 72px 1fr 72px; margin: var(--s4) 0 var(--s2); }
+.stepper.large button { height: 88px; font-size: 32px; }
+.stepper.large b { font-size: 40px; font-weight: 800; letter-spacing: -.03em; }
 .thumb { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); font-weight: 700; object-fit: cover; }
 .photo { display: block; width: 100%; max-height: 240px; border-radius: var(--r-md); object-fit: cover; background: var(--bg); }
 .empty-photo { height: 120px; display: grid; place-items: center; border: 1px dashed var(--line); font-size: var(--t-caption); color: var(--muted); }

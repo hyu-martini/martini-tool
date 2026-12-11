@@ -18,6 +18,8 @@ function toStock(id: string, data: DocumentData): StockItem {
     category: data.category ?? '기타 재료',
     unit: data.unit ?? '개',
     quantity: data.quantity ?? 0,
+    size: data.size ?? 0,
+    minimum: data.minimum ?? 0,
     note: data.note ?? '',
     createdAt: data.createdAt ?? '',
     updatedAt: data.updatedAt ?? '',
