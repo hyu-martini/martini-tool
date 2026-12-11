@@ -56,14 +56,14 @@ export default function EventsPage() {
           <Skeleton kind="cards" />
         ) : (
           <>
-            {/* 두 구역 모두 제목을 달아 처음부터 펼쳐 둔다. 제목을 누르면 접을 수 있다.
+            {/* 예정된 행사는 처음부터 펼쳐 두고, 지난 행사는 접어 둔다. 제목을 누르면 펼치거나 접는다.
                 예정된 행사는 하나도 없어도 구역을 보여주고, 지난 행사는 있을 때만 보여준다. */}
             <details className="fold" open>
               <summary>예정된 행사 <span>{upcoming.length}</span><ChevronIcon /></summary>
               {upcoming.length > 0 ? <EventCards events={upcoming} now={now} /> : <p className="hint flush">예정된 행사가 없습니다</p>}
             </details>
             {past.length > 0 && (
-              <details className="fold" open>
+              <details className="fold">
                 <summary>지난 행사 <span>{past.length}</span><ChevronIcon /></summary>
                 <EventCards events={past} now={now} />
               </details>
