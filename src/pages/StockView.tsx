@@ -216,11 +216,6 @@ function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
           </div>
           <div className="level-side">
             <p className="level-percent"><b>{percent}</b>%</p>
-            <div className="stock-stepper" role="group" aria-label="지금 병에 남은 양">
-              <button type="button" onClick={() => setLevel(bottles.level - 0.1)} disabled={bottles.level === 0} aria-label="10% 줄이기">−</button>
-              <span><small>지금 병</small><b>10%씩</b></span>
-              <button type="button" onClick={() => setLevel(Math.floor(bottles.level * 10 + 1.0001) / 10)} disabled={bottles.level === 1} aria-label="10% 늘리기">+</button>
-            </div>
             <div className="stock-stepper" role="group" aria-label="새 병 개수">
               <button type="button" onClick={() => setSpare(bottles.spare - 1)} disabled={bottles.spare === 0} aria-label="새 병 하나 빼기">−</button>
               <span><small>새 병</small><b>{bottles.spare}</b></span>
