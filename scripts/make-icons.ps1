@@ -33,9 +33,9 @@ function New-Icon([int]$size, [double]$logoRatio, [string]$name) {
   "$name ($size x $size)"
 }
 
-New-Icon 192 0.62 'icon-192.png'
-New-Icon 512 0.62 'icon-512.png'
+New-Icon 192 0.48 'icon-192.png'
+New-Icon 512 0.48 'icon-512.png'
 # 기기가 원형·둥근 사각형으로 잘라내는 아이콘. 로고를 가운데 안전 영역 안에 둔다.
-New-Icon 512 0.46 'icon-maskable-512.png'
-New-Icon 180 0.62 'apple-touch-icon.png'
+New-Icon 512 0.38 'icon-maskable-512.png'
+New-Icon 180 0.48 'apple-touch-icon.png'
 $logo.Dispose()
