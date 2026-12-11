@@ -412,7 +412,7 @@ a.card:active { background: var(--raised); }
 @keyframes caret-out { to { opacity: 0; } }
 
 /* 칸 이름이 칸 안에 있다가, 누르거나 글자가 들어가면 작아지며 위로 올라간다. */
-.float-field { position: relative; display: block; animation: login-in .6s var(--ease) .1s both; }
+.float-field { position: relative; display: block; }
 /* 2단계에서 아래로 펼쳐지는 학번 칸. 접혀 있을 때는 높이가 0이고, 위 칸과의 간격도 차지하지 않는다. */
 .reveal { --unfold: .62s cubic-bezier(.22, 1, .36, 1); display: grid; grid-template-rows: 0fr; margin-top: calc(var(--s3) * -1); opacity: 0; transition: grid-template-rows var(--unfold), margin-top var(--unfold), opacity .5s ease .08s; }
 .reveal > div { min-height: 0; overflow: hidden; }

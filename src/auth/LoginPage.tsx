@@ -20,6 +20,8 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
   const [step, setStep] = useState<1 | 2>(1);
+  // 안내 문장을 어느 단계까지 다 쳤는지. 문장이 끝난 뒤에 그 단계의 입력칸이 나타난다.
+  const [typed, setTyped] = useState<0 | 1 | 2>(0);
   const main = useRef<HTMLElement>(null);
   const secondInput = useRef<HTMLInputElement>(null);
   const staff = looksLikeEmail(first);
@@ -57,8 +59,11 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
           </div>
 
           {/* 안내 문장은 타이핑하듯 나타난다. 단계가 바뀌면 지우고 다시 친다. */}
-          <Typed text={step === 1 ? '이름을 입력해 주세요' : '학번을 입력해 주세요'} delay={step === 1 ? 350 : 120} />
+          <Typed text={step === 1 ? '이름을 입력해 주세요' : '학번을 입력해 주세요'} delay={step === 1 ? 300 : 80} onDone={() => setTyped(step)} />
 
+          {/* 이름 칸. 첫 문장을 다 치면 펼쳐진다. */}
+          <div className={`reveal ${typed >= 1 ? 'open' : ''}`} aria-hidden={typed < 1}>
+            <div>
           <label className="float-field">
             <input
               value={first}
@@ -67,14 +72,17 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
               autoComplete={staff ? 'username' : 'name'}
               autoCapitalize="none"
               enterKeyHint="next"
+              tabIndex={typed >= 1 ? 0 : -1}
               required
               maxLength={100}
             />
             <span>이름</span>
           </label>
+            </div>
+          </div>
 
-          {/* 학번 칸. 1단계에서는 접혀 있고 누를 수 없다. 2단계에서 아래로 펼쳐진다. */}
-          <div className={`reveal ${step === 2 ? 'open' : ''}`} aria-hidden={step === 1}>
+          {/* 학번 칸. 1단계에서는 접혀 있고 누를 수 없다. 2단계의 문장을 다 치면 아래로 펼쳐진다. */}
+          <div className={`reveal ${typed === 2 ? 'open' : ''}`} aria-hidden={typed < 2}>
             <div>
               <label className="float-field">
                 <input

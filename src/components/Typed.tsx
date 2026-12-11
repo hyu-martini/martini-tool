@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 const FIRST = 0xac00; // '가'
 const LAST = 0xd7a3; // '힣'
@@ -33,17 +33,23 @@ interface Props {
   speed?: number;
   // 치기 시작하기 전의 뜸(ms)
   delay?: number;
+  // 문장을 다 쳤을 때 한 번 부른다
+  onDone?: () => void;
 }
 
 // 사람이 자판으로 치는 것처럼 글자가 나타나는 제목. 문장이 바뀌면 지우고 다시 친다.
 // 화면 낭독기에는 완성된 문장만 전달하고, "동작 줄이기" 설정에서는 바로 완성된 문장을 보여준다.
-export default function Typed({ text, speed = 42, delay = 180 }: Props) {
+export default function Typed({ text, speed = 26, delay = 120, onDone }: Props) {
   const sequence = useMemo(() => frames(text), [text]);
   const [index, setIndex] = useState(-1);
+  // 부모가 다시 그려져 함수가 새로 만들어져도 타이핑을 처음부터 다시 하지 않도록 최신 것만 기억해 둔다.
+  const finished = useRef(onDone);
+  finished.current = onDone;
 
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setIndex(sequence.length - 1);
+      finished.current?.();
       return;
     }
     setIndex(-1);
@@ -53,7 +59,10 @@ export default function Typed({ text, speed = 42, delay = 180 }: Props) {
       interval = setInterval(() => {
         i += 1;
         setIndex(i);
-        if (i >= sequence.length - 1) clearInterval(interval);
+        if (i >= sequence.length - 1) {
+          clearInterval(interval);
+          finished.current?.();
+        }
       }, speed);
     }, delay);
     return () => { clearTimeout(start); clearInterval(interval); };
