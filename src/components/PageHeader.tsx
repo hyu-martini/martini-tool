@@ -17,7 +17,7 @@ interface Props {
   label?: ReactNode;
   // 탭 화면 맨 위 한 줄을 통째로 바꿔 놓을 도구 (예: 검색창, 보기 전환)
   children?: ReactNode;
-  // children을 로고 줄의 오른쪽에 놓는다 (더보기의 테마·로그아웃 아이콘). 그 아래 줄은 두지 않는다.
+  // 로고 줄 없이 children만 오른쪽 위에 놓는다 (더보기·내 정보의 테마·로그아웃 아이콘). 내용과 함께 스크롤된다.
   floating?: boolean;
   // 탭 화면의 로고 줄 오른쪽에 놓는 아이콘 버튼 (예: 알림)
   brandAction?: ReactNode;
@@ -39,9 +39,18 @@ export default function PageHeader({ title, back, count, countUnit = '', action,
     );
   }
 
+  if (floating) {
+    return (
+      <header className="page-header tab-head tools-only">
+        <h1 className="sr-only">{title}</h1>
+        <div className="header-row tools">{children}</div>
+      </header>
+    );
+  }
+
   // 탭 화면: 맨 위에는 로고 줄(BrandBar)이 고정된다. 그 아래에 보여줄 것(검색, 인원, 보기 전환)이 있는 화면만
   // 내용의 첫 줄로 놓고, 그 줄은 내용과 함께 스크롤된다.
-  const row = floating ? null : children ?? (label || action ? (
+  const row = children ?? (label || action ? (
     <div className="header-row">
       <p className="roster-label">{label}</p>
       {action}
@@ -49,7 +58,7 @@ export default function PageHeader({ title, back, count, countUnit = '', action,
   ) : null);
   return (
     <>
-      <BrandBar>{floating ? children : brandAction}</BrandBar>
+      <BrandBar>{brandAction}</BrandBar>
       <header className={`page-header tab-head ${row ? '' : 'bare'}`}>
         <h1 className="sr-only">{title}</h1>
         {row}

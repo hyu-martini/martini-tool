@@ -832,3 +832,7 @@ img { -webkit-user-drag: none; }
 .gate.ev-member { padding-top: var(--s5); padding-bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--s8)); }
 .ev-note strong { color: var(--text); }
 .ev-note { word-break: keep-all; overflow-wrap: anywhere; }
+/* 로고 줄 없이 오른쪽 위 아이콘만 두는 탭 화면(더보기, 내 정보). 고정하지 않아 내용과 함께 스크롤된다. */
+.page-header.tab-head.tools-only { position: static; padding: calc(var(--safe-top) + var(--s2)) var(--s4) 0; background: none; }
+.page-header.tools-only + .content { padding-top: 0; }
+.page-header.tools-only + .content .hero { padding-top: var(--s2); }

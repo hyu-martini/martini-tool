@@ -182,7 +182,7 @@ function MyTab({ member, onLogout }: Props) {
   const theme = useTheme();
   return (
     <>
-      {/* 운영진의 더보기와 같은 모양: 로고 줄의 오른쪽에 테마 전환과 로그아웃을 둔다. */}
+      {/* 운영진의 더보기와 같은 모양: 로고 줄 없이 오른쪽 위에 테마 전환과 로그아웃만 둔다. */}
       <PageHeader title="내 정보" floating>
         <>
           <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
