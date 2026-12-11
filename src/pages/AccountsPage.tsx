@@ -163,7 +163,6 @@ function AccountSheet({ account, onClose, onCopy, onDone }: SheetProps) {
           <span className="check-box" aria-hidden="true">{form.isDefault && <CheckIcon />}</span>
           <span className="row-text">
             <strong>기본 계좌로 사용</strong>
-            <small>가입 신청과 행사를 새로 만들 때 먼저 선택됩니다</small>
           </span>
         </button>
 

@@ -65,7 +65,6 @@ export default function EquipmentPage() {
           stock.length === 0 ? (
             <div className="empty">
               <strong>등록된 재고가 없습니다</strong>
-              <p>술과 재료를 등록하고 남은 양을 적어 두세요.</p>
               <button type="button" className="button small" onClick={() => setEditingStock('new')}>품목 추가</button>
             </div>
           ) : (

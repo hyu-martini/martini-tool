@@ -58,7 +58,6 @@ export default function GearView() {
             {gear.length === 0 ? (
               <div className="empty">
                 <strong>등록된 대여 비품이 없습니다</strong>
-                <p>빌려 쓰는 물건의 위치와 주의 사항을 적어 두세요.</p>
                 <button type="button" className="button small" onClick={() => setOpenGear('new')}>비품 추가</button>
               </div>
             ) : (
@@ -310,7 +309,6 @@ function GearSheet({ item, loans, onClose, onDone, onLoan }: GearSheetProps) {
           <span className="check-box" aria-hidden="true">{form.lendable && <CheckIcon />}</span>
           <span className="row-text">
             <strong>대여 가능</strong>
-            <small>끄면 부원 화면에서 빌릴 수 없습니다</small>
           </span>
         </button>
 

@@ -41,7 +41,6 @@ export default function LoansPage() {
         ) : loans.length === 0 ? (
           <div className="empty">
             <strong>대여 기록이 없습니다</strong>
-            <p>부원이 비품을 빌리면 여기에 남습니다.</p>
           </div>
         ) : (
           <>

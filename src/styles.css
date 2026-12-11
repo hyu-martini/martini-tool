@@ -145,10 +145,6 @@ a { color: inherit; }
 .search .icon-button .icon { width: 16px; height: 16px; }
 
 /* 학기 선택: 눌러서 고르는 칩 */
-.chip-select { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; height: 46px; padding: 0 var(--s2) 0 var(--s3); border-radius: var(--r-full); background: var(--surface); border: 1px solid var(--line); font-size: var(--t-caption); font-weight: 600; white-space: nowrap; }
-.chip-select select { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
-.chip-select .icon { width: 16px; height: 16px; color: var(--muted); transform: rotate(90deg); }
-.chip-select:focus-within { border-color: var(--accent); }
 
 /* ---------- 본문 ---------- */
 .content { flex: 1; padding: var(--s3) var(--s4) calc(var(--tabbar) + var(--safe-bottom) + 96px); }
@@ -206,15 +202,6 @@ button.row:active { background: var(--raised); }
 .dev-box h2 { font-size: var(--t-caption); color: var(--accent); }
 .dev-box p { font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
 /* 더보기 맨 위의 내 프로필 */
-.me { display: flex; align-items: center; gap: var(--s4); margin-bottom: var(--s4); padding: var(--s5) var(--s4); border-radius: var(--r-lg); background: var(--surface); }
-.me-avatar { width: 68px; height: 68px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
-.me-avatar .icon { width: 32px; height: 32px; }
-.me-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.me-text strong { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
-.me-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.me-text small { font-size: var(--t-caption); font-weight: 600; color: var(--accent); }
-.me .button { flex-shrink: 0; align-self: flex-start; }
-.account { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s3); padding: var(--s4); border-radius: var(--r-md); background: var(--surface); }
 
 /* ---------- 버튼 ---------- */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 52px; padding: 0 var(--s5); border-radius: var(--r-md); border: 0; background: var(--raised); font-size: var(--t-body-lg); font-weight: 600; transition: transform .12s var(--ease), filter .12s; }
@@ -521,7 +508,6 @@ button.card:active { background: var(--raised); }
 
 /* ---------- 비품 ---------- */
 .view-switch { margin-bottom: var(--s3); }
-.list-note { padding: 0 var(--s1) var(--s1); font-size: var(--t-caption); color: var(--muted); }
 .amount { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .badge.alert-soft { color: var(--alert); }
 /* 재고: 병 카드 목록과 끌어서 고치는 화면 (StockView) */
@@ -747,7 +733,6 @@ img { -webkit-user-drag: none; }
 .hero > strong { max-width: 100%; font-size: var(--t-title); font-weight: 700; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
 .hero > span:not(.hero-avatar) { font-size: var(--t-body-lg); font-weight: 600; }
 .hero > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-body); color: var(--muted); }
-.hero > .button { margin-top: var(--s3); }
 .menu-group + .menu-group { margin-top: var(--s5); }
 .menu-group > h2 { padding: 0 var(--s1) var(--s2); font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
 .menu-group .row { min-height: 56px; }

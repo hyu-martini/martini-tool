@@ -9,7 +9,6 @@ import { useToast } from '../components/Toast';
 import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, MoonIcon, SunIcon, TagIcon, UserIcon } from '../components/icons';
 import { canCancel, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, visibleToMember, type ClubEvent, type EventApplication } from '../data/events';
 import { describeError } from '../data/firebase';
-import { semesterLabel } from '../data/members';
 import { toggleTheme, useTheme } from '../data/theme';
 import MemberEquipment from './MemberEquipment';
 import Skeleton from '../components/Skeleton';
@@ -280,7 +279,6 @@ function MyTab({ member, onLogout }: Props) {
         <section className="hero" aria-label="내 계정">
           <span className="hero-avatar" aria-hidden="true">{member.name.slice(0, 1)}</span>
           <strong>{member.name}</strong>
-          <span>{semesterLabel(member.semester)} 부원</span>
           <small>{member.studentId}</small>
         </section>
         <ul className="list">

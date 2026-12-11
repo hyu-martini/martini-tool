@@ -70,7 +70,6 @@ export default function JoinSettingsPage() {
               <div className="switch-row">
                 <div className="row-text">
                   <strong>{form.open ? '신청을 받는 중' : '신청 마감'}</strong>
-                  <small>{form.open ? '링크를 가진 사람은 누구나 신청할 수 있습니다' : '링크를 열어도 신청할 수 없습니다'}</small>
                 </div>
                 <button type="button" role="switch" aria-checked={form.open} aria-label="가입 신청 받기" className="switch" onClick={toggleOpen}><span /></button>
               </div>

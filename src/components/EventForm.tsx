@@ -130,7 +130,6 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         <label className="field">
           <span>취소 마감 <em aria-hidden="true">*</em></span>
           <input type="datetime-local" value={form.cancelUntil} onChange={set('cancelUntil')} required />
-          <small>신청 화면에 이 시각까지 취소할 수 있다고 안내합니다.</small>
         </label>
         <label className="field">
           <span>정원 <em aria-hidden="true">*</em></span>
