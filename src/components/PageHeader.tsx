@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import BrandBar from './BrandBar';
 import { BackIcon } from './icons';
 
 interface Props {
@@ -16,11 +17,13 @@ interface Props {
   label?: ReactNode;
   // 탭 화면 맨 위 한 줄을 통째로 바꿔 놓을 도구 (예: 검색창, 보기 전환)
   children?: ReactNode;
-  // 줄과 배경 없이 본문 위에 띄운다. 본문이 그 줄의 높이만큼 위로 올라온다 (더보기의 프로필).
+  // children을 로고 줄의 오른쪽에 놓는다 (더보기의 테마·로그아웃 아이콘). 그 아래 줄은 두지 않는다.
   floating?: boolean;
+  // 탭 화면의 로고 줄 오른쪽에 놓는 아이콘 버튼 (예: 알림)
+  brandAction?: ReactNode;
 }
 
-export default function PageHeader({ title, back, count, countUnit = '', action, label, children, floating = false }: Props) {
+export default function PageHeader({ title, back, count, countUnit = '', action, label, children, floating = false, brandAction }: Props) {
   if (back) {
     return (
       <header className="page-header sub">
@@ -36,18 +39,21 @@ export default function PageHeader({ title, back, count, countUnit = '', action,
     );
   }
 
-  // 탭 화면: 맨 위에 고정된 줄을 두지 않는다. 보여줄 것(검색, 인원, 보기 전환)이 있는 화면만 내용의 첫 줄로 놓고,
-  // 그 줄은 내용과 함께 스크롤된다. 보여줄 것이 없으면 위쪽 안전 영역만 비운다.
-  const row = children ?? (label || action ? (
+  // 탭 화면: 맨 위에는 로고 줄(BrandBar)이 고정된다. 그 아래에 보여줄 것(검색, 인원, 보기 전환)이 있는 화면만
+  // 내용의 첫 줄로 놓고, 그 줄은 내용과 함께 스크롤된다.
+  const row = floating ? null : children ?? (label || action ? (
     <div className="header-row">
       <p className="roster-label">{label}</p>
       {action}
     </div>
   ) : null);
   return (
-    <header className={`page-header tab-head ${floating ? 'floating' : ''} ${row ? '' : 'bare'}`}>
-      <h1 className="sr-only">{title}</h1>
-      {row}
-    </header>
+    <>
+      <BrandBar>{floating ? children : brandAction}</BrandBar>
+      <header className={`page-header tab-head ${row ? '' : 'bare'}`}>
+        <h1 className="sr-only">{title}</h1>
+        {row}
+      </header>
+    </>
   );
 }

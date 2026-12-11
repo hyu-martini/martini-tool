@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
 import MemberHeader, { MemberContext } from '../components/MemberHeader';
 import PageHeader from '../components/PageHeader';
@@ -75,6 +75,16 @@ function EventsTab({ member }: { member: MemberSession }) {
   }, [member.semester, member.studentId]);
 
   useEffect(() => { void reload(); }, [reload]);
+
+  // 알림에서 넘어왔으면 그 행사의 상세 창을 바로 연다.
+  // 받은 번호는 곧바로 지워서, 창을 닫은 뒤 뒤로 가기나 새로고침으로 다시 열리지 않게 한다.
+  const location = useLocation();
+  const openEvent = (location.state as { openEvent?: string } | null)?.openEvent;
+  useEffect(() => {
+    if (!openEvent) return;
+    setSelected(openEvent);
+    window.history.replaceState({ ...window.history.state, usr: null }, '');
+  }, [openEvent]);
 
   // 끝난 행사는 아래에 접어 둔다. 앞으로의 행사는 가까운 순, 지난 행사는 최근 순.
   const now = Date.now();
@@ -269,14 +279,14 @@ function MyTab({ member, onLogout }: Props) {
   const theme = useTheme();
   return (
     <>
-      {/* 운영진의 더보기와 같은 모양: 줄도 배경도 없이 오른쪽 끝에 테마 전환과 로그아웃만 띄우고, 프로필이 화면 맨 위에서 시작한다. */}
+      {/* 운영진의 더보기와 같은 모양: 로고 줄의 오른쪽에 테마 전환과 로그아웃을 둔다. */}
       <PageHeader title="내 정보" floating>
-        <div className="header-row tools">
+        <>
           <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
           <button type="button" className="icon-button" disabled={busy} onClick={() => { setBusy(true); void onLogout(); }} aria-label="로그아웃"><LogoutIcon /></button>
-        </div>
+        </>
       </PageHeader>
       <main className="content">
         <section className="hero" aria-label="내 계정">

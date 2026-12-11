@@ -93,7 +93,15 @@ export default function MembersPage() {
 
   return (
     <>
-      <PageHeader title="부원 명부">
+      <PageHeader
+        title="부원 명부"
+        brandAction={isManager && (
+          <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
+            <BellIcon />
+            {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
+          </Link>
+        )}
+      >
         {searchOpen ? (
           <div className="header-row">
             <div className="search">
@@ -117,10 +125,6 @@ export default function MembersPage() {
         ) : (
           <div className="header-row">
             <p className="roster-label">{members && <>전체<strong>{members.length}명</strong></>}</p>
-            {isManager && <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
-              <BellIcon />
-              {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
-            </Link>}
           </div>
         )}
       </PageHeader>

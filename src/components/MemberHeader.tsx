@@ -4,6 +4,7 @@ import type { MemberSession } from '../auth/memberSession';
 import { equipmentStore, formatDay, isOverdue, type GearLoan } from '../data/equipment';
 import { eventStatus, eventStore, formatWhen, visibleToMember, type ClubEvent, type EventApplication } from '../data/events';
 import { useCached } from '../data/screenCache';
+import BrandBar from './BrandBar';
 import Sheet from './Sheet';
 import { BellIcon, ChevronIcon } from './icons';
 
@@ -11,7 +12,7 @@ import { BellIcon, ChevronIcon } from './icons';
 export const MemberContext = createContext<MemberSession | null>(null);
 
 interface EventRow { event: ClubEvent; mine: EventApplication | null }
-interface Notice { key: string; title: string; detail: string; urgent: boolean; to: string } // to: 눌렀을 때 갈 탭
+interface Notice { key: string; title: string; detail: string; urgent: boolean; to: string; eventId?: string } // to: 눌렀을 때 갈 탭. eventId가 있으면 그 행사의 상세 창까지 연다
 
 const SEEN_KEY = 'martini-tool:member-notices-seen';
 const readSeen = (): string[] => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]; } catch { return []; } };
@@ -26,16 +27,16 @@ function buildNotices(loans: GearLoan[], rows: EventRow[], now: number): Notice[
   }
   const upcoming = rows.filter((r) => r.event.endsAt > now).sort((a, b) => a.event.startsAt - b.event.startsAt);
   for (const { event, mine } of upcoming) {
-    if (!mine && eventStatus(event, now) === 'open') notices.push({ key: `open:${event.id}`, title: `${event.title} 신청을 받고 있습니다`, detail: `마감 ${formatWhen(event.closesAt)}`, urgent: false, to: '/events' });
+    if (!mine && eventStatus(event, now) === 'open') notices.push({ key: `open:${event.id}`, title: `${event.title} 신청을 받고 있습니다`, detail: `마감 ${formatWhen(event.closesAt)}`, urgent: false, to: '/events', eventId: event.id });
   }
   for (const { event, mine } of upcoming) {
-    if (mine && event.status === 'open') notices.push({ key: `mine:${event.id}`, title: `${event.title} 신청 완료`, detail: formatWhen(event.startsAt), urgent: false, to: '/events' });
+    if (mine && event.status === 'open') notices.push({ key: `mine:${event.id}`, title: `${event.title} 신청 완료`, detail: formatWhen(event.startsAt), urgent: false, to: '/events', eventId: event.id });
   }
   return notices;
 }
 
 // 부원 화면의 상단 헤더. 왼쪽에 글자가 들어간 로고, 오른쪽에 알림 버튼을 둔다.
-// 위에 고정하지 않고 내용과 함께 스크롤된다. 아직 열어 보지 않은 알림이 있으면 버튼에 개수가 붙는다.
+// 스크롤해도 위에 고정된다. 아직 열어 보지 않은 알림이 있으면 버튼에 개수가 붙는다.
 export default function MemberHeader({ title }: { title: string }) {
   const member = useContext(MemberContext);
   const navigate = useNavigate();
@@ -74,23 +75,33 @@ export default function MemberHeader({ title }: { title: string }) {
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(keys)); } catch { /* 저장하지 못해도 알림은 보여준다 */ }
   };
 
-  // 알림을 누르면 그 탭으로 간다. 시트가 쌓아 둔 방문 기록 자리를 그대로 바꿔 써서,
-  // 뒤로 가기를 누르면 닫힌 시트가 아니라 원래 보던 탭으로 돌아간다.
-  const go = (to: string) => {
-    navigate(to, { replace: true });
+  // 알림을 누르면 그 탭으로 간다. 먼저 시트를 닫아 시트가 쌓아 둔 방문 기록이 빠지기를 기다린 뒤에 이동한다.
+  // 순서를 지키지 않으면 시트의 기록 정리와 이동이 엇갈려, 원래 보던 탭이 방문 기록에서 사라진다.
+  const go = (notice: Notice) => {
+    const state = notice.eventId ? { openEvent: notice.eventId } : null;
+    const same = window.location.pathname === notice.to;
+    let moved = false;
+    const move = () => {
+      if (moved) return;
+      moved = true;
+      window.removeEventListener('popstate', move);
+      // 뒤로 가기가 처리되는 도중에 곧바로 이동하면 브라우저가 새 기록을 쌓지 않고 덮어쓸 수 있어 한 박자 늦춘다.
+      window.setTimeout(() => navigate(notice.to, { replace: same, state }), 0);
+    };
+    window.addEventListener('popstate', move);
+    window.setTimeout(move, 400); // 기록이 빠졌다는 신호가 오지 않아도 이동은 한다
     setOpen(false);
   };
 
   return (
-    <header className="page-header tab-head member-head">
-      <h1 className="sr-only">{title}</h1>
-      <div className="header-row">
-        <img className="wordmark" src="/wordmark.png" alt="Martini" width="98" height="22" />
+    <>
+      <BrandBar>
         <button type="button" className="icon-button bell" onClick={openSheet} aria-label={unread ? `알림 ${unread}건` : '알림'}>
           <BellIcon />
           {unread > 0 && <span className="badge alert" aria-hidden="true">{unread}</span>}
         </button>
-      </div>
+      </BrandBar>
+      <h1 className="sr-only">{title}</h1>
       {open && (
         <Sheet title="알림" onClose={() => setOpen(false)}>
           {notices.length === 0 ? (
@@ -99,7 +110,7 @@ export default function MemberHeader({ title }: { title: string }) {
             <ul className="notice-list">
               {notices.map((n) => (
                 <li key={n.key} className={n.urgent ? 'urgent' : undefined}>
-                  <button type="button" onClick={() => go(n.to)}>
+                  <button type="button" onClick={() => go(n)}>
                     <span><strong>{n.title}</strong><small>{n.detail}</small></span>
                     <ChevronIcon />
                   </button>
@@ -109,6 +120,6 @@ export default function MemberHeader({ title }: { title: string }) {
           )}
         </Sheet>
       )}
-    </header>
+    </>
   );
 }

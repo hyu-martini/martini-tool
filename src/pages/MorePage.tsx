@@ -52,14 +52,14 @@ export default function MorePage() {
       {/* 맨 위에는 줄도 배경도 없이 오른쪽 끝에 아이콘 두 개만 띄운다: 테마 전환, 그 오른쪽에 로그아웃.
           프로필은 그만큼 위로 올라와 화면 맨 위에서 시작한다. */}
       <PageHeader title="더보기" floating>
-        <div className="header-row tools">
+        <>
           <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
             {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
           </button>
           {session.logout && (
             <button type="button" className="icon-button" onClick={() => void session.logout?.()} aria-label="로그아웃"><LogoutIcon /></button>
           )}
-        </div>
+        </>
       </PageHeader>
       <main className="content">
         {/* 로그인한 계정의 프로필. 이름을 정했으면 이름을 크게, 아니면 직책(회장, 부회장, 운영진)을 크게 보여준다. 직책이 없는 관리자 계정은 관리자라고 보여준다. */}

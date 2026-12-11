@@ -721,10 +721,13 @@ img { -webkit-user-drag: none; }
 .need b { font-size: var(--t-body); font-weight: 700; color: var(--alert); }
 .need small { font-size: var(--t-caption); color: var(--muted); }
 
-/* ---------- 부원 화면의 상단 헤더 ---------- */
-/* 왼쪽에 글자가 들어간 로고, 오른쪽에 알림 버튼. 내용과 함께 스크롤된다. */
-.page-header.member-head { padding-bottom: var(--s2); }
-.member-head .header-row { justify-content: space-between; min-height: 48px; }
+/* ---------- 탭 화면의 상단 헤더 ---------- */
+/* 탭 화면 맨 위에 고정된 로고 줄. 운영진 화면과 부원 화면이 같이 쓴다. */
+.brand-bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; min-height: calc(var(--safe-top) + 56px); padding: var(--safe-top) var(--s4) 0; background: var(--bg); }
+.brand-bar .icon-button { color: var(--text); }
+.brand-bar + .page-header.tab-head { padding-top: 0; }
+.brand-bar + .page-header.tab-head.bare { padding: 0; }
+.stage.forward > .brand-bar, .stage.back > .brand-bar { animation: stage-fade .22s ease both; }
 .wordmark { display: block; width: auto; height: 22px; margin-left: var(--s1); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .wordmark { filter: invert(1); } }
 :root[data-theme='dark'] .wordmark { filter: invert(1); }
