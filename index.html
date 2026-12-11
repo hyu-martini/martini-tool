@@ -23,6 +23,10 @@
     <!-- 더보기에서 고른 테마(밝게·어둡게)를 화면이 뜨기 전에 적용해 깜빡임을 막는다. src/data/theme.ts와 같은 값을 쓴다. -->
     <script>
       try { var t = localStorage.getItem('martini-tool:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+      // 어두운 테마면 기기 상단 알림바 색도 바로 어둡게 맞춘다. 앱이 뜰 때까지 밝은 띠로 남지 않게 한다.
+      try {
+        if (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0f0f11');
+      } catch (e) {}
     </script>
     <!-- 앱이 준비되기 전에 보이는 시작 화면. 가운데에 글자가 들어간 로고와 움직이는 진행 줄, 아래에 동아리 이름을 둔다.
          색은 src/styles.css의 배경색(--bg), 글자색(--muted), 강조색(--accent), 선색(--line)과 같아야 한다.
