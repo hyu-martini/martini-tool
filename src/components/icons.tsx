@@ -60,3 +60,12 @@ export const CopyIcon = () => (
 export const PhoneIcon = () => (
   <Icon><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z" /></Icon>
 );
+export const SunIcon = () => (
+  <Icon><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800" /></Icon>
+);
+export const MoonIcon = () => (
+  <Icon><path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500Z" /></Icon>
+);
+export const LogoutIcon = () => (
+  <Icon><path d="M14 4.500h3.500a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14" /><path d="M10 8l-4 4 4 4M6 12h9.500" /></Icon>
+);

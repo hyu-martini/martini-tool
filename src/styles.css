@@ -54,8 +54,10 @@
   -webkit-text-size-adjust: 100%;
 }
 
+/* 어두운 테마. 기기 설정이 어두우면 쓰되, 더보기에서 밝게 고른 경우(data-theme="light")는 빼고,
+   기기 설정과 상관없이 어둡게 고른 경우(data-theme="dark")는 더한다. 두 묶음의 값은 같아야 한다. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0f0f11;
     --surface: #1a1a1d;
     --raised: #25252a;
@@ -70,6 +72,22 @@
     --scrim: #000000a6;
   }
 }
+:root[data-theme='dark'] {
+  --bg: #0f0f11;
+  --surface: #1a1a1d;
+  --raised: #25252a;
+  --line: #2d2d33;
+  --text: #f2f0ec;
+  --muted: #a09c94;
+  --accent: #ddbd84;
+  --accent-soft: #ddbd8426;
+  --danger: #ee8076;
+  --danger-soft: #ee807622;
+  --shadow: 0 6px 24px #000a;
+  --scrim: #000000a6;
+  color-scheme: dark;
+}
+:root[data-theme='light'] { color-scheme: light; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* 앱처럼 쓰도록 핀치·더블탭 확대를 막는다. 스크롤(상하·좌우 끌기)만 허용한다.
@@ -429,7 +447,8 @@ button.card:active { background: var(--raised); }
 .login-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); padding: calc(var(--safe-top) + var(--s5)) var(--s6) var(--s4); }
 .login-brand { display: flex; align-items: center; gap: var(--s2); animation: login-in .6s var(--ease) both; }
 .login-brand img { width: 34px; height: auto; }
-@media (prefers-color-scheme: dark) { .login-brand img { filter: invert(1); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .login-brand img { filter: invert(1); } }
+:root[data-theme='dark'] .login-brand img { filter: invert(1); }
 .login-brand strong { font-size: var(--t-body-lg); font-weight: 800; letter-spacing: -.02em; }
 .login h1 { margin: var(--s8) 0 var(--s5); font-size: clamp(19px, 6.3vw, 26px); font-weight: 800; letter-spacing: -.04em; line-height: 1.32; white-space: nowrap; min-height: 1.32em; }
 /* 타이핑 효과의 깜빡이는 커서. 다 치고 나면 몇 번 깜빡이다 사라진다. */
@@ -492,7 +511,8 @@ button.card:active { background: var(--raised); }
 .done-card p.solo { color: var(--text); font-size: var(--t-body-lg); font-weight: 700; }
 .gate code { font-family: ui-monospace, Consolas, monospace; font-size: var(--t-caption); color: var(--accent); }
 .uid { display: block; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); word-break: break-all; user-select: all; }
-@media (prefers-color-scheme: dark) { .gate-logo { filter: invert(1); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .gate-logo { filter: invert(1); } }
+:root[data-theme='dark'] .gate-logo { filter: invert(1); }
 
 /* ---------- 비품 ---------- */
 .view-switch { margin-bottom: var(--s3); }
@@ -630,6 +650,23 @@ button.row { padding-right: var(--s4); }
 .section-label { padding: var(--s5) var(--s1) var(--s2); }
 .content > section:first-child > .section-label, .sheet-body section:first-child > .section-label { padding-top: var(--s1); }
 .content > .list + .list, .content > .card + .card { margin-top: var(--s3); }
+/* ---------- 버튼의 순서와 크기 ---------- */
+/* 나란히 놓인 버튼은 어디서나 같은 순서다: 왼쪽에 보조 동작(좁게), 오른쪽에 주 동작(넓게).
+   주 동작은 금색, 지우는 동작은 붉은색이고 한 줄에 하나뿐이다. 코드에 적힌 순서와 상관없이 이 순서로 놓인다. */
+.actions .button { order: 1; }
+.actions .button.primary, .actions .button.danger { order: 2; }
+.actions .button.danger-text, .actions .button.narrow { order: 0; }
+.actions:has(.primary, .danger) .button:not(.primary):not(.danger):not(.narrow) { flex: 0 1 32%; }
+/* 지우기처럼 드물게 쓰는 동작은 글자만 작게 둬서 주 동작과 헷갈리지 않게 한다. */
+.actions .button.danger-text { flex: 0 0 auto; padding: 0 var(--s3); font-size: var(--t-body); font-weight: 500; }
+/* 시트 맨 아래의 버튼 줄은 입력 화면이 아니어도 같은 자리에 붙는다. */
+.sheet-body > .actions:last-child { position: sticky; bottom: calc(var(--safe-bottom) * -1 - var(--s4)); margin: 0 calc(var(--s4) * -1) calc(var(--s4) * -1); padding: var(--s3) var(--s4) calc(var(--safe-bottom) + var(--s4)); background: var(--surface); box-shadow: 0 -1px 0 var(--line); }
+/* 화면에 떠 있는 버튼은 주 동작 하나만 금색이다. */
+.fab-stack .fab:not(.small) ~ .fab:not(.small) { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+/* 탭 화면 맨 위 줄에 버튼만 둘 때: 오른쪽 끝으로 모은다 (더보기의 테마 전환과 로그아웃). */
+.header-row.tools { justify-content: flex-end; gap: 0; margin-right: calc(var(--s2) * -1); }
+.header-row.tools .icon-button { color: var(--text); }
+
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

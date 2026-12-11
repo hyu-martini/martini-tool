@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
-import { BoxIcon, CalendarIcon, MenuIcon, MessageIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
+import { BoxIcon, CalendarIcon, LogoutIcon, MenuIcon, MessageIcon, MoonIcon, SunIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
 import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
@@ -10,6 +10,7 @@ import { resetLocalMeetings } from '../data/meetings';
 import { resetLocalMembers, semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
 import { resetLocalStaff } from '../data/staff';
+import { toggleTheme, useTheme } from '../data/theme';
 
 const menus = [
   { to: '/more/meetings', label: '회의록', icon: MessageIcon, managerOnly: false },
@@ -27,6 +28,7 @@ export default function MorePage() {
   const session = useSession();
   const semester = useSemester();
   const [done, setDone] = useState(false);
+  const theme = useTheme();
 
   async function resetAll() {
     await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.()]);
@@ -35,7 +37,17 @@ export default function MorePage() {
 
   return (
     <>
-      <PageHeader title="더보기" />
+      {/* 맨 위 줄에는 화면 이름 없이 오른쪽 끝에 아이콘 두 개만 둔다: 테마 전환, 그 오른쪽에 로그아웃. */}
+      <PageHeader title="더보기">
+        <div className="header-row tools">
+          <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
+          {session.logout && (
+            <button type="button" className="icon-button" onClick={() => void session.logout?.()} aria-label="로그아웃"><LogoutIcon /></button>
+          )}
+        </div>
+      </PageHeader>
       <main className="content">
         {/* 로그인한 계정의 프로필. 이름을 정했으면 이름을 크게, 아니면 직책(회장, 부회장, 운영진)을 크게 보여준다. 직책이 없는 관리자 계정은 관리자라고 보여준다. */}
         <section className="hero" aria-label="내 계정">
@@ -43,7 +55,6 @@ export default function MorePage() {
           <strong>{session.name || session.title || '관리자'}</strong>
           <span>{[session.name && (session.title || '관리자'), semesterLabel(semester)].filter(Boolean).join(' · ')}</span>
           <small>{session.email}</small>
-          {session.logout && <button type="button" className="button small" onClick={() => void session.logout?.()}>로그아웃</button>}
         </section>
 
         {/* 운영진은 회의록과 대여 기록만 쓴다. 나머지 메뉴는 회장·부회장과 관리자 계정에게만 보인다. */}

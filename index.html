@@ -20,6 +20,10 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <!-- 더보기에서 고른 테마(밝게·어둡게)를 화면이 뜨기 전에 적용해 깜빡임을 막는다. src/data/theme.ts와 같은 값을 쓴다. -->
+    <script>
+      try { var t = localStorage.getItem('martini-tool:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
     <title>마티니</title>
   </head>
   <body>

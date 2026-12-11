@@ -8,13 +8,9 @@ import EventApplyPage from './pages/EventApplyPage';
 // 가변 글꼴을 글자 묶음별로 나눈 파일이라, 화면에 쓰인 글자만 내려받는다.
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles.css';
+import { syncThemeColor } from './data/theme';
 
-// 기기 상단 알림바가 앱과 이어져 보이도록 알림바 색을 앱 배경색(--bg)과 같게 둔다.
-// 밝은·어두운 테마가 바뀌면 따라 바꾼다.
-function syncThemeColor() {
-  const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-  if (background) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
-}
+// 테마(밝게·어둡게)를 적용하고, 기기 상단 알림바 색을 앱 배경색과 같게 맞춘다. 자세한 것은 data/theme.ts.
 syncThemeColor();
 
 // 핀치 확대를 막는다. iOS Safari는 뷰포트의 user-scalable=no를 따르지 않아 제스처 이벤트를 직접 취소한다.
@@ -24,7 +20,6 @@ for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
 }
 // 스타일 파일이 스크립트보다 늦게 도착할 수 있어 로드가 끝난 뒤 한 번 더 맞춘다.
 window.addEventListener('load', syncThemeColor);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
