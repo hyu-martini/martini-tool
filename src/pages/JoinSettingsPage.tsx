@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import AccountPicker from '../components/AccountPicker';
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -125,11 +126,8 @@ function FormSheet({ form, onClose, onSaved }: { form: JoinForm; onClose: () => 
           <input value={values.fee} onChange={set('fee')} maxLength={40} placeholder="20,000원" autoComplete="off" />
           <small>비워 두면 신청 화면에 회비와 계좌가 보이지 않습니다.</small>
         </label>
-        <label className="field">
-          <span>입금 계좌</span>
-          <input value={values.account} onChange={set('account')} maxLength={80} placeholder="은행 계좌번호 (예금주)" autoComplete="off" />
-          <small>신청 링크를 가진 사람은 누구나 볼 수 있습니다.</small>
-        </label>
+        {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 아직 정한 계좌가 없으면 기본 계좌를 먼저 골라 둔다. */}
+        <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} preselectDefault={!form.account} />
         <label className="field">
           <span>신청 완료 후 안내</span>
           <textarea value={values.notice} onChange={set('notice')} rows={3} maxLength={300} placeholder="입금자명, 단체 채팅방 안내 등" />
