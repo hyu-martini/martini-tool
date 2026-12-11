@@ -641,7 +641,7 @@ button.row { padding-right: var(--s4); }
 .hero-avatar { width: 96px; height: 96px; margin-bottom: var(--s3); display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 40px; font-weight: 700; line-height: 1; }
 .hero-avatar .icon { width: 44px; height: 44px; }
 .hero > strong { max-width: 100%; font-size: var(--t-title); font-weight: 700; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
-.hero > span { font-size: var(--t-body-lg); font-weight: 600; }
+.hero > span:not(.hero-avatar) { font-size: var(--t-body-lg); font-weight: 600; }
 .hero > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-body); color: var(--muted); }
 .hero > .button { margin-top: var(--s3); }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }

@@ -265,12 +265,11 @@ function MyTab({ member, onLogout }: Props) {
     <>
       <PageHeader title="내 정보" />
       <main className="content">
-        <section className="account">
-          <span className="avatar large" aria-hidden="true">{member.name.slice(0, 1)}</span>
-          <div className="row-text">
-            <strong>{member.name}</strong>
-            <small>{member.studentId} · {semesterLabel(member.semester)} 부원</small>
-          </div>
+        <section className="hero" aria-label="내 계정">
+          <span className="hero-avatar" aria-hidden="true">{member.name.slice(0, 1)}</span>
+          <strong>{member.name}</strong>
+          <span>{semesterLabel(member.semester)} 부원</span>
+          <small>{member.studentId}</small>
           <button type="button" className="button small" disabled={busy} onClick={() => { setBusy(true); void onLogout(); }}>로그아웃</button>
         </section>
         <ul className="list">
