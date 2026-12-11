@@ -12,6 +12,7 @@ import MorePage from './pages/MorePage';
 import JoinSettingsPage from './pages/JoinSettingsPage';
 import StaffPage from './pages/StaffPage';
 import AccountsPage from './pages/AccountsPage';
+import SettingsPage from './pages/SettingsPage';
 
 const tabs = [
   { to: '/members', label: '명부', icon: UsersIcon },
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/more/join" element={<JoinSettingsPage />} />
         <Route path="/more/staff" element={<StaffPage />} />
         <Route path="/more/accounts" element={<AccountsPage />} />
+        <Route path="/more/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
       <nav className="tabbar" aria-label="주요 메뉴" style={{ '--tabs': tabs.length, '--index': Math.max(active, 0) } as CSSProperties}>

@@ -289,6 +289,16 @@ a.row:active { background: var(--raised); }
 .email { word-break: break-all; }
 .hint { padding: var(--s4) var(--s1) 0; font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
 
+/* ---------- 고르는 시트 ---------- */
+/* 기기 기본 선택 창 대신 쓰는 선택 목록. 고른 항목은 금색 테두리와 체크로 표시한다. */
+.row-value { flex-shrink: 0; color: var(--muted); font-size: var(--t-body); }
+.options { display: grid; gap: var(--s2); }
+.option { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 60px; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: none; text-align: left; transition: border-color .15s, background .15s; }
+.option:active { background: var(--raised); }
+.option.on { border-color: var(--accent); background: var(--accent-soft); }
+.option-mark { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line); color: var(--surface); }
+.option.on .option-mark { border-color: var(--accent); background: var(--accent); }
+.option-mark .icon { width: 16px; height: 16px; stroke-width: 2.8; }
 /* ---------- 계좌 ---------- */
 /* 고르는 입력(select). 글자 입력칸과 같은 모양으로 맞춘다. */
 .field > label { font-size: var(--t-caption); font-weight: 600; color: var(--muted); }

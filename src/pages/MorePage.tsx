@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import { ChevronIcon } from '../components/icons';
@@ -6,28 +6,15 @@ import { useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
-import { currentSemester, memberStore, resetLocalMembers, semesterLabel } from '../data/members';
-import { nextSemester, setSemester, useSemester } from '../data/semester';
+import { resetLocalMembers } from '../data/members';
 import { resetLocalStaff } from '../data/staff';
 
 // 아직 만들지 않은 메뉴. 자리만 잡아 둔다.
-const upcoming = ['운영 설정', '변경 이력'];
+const upcoming = ['변경 이력'];
 
 export default function MorePage() {
   const session = useSession();
-  const semester = useSemester();
-  const [semesters, setSemesters] = useState<string[]>([semester]);
   const [done, setDone] = useState(false);
-
-  // 고를 수 있는 학기: 명부가 있는 학기, 지금 학기, 다음 학기(미리 준비할 때).
-  useEffect(() => {
-    let stale = false;
-    const base = [semester, currentSemester(), nextSemester(currentSemester())];
-    memberStore.semesters()
-      .then((known) => { if (!stale) setSemesters([...new Set([...base, ...known])].sort().reverse()); })
-      .catch(() => { if (!stale) setSemesters([...new Set(base)].sort().reverse()); });
-    return () => { stale = true; };
-  }, [semester]);
 
   async function resetAll() {
     await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.()]);
@@ -47,20 +34,6 @@ export default function MorePage() {
         </section>
 
         <ul className="list">
-          <li>
-            <div className="row static">
-              <span className="row-text">
-                <strong>학기</strong>
-              </span>
-              <label className="chip-select">
-                <span>{semesterLabel(semester)}</span>
-                <ChevronIcon />
-                <select aria-label="학기 선택" value={semester} onChange={(e) => setSemester(e.target.value)}>
-                  {semesters.map((term) => <option key={term} value={term}>{semesterLabel(term)}</option>)}
-                </select>
-              </label>
-            </div>
-          </li>
           <li>
             <Link to="/more/join" className="row">
               <span className="row-text">
@@ -87,6 +60,14 @@ export default function MorePage() {
               </Link>
             </li>
           )}
+          <li>
+            <Link to="/more/settings" className="row">
+              <span className="row-text">
+                <strong>운영 설정</strong>
+              </span>
+              <ChevronIcon />
+            </Link>
+          </li>
           {upcoming.map((menu) => (
             <li key={menu}>
               <div className="row static muted">
