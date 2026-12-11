@@ -31,12 +31,49 @@ export interface GearItem {
   precautions: string; // 사용할 때 주의할 점
   photo: string; // 줄여서 넣은 사진(data URL). 없으면 빈 값
   lendable: boolean; // 부원에게 빌려줄 수 있는지
+  borrowed: number; // 지금 대여 중인 수량. 대여·반납할 때만 바뀐다
   createdAt: string;
   updatedAt: string;
 }
 
 export type StockInput = Omit<StockItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
-export type GearInput = Omit<GearItem, 'id' | 'createdAt' | 'updatedAt'> & { id?: string };
+export type GearInput = Omit<GearItem, 'id' | 'borrowed' | 'createdAt' | 'updatedAt'> & { id?: string };
+
+// 대여 기록 한 건. 반납해도 지우지 않고 남겨서 누가 언제 썼는지 볼 수 있게 한다.
+export interface GearLoan {
+  id: string;
+  gearId: string;
+  gearName: string; // 빌릴 때의 비품 이름
+  quantity: number;
+  studentId: string;
+  name: string;
+  semester: string;
+  note: string; // 용도 등
+  dueDate: string; // 반납 예정일 "2026-12-18". 정하지 않았으면 빈 값
+  status: 'borrowed' | 'returned';
+  lentBy: 'member' | 'staff'; // 부원이 직접 빌렸는지, 운영진이 대신 적었는지
+  returnedBy: '' | 'member' | 'staff';
+  borrowedAt: string;
+  returnedAt: string;
+}
+
+export interface Borrower {
+  studentId: string;
+  name: string;
+  semester: string;
+}
+
+export interface BorrowInput {
+  gear: GearItem;
+  borrower: Borrower;
+  quantity: number;
+  note: string;
+  dueDate: string;
+  by: 'member' | 'staff';
+}
+
+type Stop = () => void;
+type OnError = (error: unknown) => void;
 
 // 화면은 이 인터페이스만 쓴다. 구현은 equipmentLocal.ts와 equipmentFirestore.ts에 있다.
 export interface EquipmentStore {
@@ -45,7 +82,46 @@ export interface EquipmentStore {
   removeStock(item: StockItem): Promise<void>;
   listGear(): Promise<GearItem[]>;
   saveGear(input: GearInput): Promise<GearItem>;
-  removeGear(item: GearItem): Promise<void>;
+  removeGear(item: GearItem): Promise<void>; // 대여 중이면 지울 수 없다
+
+  // 대여. watch로 시작하는 것은 바뀔 때마다 다시 알려 주고, 돌려준 함수를 부르면 멈춘다.
+  watchGear(onData: (rows: GearItem[]) => void, onError: OnError): Stop; // 부원도 볼 수 있다
+  watchLoans(onData: (rows: GearLoan[]) => void, onError: OnError): Stop; // 운영진: 전체 기록, 최근 순
+  watchMyLoans(studentId: string, onData: (rows: GearLoan[]) => void, onError: OnError): Stop; // 부원: 내 기록
+  borrow(input: BorrowInput): Promise<void>;
+  returnLoan(loan: GearLoan, by: 'member' | 'staff'): Promise<void>;
+  removeLoan(loan: GearLoan): Promise<void>; // 운영진: 반납이 끝난 기록 지우기
+}
+
+export const NOT_AVAILABLE_MESSAGE = '대여할 수 있는 수량이 부족합니다. 목록을 확인해 주세요.';
+export const NOT_LENDABLE_MESSAGE = '지금은 대여할 수 없는 비품입니다.';
+export const LOAN_BLOCKED_MESSAGE = '처리하지 못했습니다. 다시 로그인한 뒤 시도해 주세요. 계속 안 되면 운영진에게 문의해 주세요.';
+export const IN_USE_MESSAGE = '대여 중인 비품은 삭제할 수 없습니다. 반납 처리를 먼저 해 주세요.';
+
+export const availableOf = (gear: Pick<GearItem, 'quantity' | 'borrowed'>) => Math.max(0, gear.quantity - gear.borrowed);
+
+// 기기 날짜 기준의 "2026-12-18".
+export function dayString(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// 반납 예정일이 지났는데 아직 돌려놓지 않았는지.
+export const isOverdue = (loan: Pick<GearLoan, 'status' | 'dueDate'>, today = dayString()) => loan.status === 'borrowed' && loan.dueDate !== '' && loan.dueDate < today;
+
+export const formatDay = (day: string) => (day ? new Date(`${day}T00:00:00`).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '');
+export const formatMoment = (iso: string) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
+
+// 대여 중인 것이 먼저, 그 안에서는 최근 것이 먼저.
+export const sortLoans = (rows: GearLoan[]) => rows.sort((a, b) => Number(a.status === 'returned') - Number(b.status === 'returned') || b.borrowedAt.localeCompare(a.borrowedAt));
+
+// firestore.rules에도 같은 조건이 있으니 함께 고친다.
+export function cleanBorrowInput(input: BorrowInput) {
+  const clean = { quantity: input.quantity, note: input.note.trim(), dueDate: input.dueDate };
+  if (!Number.isInteger(clean.quantity) || clean.quantity < 1) throw new Error('수량을 1 이상으로 입력해 주세요.');
+  if (clean.note.length > 200) throw new Error('메모는 200자 이내로 입력해 주세요.');
+  if (clean.dueDate && (!/^\d{4}-\d{2}-\d{2}$/.test(clean.dueDate) || clean.dueDate < dayString())) throw new Error('반납 예정일은 오늘 이후로 골라 주세요.');
+  return clean;
 }
 
 // 사진은 문서 하나에 함께 저장하므로 크기를 제한한다 (data URL 글자 수 기준, 약 300KB 사진).
@@ -100,7 +176,7 @@ export function cleanStockInput(input: StockInput): Omit<StockItem, 'id' | 'crea
   return clean;
 }
 
-export function cleanGearInput(input: GearInput): Omit<GearItem, 'id' | 'createdAt' | 'updatedAt'> {
+export function cleanGearInput(input: GearInput): Omit<GearItem, 'id' | 'borrowed' | 'createdAt' | 'updatedAt'> {
   const clean = {
     name: input.name.trim(),
     quantity: input.quantity,

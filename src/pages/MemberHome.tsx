@@ -9,6 +9,7 @@ import { BoxIcon, CalendarIcon, ChevronIcon, TagIcon, UserIcon } from '../compon
 import { canCancel, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ClubEvent, type EventApplication } from '../data/events';
 import { describeError } from '../data/firebase';
 import { semesterLabel } from '../data/members';
+import MemberEquipment from './MemberEquipment';
 
 interface Props {
   member: MemberSession;
@@ -23,13 +24,14 @@ const tabs: Tab[] = [
 ];
 
 // 부원이 이름과 학번으로 들어오면 보는 화면. 운영 화면과 같은 틀(상단, 카드·목록, 하단 탭)을 쓴다.
-// 행사는 운영진이 만든 실제 행사를 보여주고 신청·취소까지 한다. 비품과 제휴는 구성만 보여주는 가짜 자료다.
+// 행사는 운영진이 만든 실제 행사를 보여주고 신청·취소까지 한다. 비품은 MemberEquipment.tsx가 맡아 대여·반납까지 한다.
+// 제휴는 구성만 보여주는 가짜 자료다.
 export default function MemberHome({ member, onLogout }: Props) {
   return (
     <div className="app">
       <Routes>
         <Route path="/events" element={<EventsTab member={member} />} />
-        <Route path="/equipment" element={<EquipmentTab />} />
+        <Route path="/equipment" element={<MemberEquipment member={member} />} />
         <Route path="/partners" element={<PartnersTab />} />
         <Route path="/my" element={<MyTab member={member} onLogout={onLogout} />} />
         <Route path="*" element={<Navigate to="/events" replace />} />
@@ -219,13 +221,6 @@ function EventSheet({ row: { event, mine }, member, onClose, onChanged }: EventS
 }
 
 // ---------- 가짜 자료 ----------
-const ITEMS = [
-  { name: '보스턴 셰이커', total: 6, available: 4 },
-  { name: '지거', total: 8, available: 8 },
-  { name: '바 스푼', total: 8, available: 5 },
-  { name: '스트레이너', total: 5, available: 0 },
-  { name: '믹싱 글라스', total: 3, available: 2 },
-];
 const PARTNERS = [
   { name: '예시 바 A', benefit: '칵테일 10% 할인', note: '부원 화면 제시' },
   { name: '예시 주류 상점 B', benefit: '리큐르 5% 할인', note: '행사용 대량 구매 가능' },
@@ -235,30 +230,6 @@ const PARTNERS = [
 const DummyNote = () => (
   <p className="dummy-note"><span className="badge dashed">더미 화면</span> 구성만 보여주는 가짜 자료입니다.</p>
 );
-
-function EquipmentTab() {
-  return (
-    <>
-      <PageHeader title="비품" />
-      <main className="content">
-        <DummyNote />
-        <ul className="list">
-          {ITEMS.map((item) => (
-            <li key={item.name}>
-              <div className="row static">
-                <span className="row-text">
-                  <strong>{item.name}</strong>
-                  <small>보유 {item.total}개</small>
-                </span>
-                <span className={`badge ${item.available ? 'accent' : ''}`}>{item.available ? `대여 가능 ${item.available}` : '모두 대여 중'}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </main>
-    </>
-  );
-}
 
 function PartnersTab() {
   return (
@@ -301,7 +272,7 @@ function MyTab({ member, onLogout }: Props) {
           <button type="button" className="button small" disabled={busy} onClick={() => { setBusy(true); void onLogout(); }}>로그아웃</button>
         </section>
         <ul className="list">
-          {['회비 납부 확인', '비품 대여 내역'].map((menu) => (
+          {['회비 납부 확인'].map((menu) => (
             <li key={menu}>
               <div className="row static muted">
                 <span className="row-text"><strong>{menu}</strong></span>

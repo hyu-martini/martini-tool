@@ -25,6 +25,12 @@ service cloud.firestore {
       return request.auth != null && memberSession().semester == semester;
     }
 
+    // 이름과 학번으로 로그인한 부원이고, 그 학기 명부에 지금도 같은 이름으로 있는지.
+    function isMember() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/semesters/$(memberSession().semester)/members/$(memberSession().studentId)).data.name == memberSession().name;
+    }
+
     // 권한. 조건은 src/data/staffModel.ts와 같다.
     match /admins/{uid} {
       // 본인 문서는 권한 확인용으로 읽을 수 있다.
@@ -321,27 +327,107 @@ service cloud.firestore {
         && request.resource.data.note.size() <= 200;
     }
 
-    // 대여 비품. 운영진만 보고 고친다. 사진은 줄여서 문서에 함께 넣는다.
+    // 대여 비품. 운영진이 등록하고 고친다. 부원은 보고, 대여·반납으로 대여 중 수량만 바꾼다.
+    // 조건은 src/data/equipmentModel.ts의 검증과 같다. 사진은 줄여서 문서에 함께 넣는다.
     match /gear/{itemId} {
-      allow read, delete: if isAdmin();
-      allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'quantity', 'location', 'description', 'precautions', 'photo', 'lendable', 'createdAt', 'updatedAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() > 0
-        && request.resource.data.name.size() <= 60
+      // 대여·반납: 대여 중 수량(borrowed)은 대여 기록과 한 묶음으로만 바뀐다.
+      // lastChange에 "기록번호:borrow" 또는 "기록번호:return"을 적게 해서 어느 기록과 짝인지 확인한다.
+      function loanChange() {
+        let parts = request.resource.data.lastChange.split(':');
+        let loan = /databases/$(database)/documents/gearLoans/$(parts[0]);
+        let before = resource.data.get('borrowed', 0);
+        let after = request.resource.data.borrowed;
+        return after is int && (
+          (parts[1] == 'borrow'
+            && !exists(loan)
+            && getAfter(loan).data.gearId == itemId
+            && getAfter(loan).data.status == 'borrowed'
+            && after == before + getAfter(loan).data.quantity
+            && after <= resource.data.quantity
+            && (resource.data.lendable == true || isAdmin()))
+          || (parts[1] == 'return'
+            && get(loan).data.gearId == itemId
+            && get(loan).data.status == 'borrowed'
+            && getAfter(loan).data.status == 'returned'
+            && after == before - get(loan).data.quantity
+            && after >= 0)
+        );
+      }
+
+      function validGear() {
+        return request.resource.data.keys().hasOnly(['name', 'quantity', 'location', 'description', 'precautions', 'photo', 'lendable', 'borrowed', 'lastChange', 'createdAt', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.quantity is int
+          && request.resource.data.quantity >= 1
+          && request.resource.data.quantity <= 1000
+          && request.resource.data.location is string
+          && request.resource.data.location.size() <= 100
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 1000
+          && request.resource.data.precautions is string
+          && request.resource.data.precautions.size() <= 1000
+          && request.resource.data.photo is string
+          && request.resource.data.photo.size() <= 400000
+          && (request.resource.data.photo == '' || request.resource.data.photo.matches('^data:image/(webp|jpeg|png);base64,.*'))
+          && request.resource.data.lendable is bool;
+      }
+
+      allow read: if isAdmin() || isMember();
+      // 대여 중인 비품은 지울 수 없다.
+      allow delete: if isAdmin() && resource.data.get('borrowed', 0) == 0;
+      allow create: if isAdmin() && validGear() && request.resource.data.get('borrowed', 0) == 0;
+      // 운영진이 정보를 고칠 때는 대여 중 수량을 건드릴 수 없고, 보유 수량을 그보다 적게 할 수 없다.
+      allow update: if (isAdmin()
+          && validGear()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['borrowed', 'lastChange'])
+          && request.resource.data.quantity >= resource.data.get('borrowed', 0))
+        || ((isAdmin() || isMember())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['borrowed', 'lastChange'])
+          && loanChange());
+    }
+
+    // 대여 기록. 운영진은 전체를, 부원은 자기 것만 본다. 반납해도 지우지 않고 남긴다.
+    match /gearLoans/{loanId} {
+      allow read: if isAdmin() || (isMember() && resource.data.studentId == memberSession().studentId);
+      // 반납이 끝난 기록만 운영진이 지울 수 있다.
+      allow delete: if isAdmin() && resource.data.status == 'returned';
+
+      // 대여: 부원은 로그인한 본인 이름으로만, 운영진은 명부에 있는 부원 이름으로 대신 적는다.
+      // 같은 묶음에서 그 비품의 대여 중 수량이 이 기록만큼 올라가야 한다 (위 gear 규칙이 수량을 확인한다).
+      allow create: if request.resource.data.keys().hasOnly(['gearId', 'gearName', 'quantity', 'studentId', 'name', 'semester', 'note', 'dueDate', 'status', 'lentBy', 'returnedBy', 'borrowedAt', 'returnedAt'])
+        && request.resource.data.keys().hasAll(['gearId', 'gearName', 'quantity', 'studentId', 'name', 'semester', 'note', 'dueDate', 'status', 'lentBy', 'returnedBy', 'borrowedAt', 'returnedAt'])
+        && request.resource.data.gearId is string
+        && request.resource.data.gearName == get(/databases/$(database)/documents/gear/$(request.resource.data.gearId)).data.name
         && request.resource.data.quantity is int
         && request.resource.data.quantity >= 1
-        && request.resource.data.quantity <= 1000
-        && request.resource.data.location is string
-        && request.resource.data.location.size() <= 100
-        && request.resource.data.description is string
-        && request.resource.data.description.size() <= 1000
-        && request.resource.data.precautions is string
-        && request.resource.data.precautions.size() <= 1000
-        && request.resource.data.photo is string
-        && request.resource.data.photo.size() <= 400000
-        && (request.resource.data.photo == '' || request.resource.data.photo.matches('^data:image/(webp|jpeg|png);base64,.*'))
-        && request.resource.data.lendable is bool;
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 200
+        && request.resource.data.dueDate is string
+        && request.resource.data.dueDate.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$')
+        && request.resource.data.status == 'borrowed'
+        && request.resource.data.returnedBy == ''
+        && request.resource.data.returnedAt == null
+        && request.resource.data.borrowedAt == request.time
+        && getAfter(/databases/$(database)/documents/gear/$(request.resource.data.gearId)).data.lastChange == loanId + ':borrow'
+        && ((request.resource.data.lentBy == 'member'
+            && isMember()
+            && request.resource.data.studentId == memberSession().studentId
+            && request.resource.data.name == memberSession().name
+            && request.resource.data.semester == memberSession().semester)
+          || (request.resource.data.lentBy == 'staff'
+            && isAdmin()
+            && request.resource.data.name == get(/databases/$(database)/documents/semesters/$(request.resource.data.semester)/members/$(request.resource.data.studentId)).data.name));
+
+      // 반납: 빌린 본인이나 운영진이 한 번만 할 수 있다. 같은 묶음에서 대여 중 수량이 내려가야 한다.
+      allow update: if resource.data.status == 'borrowed'
+        && request.resource.data.status == 'returned'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'returnedAt', 'returnedBy'])
+        && request.resource.data.returnedAt == request.time
+        && getAfter(/databases/$(database)/documents/gear/$(resource.data.gearId)).data.lastChange == loanId + ':return'
+        && ((request.resource.data.returnedBy == 'staff' && isAdmin())
+          || (request.resource.data.returnedBy == 'member' && isMember() && resource.data.studentId == memberSession().studentId));
     }
 
     // 그 밖의 모든 경로는 막는다.
