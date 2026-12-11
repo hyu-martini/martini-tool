@@ -776,7 +776,6 @@ img { -webkit-user-drag: none; }
 .mark { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 56px; min-height: 40px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-full); background: none; color: var(--muted); font-size: var(--t-caption); font-weight: 600; transition: border-color .15s, background .15s, color .15s; user-select: none; -webkit-user-select: none; }
 .mark.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .mark.off { border-style: dashed; }
-.mark .icon { width: 14px; height: 14px; stroke-width: 2.8; color: var(--accent); }
 
 /* 탭 화면의 첫 줄(전체 N명, 검색)은 스크롤될 때 로고 줄 뒤로 들어간다. .app이 flex라 z-index가 살아 있어 로고 줄 위로 올라오던 것을 막는다. */
 .page-header.tab-head { z-index: auto; }

@@ -261,7 +261,7 @@ function ApplicantList({ event, applications, offset, onSelect, onQuick }: ListP
             {!seat.registered && <span className="badge">대기 {seat.waitingNumber}번</span>}
             {seat.registered && event.fee && (
               <button type="button" className={`mark ${a.paid ? 'on' : ''}`} aria-pressed={a.paid} onClick={() => onQuick(a, { paid: !a.paid })}>
-                {a.paid && <CheckIcon />}입금
+                입금
               </button>
             )}
             {seat.registered && (
@@ -271,7 +271,7 @@ function ApplicantList({ event, applications, offset, onSelect, onQuick }: ListP
                 aria-pressed={present}
                 onClick={() => onQuick(a, { attendance: present ? 'unchecked' : 'present' })}
               >
-                {present && <CheckIcon />}{a.attendance === 'absent' ? '불참' : '출석'}
+                {a.attendance === 'absent' ? '불참' : '출석'}
               </button>
             )}
           </li>
