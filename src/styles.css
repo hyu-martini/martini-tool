@@ -780,3 +780,7 @@ img { -webkit-user-drag: none; }
 
 /* 탭 화면의 첫 줄(전체 N명, 검색)은 스크롤될 때 로고 줄 뒤로 들어간다. .app이 flex라 z-index가 살아 있어 로고 줄 위로 올라오던 것을 막는다. */
 .page-header.tab-head { z-index: auto; }
+
+/* 시트(행사 만들기 등) 안의 스크롤바는 숨긴다. 둥근 모서리와 내용을 가리지 않게 하고, 스크롤은 그대로 된다. */
+.sheet { scrollbar-width: none; }
+.sheet::-webkit-scrollbar { display: none; }
