@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import AccountPicker from '../components/AccountPicker';
+import FeeInput from '../components/FeeInput';
 import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { CopyIcon } from '../components/icons';
@@ -115,7 +116,7 @@ function FeeForm({ form, onSaved }: { form: JoinForm; onSaved: (form: JoinForm) 
       <form className="form" onSubmit={submit}>
         <label className="field">
           <span>회비</span>
-          <input value={values.fee} onChange={set('fee')} maxLength={40} placeholder="20,000원" autoComplete="off" />
+          <FeeInput value={values.fee} onChange={(fee) => setValues((v) => ({ ...v, fee }))} placeholder="20,000" />
         </label>
         {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 아직 정한 계좌가 없으면 기본 계좌를 먼저 골라 둔다. */}
         <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} preselectDefault={!form.account} />

@@ -319,6 +319,10 @@ a.row:active { background: var(--raised); }
 .select-button:active { background: var(--raised); }
 .select-button:focus-visible { outline: none; border-color: var(--accent); }
 .select-button:disabled { opacity: .5; }
+/* 금액 입력칸. 숫자는 오른쪽 정렬로 치고, 오른쪽 끝에 "원"이 붙어 보인다. */
+.fee-input { position: relative; display: block; }
+.fee-input input { padding-right: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.fee-input > span { position: absolute; right: var(--s4); top: 0; bottom: 0; display: flex; align-items: center; font-size: 16px; font-weight: 600; color: var(--muted); pointer-events: none; }
 /* ---------- 계좌 ---------- */
 /* 고르는 입력(select). 글자 입력칸과 같은 모양으로 맞춘다. */
 .field > label { font-size: var(--t-caption); font-weight: 600; color: var(--muted); }

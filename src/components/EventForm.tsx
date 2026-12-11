@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import AccountPicker from './AccountPicker';
+import FeeInput from './FeeInput';
 import SelectField from './SelectField';
 import Sheet from './Sheet';
 import { describeError } from '../data/firebase';
@@ -128,7 +129,7 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         </label>
         <label className="field">
           <span>참가비</span>
-          <input value={form.fee} onChange={set('fee')} autoComplete="off" maxLength={40} placeholder="5,000원" />
+          <FeeInput value={form.fee} onChange={(fee) => setForm((f) => ({ ...f, fee }))} placeholder="5,000" />
         </label>
         {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 새 행사는 기본 계좌를 먼저 골라 둔다. */}
         <AccountPicker value={form.account} onChange={(account) => setForm((f) => ({ ...f, account }))} preselectDefault={!event} />

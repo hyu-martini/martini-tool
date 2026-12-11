@@ -12,14 +12,13 @@ interface Props {
 }
 
 const NONE = '';
-const CUSTOM = '__custom__';
 
 // 더보기의 계좌 설정에 등록한 계좌 중에서 고르는 입력.
 // 가입 신청, 행사 등 입금 계좌를 안내하는 모든 화면에서 이 컴포넌트를 쓴다.
+// 계좌는 직접 적어 넣을 수 없고 등록된 것 중에서만 고른다. 새 계좌가 필요하면 계좌 설정에 먼저 등록한다.
 // 고른 계좌는 글자로 저장되므로, 계좌 설정에서 계좌를 고쳐도 이미 저장된 곳은 다시 골라야 바뀐다.
 export default function AccountPicker({ value, onChange, preselectDefault = false, label = '입금 계좌' }: Props) {
   const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const [custom, setCustom] = useState(false);
 
   useEffect(() => {
     let stale = false;
@@ -40,22 +39,11 @@ export default function AccountPicker({ value, onChange, preselectDefault = fals
     value: accountText(a),
     label: `${a.memo ? `${a.memo} · ` : ''}${accountText(a)}${a.isDefault ? ' · 기본' : ''}`,
   }));
-  const matched = registered.some((o) => o.value === value);
-  // 등록된 계좌와 일치하지 않는 값이 이미 들어 있으면 직접 입력으로 본다.
-  const choice = custom || (value !== '' && !matched) ? CUSTOM : value;
+  // 이미 저장된 값이 지금 등록된 계좌와 다를 수 있다 (예전에 직접 적었거나, 그 뒤 계좌를 고치거나 지운 경우).
+  // 그 값을 말없이 지우지 않도록 선택지에 그대로 보여주고, 다른 계좌를 고르면 그때 바뀐다.
+  const unlisted = value !== NONE && !registered.some((o) => o.value === value) ? [{ value, label: `${value} · 등록되지 않은 계좌` }] : [];
   // 불러오는 동안에는 선택지를 비워 "불러오는 중"만 보여준다.
-  const options = accounts === null ? [] : [{ value: NONE, label: '안내하지 않음' }, ...registered, { value: CUSTOM, label: '직접 입력' }];
+  const options = accounts === null ? [] : [{ value: NONE, label: '안내하지 않음' }, ...registered, ...unlisted];
 
-  function select(next: string) {
-    setCustom(next === CUSTOM);
-    onChange(next === CUSTOM ? (matched ? '' : value) : next);
-  }
-
-  return (
-    <SelectField label={label} value={choice} options={options} onChange={select} placeholder="불러오는 중" disabled={accounts === null}>
-      {choice === CUSTOM && accounts !== null && (
-        <input value={value} onChange={(e) => onChange(e.target.value)} maxLength={80} placeholder="은행 계좌번호 (예금주)" aria-label={`${label} 직접 입력`} autoComplete="off" />
-      )}
-    </SelectField>
-  );
+  return <SelectField label={label} value={value} options={options} onChange={onChange} placeholder="불러오는 중" disabled={accounts === null} />;
 }
