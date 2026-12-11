@@ -15,6 +15,8 @@ function syncThemeColor() {
   if (background) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background);
 }
 syncThemeColor();
+// 스타일 파일이 스크립트보다 늦게 도착할 수 있어 로드가 끝난 뒤 한 번 더 맞춘다.
+window.addEventListener('load', syncThemeColor);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeColor);
 
 createRoot(document.getElementById('root')!).render(

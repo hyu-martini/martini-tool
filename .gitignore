@@ -6,3 +6,4 @@ dist/
 !.env.demo
 .DS_Store
 .claude/
+.firebase/
