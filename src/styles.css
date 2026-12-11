@@ -182,6 +182,15 @@ button.row:active { background: var(--raised); }
 .dev-box { margin-top: var(--s5); padding: var(--s4); border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: var(--s3); }
 .dev-box h2 { font-size: var(--t-caption); color: var(--accent); }
 .dev-box p { font-size: var(--t-caption); line-height: 1.6; color: var(--muted); }
+/* 더보기 맨 위의 내 프로필 */
+.me { display: flex; align-items: center; gap: var(--s4); margin-bottom: var(--s4); padding: var(--s5) var(--s4); border-radius: var(--r-lg); background: var(--surface); }
+.me-avatar { width: 68px; height: 68px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.me-avatar .icon { width: 32px; height: 32px; }
+.me-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.me-text strong { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.me-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.me-text small { font-size: var(--t-caption); font-weight: 600; color: var(--accent); }
+.me .button { flex-shrink: 0; align-self: flex-start; }
 .account { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s3); padding: var(--s4); border-radius: var(--r-md); background: var(--surface); }
 
 /* ---------- 버튼 ---------- */
