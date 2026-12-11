@@ -3,24 +3,27 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import { ChevronIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
-import { joinStore, resetLocalJoin } from '../data/join';
-import { currentSemester, resetLocalMembers } from '../data/members';
+import { resetLocalJoin } from '../data/join';
+import { currentSemester, memberStore, resetLocalMembers } from '../data/members';
+import { nextSemester, setSemester, useSemester } from '../data/semester';
 import { resetLocalStaff } from '../data/staff';
 
 // 아직 만들지 않은 메뉴. 자리만 잡아 둔다.
-const upcoming = ['학기 · 운영 설정', '변경 이력'];
+const upcoming = ['운영 설정', '변경 이력'];
 
 export default function MorePage() {
   const session = useSession();
-  const semester = currentSemester();
-  const [pending, setPending] = useState(0);
+  const semester = useSemester();
+  const [semesters, setSemesters] = useState<string[]>([semester]);
   const [done, setDone] = useState(false);
 
+  // 고를 수 있는 학기: 명부가 있는 학기, 지금 학기, 다음 학기(미리 준비할 때).
   useEffect(() => {
     let stale = false;
-    joinStore.listApplications(semester)
-      .then((rows) => { if (!stale) setPending(rows.length); })
-      .catch(() => {});
+    const base = [semester, currentSemester(), nextSemester(currentSemester())];
+    memberStore.semesters()
+      .then((known) => { if (!stale) setSemesters([...new Set([...base, ...known])].sort().reverse()); })
+      .catch(() => { if (!stale) setSemesters([...new Set(base)].sort().reverse()); });
     return () => { stale = true; };
   }, [semester]);
 
@@ -43,12 +46,26 @@ export default function MorePage() {
 
         <ul className="list">
           <li>
-            <Link to={`/more/applications/${semester}`} className="row">
+            <div className="row static">
+              <span className="row-text">
+                <strong>학기</strong>
+                <small>명부와 가입 신청에 적용</small>
+              </span>
+              <label className="chip-select">
+                <span>{semester}학기</span>
+                <ChevronIcon />
+                <select aria-label="학기 선택" value={semester} onChange={(e) => setSemester(e.target.value)}>
+                  {semesters.map((term) => <option key={term} value={term}>{term}학기</option>)}
+                </select>
+              </label>
+            </div>
+          </li>
+          <li>
+            <Link to="/more/join" className="row">
               <span className="row-text">
                 <strong>가입 신청</strong>
-                <small>{pending ? `처리할 신청이 ${pending}건 있습니다` : '신청 링크 공유 · 입금 확인 · 수락'}</small>
+                <small>신청 받기 · 링크 공유 · 회비 안내</small>
               </span>
-              {pending > 0 && <span className="badge alert">{pending}</span>}
               <ChevronIcon />
             </Link>
           </li>

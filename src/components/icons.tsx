@@ -32,6 +32,9 @@ export const CloseIcon = () => (
 export const ChevronIcon = () => (
   <Icon><path d="m9 6 6 6-6 6" /></Icon>
 );
+export const BellIcon = () => (
+  <Icon><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.500 2-6.500Z" /><path d="M10 19.500a2.200 2.200 0 0 0 4 0" /></Icon>
+);
 export const BackIcon = () => (
   <Icon><path d="m15 6-6 6 6 6" /></Icon>
 );

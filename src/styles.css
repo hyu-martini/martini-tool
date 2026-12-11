@@ -187,11 +187,20 @@ button.row:active { background: var(--raised); }
 .actions .button { flex: 1; }
 .actions .button.narrow { flex: 0 0 auto; }
 
-/* 주요 동작: 엄지가 닿는 오른쪽 아래. 글자를 함께 보여준다. */
-.fab { position: fixed; z-index: 15; right: max(var(--s4), calc(50vw - 240px + var(--s4))); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--s4)); height: 56px; padding: 0 var(--s5) 0 var(--s4); display: inline-flex; align-items: center; gap: var(--s2); border: 0; border-radius: var(--r-full); background: var(--primary); color: var(--on-primary); font-size: var(--t-body-lg); font-weight: 700; box-shadow: var(--shadow); transition: transform .12s var(--ease); }
-.fab:active { transform: scale(.96); }
-.fab .icon { stroke-width: 2.2; }
+/* 명부의 떠 있는 버튼. 엄지가 닿는 오른쪽 아래에 매일 쓰는 검색을 크게, 드물게 쓰는 추가를 그 위에 작게 둔다. */
+.fab-stack { position: fixed; z-index: 15; right: max(var(--s4), calc(50vw - 240px + var(--s4))); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--s4)); display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
+.fab { width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow); transition: transform .12s var(--ease); }
+.fab:active { transform: scale(.94); }
+.fab .icon { width: 24px; height: 24px; stroke-width: 2.2; }
+.fab.small { width: 44px; height: 44px; background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+.fab.small .icon { width: 20px; height: 20px; stroke-width: 2; }
 
+/* 명부 상단: 학기와 인원, 가입 신청 알림 */
+.header-row { min-height: 46px; }
+.roster-label { flex: 1; min-width: 0; padding-left: var(--s1); font-size: var(--t-body); font-weight: 600; color: var(--muted); }
+.roster-label strong { margin-left: var(--s2); color: var(--text); font-weight: 700; }
+.bell { position: relative; color: var(--text); }
+.bell .badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; font-size: 11px; font-weight: 700; box-shadow: 0 0 0 2px var(--bg); }
 /* ---------- 하단 탭 ---------- */
 /* 바닥에 붙이지 않고 띄운 둥근 섬 형태 */
 .tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 12px); width: calc(100% - 32px); max-width: 448px; margin: 0 auto; height: 64px; padding: 0 6px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-radius: var(--r-full); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 0 0 1px var(--line), var(--shadow); }

@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
+import { BellIcon, ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
+import { Link } from 'react-router-dom';
 import { describeError } from '../data/firebase';
-import { currentSemester, formatPhone, memberStore, type Member } from '../data/members';
+import { JOIN_CHANGED, joinStore } from '../data/join';
+import { formatPhone, memberStore, type Member } from '../data/members';
+import { useSemester } from '../data/semester';
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const PLAIN: Record<string, string> = { ㄲ: 'ㄱ', ㄸ: 'ㄷ', ㅃ: 'ㅂ', ㅆ: 'ㅅ', ㅉ: 'ㅈ' };
@@ -29,11 +32,12 @@ function groupByInitial(members: Member[]): [string, Member[]][] {
 }
 
 export default function MembersPage() {
-  const [semester, setSemester] = useState(currentSemester);
-  const [semesters, setSemesters] = useState<string[]>([currentSemester()]);
+  const semester = useSemester();
   const [members, setMembers] = useState<Member[] | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [pending, setPending] = useState(0);
   const [selected, setSelected] = useState<Member | null>(null);
   const [editing, setEditing] = useState<Member | 'new' | null>(null);
   const { show, toast } = useToast();
@@ -41,9 +45,7 @@ export default function MembersPage() {
   const reload = useCallback(async () => {
     setLoadError('');
     try {
-      const [rows, terms] = await Promise.all([memberStore.list(semester), memberStore.semesters()]);
-      setMembers(rows);
-      setSemesters(terms.includes(semester) ? terms : [semester, ...terms]);
+      setMembers(await memberStore.list(semester));
     } catch (error) {
       setLoadError(describeError(error));
     }
@@ -53,6 +55,24 @@ export default function MembersPage() {
     setMembers(null);
     void reload();
   }, [reload]);
+
+  // 처리할 가입 신청 수. 못 불러와도 명부는 그대로 쓴다.
+  useEffect(() => {
+    let stale = false;
+    const check = () => {
+      joinStore.listApplications(semester)
+        .then((rows) => { if (!stale) setPending(rows.length); })
+        .catch(() => {});
+    };
+    check();
+    window.addEventListener(JOIN_CHANGED, check);
+    return () => { stale = true; window.removeEventListener(JOIN_CHANGED, check); };
+  }, [semester]);
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setQuery('');
+  }
 
   const searching = query.trim() !== '';
   const visible = useMemo(() => {
@@ -64,30 +84,35 @@ export default function MembersPage() {
   return (
     <>
       <PageHeader title="부원 명부">
-        <div className="header-row">
-          <div className="search">
-            <SearchIcon />
-            <input
-              type="search"
-              enterKeyHint="search"
-              placeholder="이름, 학번, 학과"
-              aria-label="부원 검색"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-            {searching && (
-              <button type="button" className="icon-button" onClick={() => setQuery('')} aria-label="검색어 지우기"><CloseIcon /></button>
-            )}
+        {searchOpen ? (
+          <div className="header-row">
+            <div className="search">
+              <SearchIcon />
+              <input
+                type="search"
+                enterKeyHint="search"
+                placeholder="이름, 학번, 학과"
+                aria-label="부원 검색"
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Escape') closeSearch(); }}
+              />
+              {searching && (
+                <button type="button" className="icon-button" onClick={() => setQuery('')} aria-label="검색어 지우기"><CloseIcon /></button>
+              )}
+            </div>
+            <button type="button" className="button quiet" onClick={closeSearch}>닫기</button>
           </div>
-          {/* 학기와 그 학기의 전체 인원. 눌러서 학기를 바꾼다. */}
-          <label className="chip-select">
-            <span>{semester}{members && ` · ${members.length}명`}</span>
-            <ChevronIcon />
-            <select aria-label="학기 선택" value={semester} onChange={(e) => setSemester(e.target.value)}>
-              {semesters.map((term) => <option key={term} value={term}>{term}학기</option>)}
-            </select>
-          </label>
-        </div>
+        ) : (
+          <div className="header-row">
+            <p className="roster-label">{semester}학기{members && <strong>{members.length}명</strong>}</p>
+            <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
+              <BellIcon />
+              {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
+            </Link>
+          </div>
+        )}
       </PageHeader>
 
       <main className="content">
@@ -112,7 +137,8 @@ export default function MembersPage() {
           <div className="empty">
             <UsersIcon />
             <strong>{semester}학기 명부가 비어 있습니다</strong>
-            <p>아래 버튼으로 첫 부원을 추가하세요.</p>
+            <p>가입 신청을 수락하거나 직접 추가하면 여기에 나타납니다.</p>
+            <button type="button" className="button small" onClick={() => setEditing('new')}>부원 추가</button>
           </div>
         ) : visible.length === 0 ? (
           <div className="empty">
@@ -135,8 +161,13 @@ export default function MembersPage() {
         )}
       </main>
 
-      <button type="button" className="fab" onClick={() => setEditing('new')}><PlusIcon />부원 추가</button>
-      {toast}
+      {/* 매일 쓰는 검색은 엄지가 닿는 오른쪽 아래에, 드물게 쓰는 추가는 그 위에 작게 둔다. */}
+      {!searchOpen && (
+        <div className="fab-stack">
+          <button type="button" className="fab small" onClick={() => setEditing('new')} aria-label="부원 추가"><PlusIcon /></button>
+          <button type="button" className="fab" onClick={() => setSearchOpen(true)} aria-label="부원 검색"><SearchIcon /></button>
+        </div>
+      )}      {toast}
 
       {selected && (
         <MemberDetail
