@@ -138,8 +138,9 @@ function FeeForm({ form, onSaved }: { form: JoinForm; onSaved: (form: JoinForm) 
           <span>회비</span>
           <FeeInput value={values.fee} onChange={(fee) => setValues((v) => ({ ...v, fee }))} placeholder="20,000" />
         </label>
-        {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 고르는 즉시 저장되므로 기본 계좌를 미리 골라 두지 않는다. */}
-        <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} />
+        {/* 더보기의 계좌 설정에 등록한 계좌 중에서 고른다. 아직 고르지 않았으면 기본 계좌가 들어가고 바로 저장된다.
+            가입 신청에는 입금할 계좌가 늘 있어야 하므로 "안내하지 않음"은 두지 않는다. */}
+        <AccountPicker value={values.account} onChange={(account) => setValues((v) => ({ ...v, account }))} preselectDefault allowNone={false} />
         {error && <p className="error" role="alert">{error}</p>}
       </div>
     </section>
