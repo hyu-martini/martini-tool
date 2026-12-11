@@ -1,0 +1,11 @@
+{
+  "name": "마티니",
+  "short_name": "마티니",
+  "lang": "ko",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111113",
+  "theme_color": "#111113",
+  "icons": [{ "src": "/logo.png", "sizes": "any", "type": "image/png" }]
+}

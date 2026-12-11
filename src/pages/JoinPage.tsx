@@ -1,0 +1,144 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useParams } from 'react-router-dom';
+import { CopyIcon } from '../components/icons';
+import { describeError } from '../data/firebase';
+import { CONSENT, joinStore, type JoinForm } from '../data/join';
+
+// 로그인 없이 여는 가입 신청 화면. 운영진이 공유한 링크로 들어온다.
+export default function JoinPage() {
+  const { semester = '' } = useParams();
+  const [form, setForm] = useState<JoinForm | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    let stale = false;
+    joinStore.getForm(semester)
+      .then((value) => { if (!stale) setForm(value); })
+      .catch((error) => { if (!stale) setLoadError(describeError(error)); });
+    return () => { stale = true; };
+  }, [semester]);
+
+  return (
+    <div className="app">
+      <main className="gate join">
+        <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
+        {loadError ? (
+          <>
+            <h1>신청 화면을 불러오지 못했습니다</h1>
+            <p>{loadError}</p>
+          </>
+        ) : form === null ? (
+          <div className="empty" role="status"><p>불러오는 중</p></div>
+        ) : !form.open ? (
+          <>
+            <h1>지금은 가입 신청을 받지 않습니다</h1>
+            <p>모집 기간이 아니거나 신청이 마감되었습니다. 궁금한 점은 운영진에게 문의해 주세요.</p>
+          </>
+        ) : done ? (
+          <Done form={form} />
+        ) : (
+          <ApplyForm form={form} onDone={() => { setDone(true); window.scrollTo(0, 0); }} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
+  const [values, setValues] = useState({ name: '', studentId: '', department: '', phone: '' });
+  const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (key: keyof typeof values) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
+  const digits = (key: 'studentId' | 'phone') => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value.replace(/\D/g, '') }));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await joinStore.apply(form.semester, values);
+      onDone();
+    } catch (err) {
+      setError(describeError(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <h1>마티니 가입 신청</h1>
+      <p>{form.semester}학기 부원을 모집합니다. 신청 후 회비를 입금하면 운영진이 확인해 명부에 등록합니다.</p>
+      {form.fee && <PaymentInfo form={form} />}
+      <form className="form" onSubmit={submit}>
+        <label className="field">
+          <span>이름 <em aria-hidden="true">*</em></span>
+          <input value={values.name} onChange={set('name')} autoComplete="name" enterKeyHint="next" required maxLength={30} />
+        </label>
+        <label className="field">
+          <span>학번 <em aria-hidden="true">*</em></span>
+          <input value={values.studentId} onChange={digits('studentId')} inputMode="numeric" autoComplete="off" enterKeyHint="next" required maxLength={10} placeholder="2026012345" />
+        </label>
+        <label className="field">
+          <span>학과 <em aria-hidden="true">*</em></span>
+          <input value={values.department} onChange={set('department')} autoComplete="off" enterKeyHint="next" required maxLength={40} />
+        </label>
+        <label className="field">
+          <span>연락처 <em aria-hidden="true">*</em></span>
+          <input value={values.phone} onChange={digits('phone')} type="tel" inputMode="numeric" autoComplete="tel-national" enterKeyHint="done" required maxLength={11} placeholder="01012345678" />
+        </label>
+
+        <label className="consent">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+          <span>
+            <strong>{CONSENT.title} <em aria-hidden="true">*</em></strong>
+            <ul>{CONSENT.items.map((item) => <li key={item}>{item}</li>)}</ul>
+          </span>
+        </label>
+
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" className="button primary" disabled={busy || !agreed}>{busy ? '신청 중' : '가입 신청'}</button>
+      </form>
+    </>
+  );
+}
+
+function Done({ form }: { form: JoinForm }) {
+  return (
+    <>
+      <h1>신청이 접수되었습니다</h1>
+      <p>{form.fee ? '아래 계좌로 회비를 입금해 주세요. 운영진이 입금을 확인하면 명부에 등록됩니다.' : '운영진이 확인한 뒤 명부에 등록합니다.'}</p>
+      {form.fee && <PaymentInfo form={form} />}
+      {form.notice && <p className="note-box">{form.notice}</p>}
+    </>
+  );
+}
+
+function PaymentInfo({ form }: { form: JoinForm }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(form.account);
+      setCopied(true);
+    } catch {
+      // 복사 권한이 없으면 화면의 계좌를 직접 보고 입력하면 된다.
+    }
+  }
+
+  return (
+    <dl className="detail on-bg">
+      <div><dt>회비</dt><dd>{form.fee}</dd></div>
+      {form.account && (
+        <div>
+          <dt>입금 계좌</dt>
+          <dd>
+            {form.account}
+            <button type="button" className="button small copy" onClick={copy}><CopyIcon />{copied ? '복사했습니다' : '계좌 복사'}</button>
+          </dd>
+        </div>
+      )}
+    </dl>
+  );
+}

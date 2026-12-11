@@ -1,0 +1,122 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 임원: admins/{uid} 문서가 있는 로그인 계정. 앱의 기능을 쓸 수 있다.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // 관리자: 임원 중 level이 'admin'인 계정. 임원 권한을 설정할 수 있다.
+    function isManager() {
+      return isAdmin()
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('level', '') == 'admin';
+    }
+
+    // 권한. 조건은 src/data/staffModel.ts와 같다.
+    match /admins/{uid} {
+      // 본인 문서는 권한 확인용으로 읽을 수 있다.
+      allow get: if request.auth != null && (request.auth.uid == uid || isManager());
+      allow list: if isManager();
+      // 관리자만 고칠 수 있고, 자기 자신의 관리자 권한은 내리거나 지울 수 없다.
+      // 그래서 관리자가 한 명도 없는 상태가 되지 않는다.
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasOnly(['level', 'title', 'email', 'updatedAt', 'addedAt'])
+        && request.resource.data.level in ['admin', 'staff']
+        && request.resource.data.title in ['', '회장', '부회장']
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 320
+        && (uid != request.auth.uid || request.resource.data.level == 'admin');
+      allow delete: if isManager() && uid != request.auth.uid;
+    }
+
+    // 로그인 기록. 계정이 로그인할 때 스스로 남기고, 관리자가 임원 권한 화면에서 본다.
+    match /users/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isManager());
+      allow list, delete: if isManager();
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'lastLoginAt'])
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.lastLoginAt is string
+        && request.resource.data.lastLoginAt.size() <= 40;
+    }
+
+    match /semesters/{semester} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && semester.matches('^[0-9]{4}-[12]$');
+      allow delete: if false;
+
+      // 부원. 문서 ID는 학번이다. 조건은 src/data/memberModel.ts의 검증과 같다.
+      match /members/{studentId} {
+        allow read, delete: if isAdmin();
+        allow create, update: if isAdmin()
+          && semester.matches('^[0-9]{4}-[12]$')
+          && request.resource.data.keys().hasOnly(['name', 'studentId', 'department', 'phone', 'note', 'createdAt', 'updatedAt'])
+          && request.resource.data.studentId == studentId
+          && studentId.matches('^[0-9]{8,10}$')
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 30
+          && request.resource.data.department is string
+          && request.resource.data.department.size() <= 40
+          && request.resource.data.phone is string
+          && request.resource.data.phone.matches('^([0-9]{10,11})?$')
+          && request.resource.data.note is string
+          && request.resource.data.note.size() <= 500;
+      }
+    }
+
+    // 가입 신청 설정. 신청 화면이 로그인 없이 읽으므로 공개해도 되는 내용만 둔다.
+    match /joinForms/{semester} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && semester.matches('^[0-9]{4}-[12]$')
+        && request.resource.data.keys().hasOnly(['open', 'fee', 'account', 'notice', 'updatedAt'])
+        && request.resource.data.open is bool
+        && request.resource.data.fee is string
+        && request.resource.data.fee.size() <= 40
+        && request.resource.data.account is string
+        && request.resource.data.account.size() <= 80
+        && request.resource.data.notice is string
+        && request.resource.data.notice.size() <= 300;
+      allow delete: if false;
+
+      // 가입 신청. 문서 ID는 학번이다. 조건은 src/data/joinModel.ts의 검증과 같다.
+      match /applications/{studentId} {
+        // 누구나 신청할 수 있지만, 신청을 받는 중일 때 정해진 형식으로 한 번만 만들 수 있다.
+        // 이미 있는 문서는 수정 요청이 되므로 운영진이 아니면 거절된다.
+        allow create: if get(/databases/$(database)/documents/joinForms/$(semester)).data.open == true
+          && request.resource.data.keys().hasOnly(['name', 'studentId', 'department', 'phone', 'paid', 'createdAt'])
+          && request.resource.data.keys().hasAll(['name', 'studentId', 'department', 'phone', 'paid', 'createdAt'])
+          && request.resource.data.studentId == studentId
+          && studentId.matches('^[0-9]{8,10}$')
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 30
+          && request.resource.data.department is string
+          && request.resource.data.department.size() > 0
+          && request.resource.data.department.size() <= 40
+          && request.resource.data.phone is string
+          && request.resource.data.phone.matches('^[0-9]{10,11}$')
+          && request.resource.data.paid == false
+          && request.resource.data.createdAt == request.time;
+
+        allow read, delete: if isAdmin();
+
+        // 운영진은 입금 확인 여부만 바꿀 수 있다.
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid'])
+          && request.resource.data.paid is bool;
+      }
+    }
+
+    // 그 밖의 모든 경로는 막는다.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

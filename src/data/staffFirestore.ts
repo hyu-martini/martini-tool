@@ -1,0 +1,51 @@
+// Firestore 구현.
+//   users/{uid}    로그인한 계정이 스스로 남기는 기록 (이메일, 마지막 로그인)
+//   admins/{uid}   권한. 문서가 있으면 임원이고, level이 'admin'이면 관리자다.
+// 누가 무엇을 할 수 있는지는 firestore.rules가 강제한다.
+import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
+import { getDb } from './firebase';
+import { sortAccounts, toTitle, type Account, type StaffStore } from './staffModel';
+
+const adminRef = (uid: string) => doc(getDb(), 'admins', uid);
+
+export function createFirestoreStaffStore(): StaffStore {
+  return {
+    async list() {
+      const [users, admins] = await Promise.all([getDocs(collection(getDb(), 'users')), getDocs(collection(getDb(), 'admins'))]);
+      const accounts = new Map<string, Account>();
+      for (const snap of users.docs) {
+        const data = snap.data();
+        accounts.set(snap.id, { uid: snap.id, email: data.email ?? '', lastLoginAt: data.lastLoginAt ?? '', level: 'none', title: '' });
+      }
+      for (const snap of admins.docs) {
+        const data = snap.data();
+        const known = accounts.get(snap.id);
+        accounts.set(snap.id, {
+          uid: snap.id,
+          email: known?.email || data.email || '',
+          lastLoginAt: known?.lastLoginAt ?? '',
+          level: data.level === 'admin' ? 'admin' : 'staff',
+          title: toTitle(data.title),
+        });
+      }
+      return sortAccounts([...accounts.values()]);
+    },
+
+    async save(account, level, title, accounts) {
+      const now = new Date().toISOString();
+      const batch = writeBatch(getDb());
+      if (level === 'none') {
+        batch.delete(adminRef(account.uid));
+      } else {
+        batch.set(adminRef(account.uid), { level, title, email: account.email, updatedAt: now });
+        // 같은 직책을 맡고 있던 다른 계정에서는 직책을 뗀다.
+        for (const other of accounts) {
+          if (title && other.uid !== account.uid && other.level !== 'none' && other.title === title) {
+            batch.update(adminRef(other.uid), { title: '', updatedAt: now });
+          }
+        }
+      }
+      await batch.commit();
+    },
+  };
+}
