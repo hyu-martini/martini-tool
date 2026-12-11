@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { NoticeContext } from './components/PageHeader';
 import TabBar from './components/TabBar';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { JOIN_CHANGED, joinStore } from './data/join';
@@ -26,18 +25,17 @@ const tabs = [
   { to: '/more', label: '더보기', icon: MenuIcon },
 ];
 
-// 처리할 가입 신청 수. 화면을 옮기거나 신청을 처리할 때마다 다시 확인한다.
-// 상단바의 알림 버튼과 하단 명부 탭의 빨간 점이 함께 쓴다.
-function usePendingApplications(): number {
+// 처리할 가입 신청이 있는지. 화면을 옮기거나 신청을 처리할 때마다 다시 확인한다.
+function usePendingApplications(): boolean {
   const { pathname } = useLocation();
   const semester = useSemester();
-  const [pending, setPending] = useState(0);
+  const [pending, setPending] = useState(false);
 
   useEffect(() => {
     let stale = false;
     const check = () => {
       joinStore.listApplications(semester)
-        .then((rows) => { if (!stale) setPending(rows.length); })
+        .then((rows) => { if (!stale) setPending(rows.length > 0); })
         .catch(() => {});
     };
     check();
@@ -52,7 +50,6 @@ export default function App() {
   const pending = usePendingApplications();
 
   return (
-    <NoticeContext.Provider value={pending}>
     <div className="app">
       <Routes>
         <Route path="/members" element={<MembersPage />} />
@@ -70,8 +67,7 @@ export default function App() {
         <Route path="/more/settings" element={<SettingsPage />} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
-      <TabBar tabs={tabs.map((tab) => (tab.to === '/members' && pending > 0 ? { ...tab, alert: '처리할 가입 신청 있음' } : tab))} />
+      <TabBar tabs={tabs.map((tab) => (tab.to === '/members' && pending ? { ...tab, alert: '처리할 가입 신청 있음' } : tab))} />
     </div>
-    </NoticeContext.Provider>
   );
 }
