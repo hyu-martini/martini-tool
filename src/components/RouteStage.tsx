@@ -17,5 +17,6 @@ export default function RouteStage({ children }: { children: ReactNode }) {
   }
 
   // 주소가 바뀔 때마다 새로 만들어 들어오는 움직임이 다시 재생되게 한다.
-  return <div key={pathname} className={`stage ${last.current.kind}`}>{children}</div>;
+  // 방향 이름을 그대로 클래스로 쓰지 않는다. 'tab'은 하단 탭 단추의 클래스(.tab)와 겹쳐서, 화면 전체에 탭 단추의 작은 글자 크기와 흐린 글자색이 물려 들어간다.
+  return <div key={pathname} className={`stage via-${last.current.kind}`}>{children}</div>;
 }
