@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import SelectField from '../components/SelectField';
 import Sheet from '../components/Sheet';
 import {
@@ -126,6 +126,7 @@ function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
   const latest = useRef(item);
   latest.current = item;
   const dragging = useRef(false);
+  const art = useRef<HTMLDivElement>(null);
 
   const shown = { ...item, quantity };
   const bottles = bottlesOf(shown);
@@ -174,7 +175,7 @@ function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 그대로 진행 */ }
     }
     if (!dragging.current) return;
-    const box = e.currentTarget.getBoundingClientRect();
+    const box = (art.current ?? e.currentTarget).getBoundingClientRect();
     // 그림의 세로 140 중 액체가 차는 구간은 48(어깨)~134(바닥)이다.
     const y = ((e.clientY - box.top) / box.height) * 140;
     setLevel((134 - y) / 86);
@@ -195,10 +196,10 @@ function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
   return (
     <Sheet title={item.name} onClose={() => void leave(onClose)}>
       {bottles ? (
-        <div className="level">
+        <>
+          {/* 병이 가운데 크게 서 있고, 남은 양(%)은 액체 높이 옆에 붙어 함께 움직인다. 판 어디를 끌어도 된다. */}
           <div
-            className="level-bottle"
-            style={{ '--liquid': LIQUID[item.category] } as CSSProperties}
+            className="level-panel"
             role="slider"
             tabIndex={0}
             aria-label="개봉한 병에 남은 양"
@@ -212,18 +213,22 @@ function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
             onPointerCancel={() => { dragging.current = false; }}
             onKeyDown={keys}
           >
-            <Bottle level={bottles.level} color={LIQUID[item.category]} ticks />
+            <div className="level-art" ref={art}>
+              <Bottle level={bottles.level} color={LIQUID[item.category]} ticks />
+              <p className="level-tag" style={{ top: `${((134 - bottles.level * 86) / 140) * 100}%` }} aria-hidden="true"><b>{percent}</b>%</p>
+            </div>
           </div>
-          <div className="level-side">
-            <p className="level-percent"><b>{percent}</b>%</p>
+          <div className="level-row">
             <div className="stock-stepper" role="group" aria-label="새 병 개수">
               <button type="button" onClick={() => setSpare(bottles.spare - 1)} disabled={bottles.spare === 0} aria-label="새 병 하나 빼기">−</button>
               <span><small>새 병</small><b>{bottles.spare}</b></span>
               <button type="button" onClick={() => setSpare(bottles.spare + 1)} aria-label="새 병 하나 더하기">+</button>
             </div>
-            <button type="button" className="button small" onClick={finishBottle} disabled={bottles.level === 0 && bottles.spare === 0}>이 병 다 씀</button>
+            <button type="button" className="level-finish" onClick={finishBottle} disabled={bottles.level === 0 && bottles.spare === 0}>
+              <small>지금 병</small><b>다 씀</b>
+            </button>
           </div>
-        </div>
+        </>
       ) : (
         <div className="stock-stepper large" role="group" aria-label="남은 양">
           <button type="button" onClick={() => setQuantity((q) => Math.max(0, q - step))} disabled={quantity === 0} aria-label={`${step}${item.unit} 빼기`}>−</button>

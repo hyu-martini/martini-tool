@@ -523,15 +523,22 @@ button.card:active { background: var(--raised); }
 .bottle-shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: .16; }
 .bottle-tick { fill: none; stroke: var(--text); stroke-width: 1; opacity: .35; }
 .bottle-cap { fill: var(--muted); opacity: .75; }
-/* 남은 양 고치기: 왼쪽의 큰 병을 위아래로 끌고, 오른쪽에서 새 병 개수를 바꾼다. */
-.level { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s5); padding: var(--s2) var(--s2) 0; }
-.level-bottle { touch-action: none; cursor: ns-resize; border-radius: var(--r-md); padding: var(--s2) var(--s4); background: var(--bg); user-select: none; }
-.level-bottle .bottle { display: block; width: 108px; height: 252px; }
-.level-bottle .bottle-liquid { transition: none; }
-.level-bottle:focus-visible { outline: 2px solid var(--accent); }
-.level-side { display: grid; gap: var(--s3); }
-.level-percent { font-size: var(--t-heading); color: var(--muted); font-weight: 600; }
-.level-percent b { font-size: 44px; line-height: 1; color: var(--text); font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+/* 남은 양 고치기: 가운데의 큰 병을 위아래로 끌어 맞춘다. 퍼센트는 액체 높이 옆에 붙어 따라 움직인다. */
+.level-panel { display: grid; place-items: center; padding: var(--s4) 0; border-radius: var(--r-lg); background: var(--bg); touch-action: none; cursor: ns-resize; user-select: none; -webkit-user-select: none; }
+.level-panel:focus-visible { outline: 2px solid var(--accent); }
+.level-art { position: relative; }
+.level-art .bottle { display: block; width: 120px; height: 280px; }
+.level-art .bottle-liquid { transition: none; }
+.level-tag { position: absolute; left: 88%; transform: translateY(-50%); display: flex; align-items: baseline; gap: 1px; padding-left: 20px; white-space: nowrap; font-size: var(--t-body); font-weight: 600; color: var(--muted); pointer-events: none; }
+.level-tag::before { content: ''; position: absolute; left: 0; top: 50%; width: 14px; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--muted); opacity: .6; }
+.level-tag b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--text); font-variant-numeric: tabular-nums; }
+/* 병 아래 한 줄: 새 병 개수와 "지금 병 다 씀"을 같은 모양의 칸으로 나란히 둔다. */
+.level-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s2); }
+.level-finish { min-width: 104px; height: 52px; padding: 0 var(--s4); display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; border-radius: var(--r-md); background: var(--raised); line-height: 1.15; }
+.level-finish:active { background: var(--line); }
+.level-finish:disabled { opacity: .3; }
+.level-finish small { font-size: var(--t-micro); color: var(--muted); }
+.level-finish b { font-size: var(--t-body-lg); }
 .level-total { text-align: center; font-size: var(--t-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
 .stock-stepper { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; border-radius: var(--r-md); background: var(--raised); }
 .stock-stepper button { height: 52px; border: 0; border-radius: var(--r-md); background: none; font-size: 24px; font-weight: 500; }
