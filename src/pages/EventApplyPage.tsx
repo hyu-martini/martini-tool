@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { CalendarIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, MoonIcon, PinIcon, SunIcon, UsersIcon, WalletIcon } from '../components/icons';
+import { CalendarIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, PinIcon, UsersIcon, WalletIcon } from '../components/icons';
 import { accountNumber } from '../data/accountModel';
 import { describeError } from '../data/firebase';
-import { toggleTheme, useTheme } from '../data/theme';
 import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ApplicantInput, type ClubEvent } from '../data/events';
 
 // 저장된 계좌 한 줄("국민 123-45-678901 (예금주 홍길동)")을 은행·번호·예금주로 나눈다. 형식이 다르면 통째로 보여준다.
@@ -39,17 +38,23 @@ export default function EventApplyPage() {
   }, [semester, id]);
 
   const status = event ? eventStatus(event) : null;
-  const theme = useTheme();
+  const heading = !loadError && !!event && status !== 'draft' && view === 'apply';
 
   return (
     <div className="app">
       <main className="gate join">
-        <div className="gate-brand">
+        <div className="gate-brand ev-brand">
           <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
-          <strong>마티니 행사 신청</strong>
-          <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
+          {/* 행사 안내를 볼 때는 로고 옆에 유형·상태와 제목을 둔다. 신청 내역·취소 화면은 카드 안에 제목이 있다. */}
+          {heading && event && status && (
+            <div className="ev-title">
+              <div className="ev-head">
+                <span className="ev-eyebrow">{TYPE_LABEL[event.type]}</span>
+                <span className={`ev-status ${status === 'open' ? 'on' : ''}`}>{STATUS_LABEL[status]}</span>
+              </div>
+              <h1>{event.title}</h1>
+            </div>
+          )}
         </div>
         {loadError ? (
           <>
@@ -96,11 +101,6 @@ export default function EventApplyPage() {
           </section>
         ) : (
           <>
-            <div className="ev-head">
-              <span className="ev-eyebrow">{TYPE_LABEL[event.type]}</span>
-              <span className={`ev-status ${status === 'open' ? 'on' : ''}`}>{status && STATUS_LABEL[status]}</span>
-            </div>
-            <h1>{event.title}</h1>
             <ul className="ev-facts">
               <li><CalendarIcon /><span>{formatWhen(event.startsAt)}<small>종료 {formatWhen(event.endsAt)}</small></span></li>
               {event.location && <li><PinIcon /><span>{event.location}</span></li>}
