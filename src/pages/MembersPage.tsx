@@ -14,6 +14,7 @@ import { useSemester } from '../data/semester';
 import { useSession } from '../auth/AuthGate';
 import Skeleton from '../components/Skeleton';
 import { useCached } from '../data/screenCache';
+import PullToRefresh from '../components/PullToRefresh';
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const PLAIN: Record<string, string> = { ㄲ: 'ㄱ', ㄸ: 'ㄷ', ㅃ: 'ㅂ', ㅆ: 'ㅅ', ㅉ: 'ㅈ' };
@@ -124,6 +125,7 @@ export default function MembersPage() {
         )}
       </PageHeader>
 
+      <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
           <div className="empty" role="alert">

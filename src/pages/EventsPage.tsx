@@ -9,6 +9,7 @@ import { eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type Eve
 import { useSemester } from '../data/semester';
 import Skeleton from '../components/Skeleton';
 import { useCached } from '../data/screenCache';
+import PullToRefresh from '../components/PullToRefresh';
 
 // 학기의 행사 목록. 카드를 누르면 신청자와 출석을 보는 상세 화면으로 간다.
 export default function EventsPage() {
@@ -42,6 +43,7 @@ export default function EventsPage() {
     <>
       <PageHeader title="행사" label={<>행사{events && <strong>{events.length}개</strong>}</>} />
 
+      <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
           <div className="empty" role="alert">

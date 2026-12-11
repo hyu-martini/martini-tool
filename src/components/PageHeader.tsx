@@ -16,9 +16,11 @@ interface Props {
   label?: ReactNode;
   // 탭 화면 맨 위 한 줄을 통째로 바꿔 놓을 도구 (예: 검색창, 보기 전환)
   children?: ReactNode;
+  // 줄과 배경 없이 본문 위에 띄운다. 본문이 그 줄의 높이만큼 위로 올라온다 (더보기의 프로필).
+  floating?: boolean;
 }
 
-export default function PageHeader({ title, back, count, countUnit = '', action, label, children }: Props) {
+export default function PageHeader({ title, back, count, countUnit = '', action, label, children, floating = false }: Props) {
   if (back) {
     return (
       <header className="page-header sub">
@@ -36,7 +38,7 @@ export default function PageHeader({ title, back, count, countUnit = '', action,
 
   // 탭 화면: 어느 탭이든 같은 높이의 한 줄로 시작한다. 왼쪽에 작은 글자, 오른쪽에 그 화면의 버튼 하나.
   return (
-    <header className="page-header">
+    <header className={floating ? 'page-header floating' : 'page-header'}>
       <h1 className="sr-only">{title}</h1>
       {children ?? (
         <div className="header-row">

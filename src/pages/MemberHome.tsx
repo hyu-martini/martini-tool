@@ -13,6 +13,7 @@ import { semesterLabel } from '../data/members';
 import MemberEquipment from './MemberEquipment';
 import Skeleton from '../components/Skeleton';
 import { useCached } from '../data/screenCache';
+import PullToRefresh from '../components/PullToRefresh';
 
 interface Props {
   member: MemberSession;
@@ -81,6 +82,7 @@ function EventsTab({ member }: { member: MemberSession }) {
   return (
     <>
       <PageHeader title="행사" label={<>행사{rows && <strong>{rows.length}개</strong>}</>} />
+      <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
           <div className="empty" role="alert">

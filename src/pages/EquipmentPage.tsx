@@ -8,6 +8,7 @@ import StockView, { StockSheet } from './StockView';
 import GearView from './GearView';
 import Skeleton from '../components/Skeleton';
 import { useCached } from '../data/screenCache';
+import PullToRefresh from '../components/PullToRefresh';
 
 type View = 'stock' | 'gear';
 
@@ -48,6 +49,7 @@ export default function EquipmentPage() {
           </label>
         </div>
       </PageHeader>
+      <PullToRefresh onRefresh={reload} />
       <main className="content">
         {view !== 'stock' ? (
           <GearView />

@@ -667,6 +667,33 @@ button.row { padding-right: var(--s4); }
 .header-row.tools { justify-content: flex-end; gap: 0; margin-right: calc(var(--s2) * -1); }
 .header-row.tools .icon-button { color: var(--text); }
 
+/* ---------- 시트를 손으로 다루기 ---------- */
+/* 손잡이와 제목 줄이 끄는 영역이다. 아래로 끌면 시트가 따라 내려오고, 충분히 끌면 닫힌다.
+   제목 줄은 이제 내용 바깥에 있어서, 내용을 스크롤해도 위에 붙어 있다. */
+.sheet { transition: transform .22s var(--ease); }
+.sheet-drag { position: sticky; top: 0; z-index: 2; padding: 0 var(--s4); background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sheet-drag .sheet-grip { margin-top: 0; position: relative; top: var(--s2); }
+.sheet-drag .sheet-head { padding-top: var(--s2); }
+.sheet-body { padding-top: var(--s2); }
+/* 닫을 때는 올라온 길을 되짚어 내려간다. 끌다가 놓았으면 그 자리(--from)에서 이어진다. */
+.sheet.closing { animation: sheet-down .18s ease-in forwards; }
+.sheet.closing::backdrop { animation: fade-out .18s ease forwards; }
+@keyframes sheet-down { from { transform: translateY(var(--from, 0px)); } to { transform: translateY(100%); } }
+@keyframes fade-out { to { opacity: 0; } }
+/* 당겨서 새로고침: 화면 위에서 내려오는 작은 원. 충분히 당기면 금색이 되고, 불러오는 동안 돈다. */
+.pull { position: fixed; z-index: 30; top: calc(var(--safe-top) - 44px); left: 50%; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); pointer-events: none; transition: opacity .15s; }
+.pull span { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--muted); }
+.pull.ready span { border-top-color: var(--accent); }
+.pull.busy { transition: transform .2s var(--ease); }
+.pull.busy span { border-top-color: var(--accent); animation: pull-spin .7s linear infinite; }
+@keyframes pull-spin { to { transform: rotate(360deg); } }
+
+/* 줄과 배경 없이 본문 위에 떠 있는 맨 위 줄 (더보기). 본문은 그 줄의 높이만큼 위에서 시작한다. */
+.page-header.floating { position: absolute; top: 0; left: 0; right: 0; background: none; pointer-events: none; }
+.page-header.floating::after { display: none; }
+.page-header.floating .icon-button { pointer-events: auto; }
+.page-header.floating + .content { padding-top: calc(var(--safe-top) + var(--s3)); }
+.stage > .page-header.floating + .content .hero { padding-top: var(--s5); }
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {
