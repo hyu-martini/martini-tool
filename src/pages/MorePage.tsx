@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import { ChevronIcon } from '../components/icons';
-import { useSession } from '../auth/AuthGate';
+import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
@@ -85,6 +85,7 @@ export default function MorePage() {
             <button type="button" className="button small" onClick={() => { setDone(true); void resetAll(); }} disabled={done}>
               가상 데이터로 초기화
             </button>
+            {previewMemberScreen && <button type="button" className="button small" onClick={previewMemberScreen}>부원 화면 보기</button>}
           </section>
         )}
       </main>

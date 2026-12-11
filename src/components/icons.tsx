@@ -8,6 +8,12 @@ function Icon({ children }: { children: ReactNode }) {
   );
 }
 
+export const HomeIcon = () => (
+  <Icon><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4v-9.5Z" /></Icon>
+);
+export const UserIcon = () => (
+  <Icon><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></Icon>
+);
 export const UsersIcon = () => (
   <Icon><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6a6.5 6.5 0 0 1 3 5.4" /></Icon>
 );

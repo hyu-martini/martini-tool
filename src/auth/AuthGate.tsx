@@ -3,6 +3,7 @@ import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } fr
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { describeError, getAuthInstance, getDb } from '../data/firebase';
 import { isFirebaseConfigured } from '../data/firebaseConfig';
+import { currentSemester } from '../data/memberModel';
 import { startSemesterSync, stopSemesterSync } from '../data/semester';
 import { LOCAL_UID, toTitle, type Title } from '../data/staff';
 import MemberHome from '../pages/MemberHome';
@@ -36,8 +37,19 @@ type Access =
 //   운영진: 이메일과 비밀번호로 들어온다. admins/{uid} 문서가 있어야 운영 화면(children)을 본다.
 // 실제 차단은 보안 규칙이 한다.
 export default function AuthGate({ children }: { children: ReactNode }) {
-  if (!isFirebaseConfigured) return <>{children}</>;
+  if (!isFirebaseConfigured) return <LocalGate>{children}</LocalGate>;
   return <FirebaseGate>{children}</FirebaseGate>;
+}
+
+// 브라우저 저장소 모드(개발용)에는 로그인이 없다. 더보기의 개발용 버튼으로 부원 화면을 미리 볼 수 있다.
+const PREVIEW_KEY = 'martini-tool:member-preview';
+export const previewMemberScreen = isFirebaseConfigured ? null : () => { localStorage.setItem(PREVIEW_KEY, '1'); location.assign('/'); };
+
+function LocalGate({ children }: { children: ReactNode }) {
+  if (localStorage.getItem(PREVIEW_KEY) !== '1') return <>{children}</>;
+  // 가상 부원. membersLocal.ts의 가상 명부에 있는 사람이다.
+  const member = { semester: currentSemester(), studentId: '2024000003', name: '박서연' };
+  return <MemberHome member={member} onLogout={async () => { localStorage.removeItem(PREVIEW_KEY); location.assign('/'); }} />;
 }
 
 function FirebaseGate({ children }: { children: ReactNode }) {
