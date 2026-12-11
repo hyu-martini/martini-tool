@@ -27,11 +27,14 @@
   --shadow: 0 6px 24px #1b1a1826;
   --scrim: #1b1a1866;
 
-  /* 글자 크기 */
+  /* 글자 크기. 화면에서 쓰는 단계는 셋이다: 제목(20), 본문(16), 보조(13).
+     --t-body-lg와 --t-body는 같은 값이고, 예전 이름을 쓰는 곳이 많아 둘 다 남겨 둔다.
+     --t-title은 로그인·신청 화면의 큰 문장에만, --t-micro는 하단 탭의 이름표에만 쓴다.
+     굵기는 보통(400), 강조(600), 제목(700) 셋만 쓴다. */
   --t-title: 28px;
   --t-heading: 20px;
-  --t-body-lg: 17px;
-  --t-body: 15px;
+  --t-body-lg: 16px;
+  --t-body: 16px;
   --t-caption: 13px;
   --t-micro: 11px;
 
@@ -47,6 +50,8 @@
 
   font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', sans-serif;
   font-size: var(--t-body);
+  /* 숫자는 어디서나 폭이 같은 모양을 써서, 값이 바뀌어도 옆 글자가 흔들리지 않는다. */
+  font-variant-numeric: tabular-nums;
   line-height: 1.45;
   color-scheme: light dark;
   color: var(--text);
@@ -164,9 +169,9 @@ button.row:active { background: var(--raised); }
 .avatar.large { width: 56px; height: 56px; font-size: var(--t-heading); }
 
 /* 상태 표시(모집 중, 출석, 입금 전 등). 배경이나 테두리 없이 글자색으로만 구분한다. */
-.badge { flex-shrink: 0; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--muted); white-space: nowrap; }
+.badge { flex-shrink: 0; font-size: var(--t-caption); font-weight: 600; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 .badge.accent { color: var(--accent); }
-.badge.dashed { font-weight: 500; }
+.badge.dashed { font-weight: 400; }
 /* 상태 뒤에 오는 유형 앞에 빗금을 넣어 둘을 가른다. 예: 모집 중 / 칵테일 교육 */
 .badge + .badge.dashed::before { content: '/'; margin-right: var(--s3); font-weight: 400; opacity: .6; }
 
@@ -205,7 +210,7 @@ button.row:active { background: var(--raised); }
 .me-avatar { width: 68px; height: 68px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .me-avatar .icon { width: 32px; height: 32px; }
 .me-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.me-text strong { font-size: 22px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+.me-text strong { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
 .me-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .me-text small { font-size: var(--t-caption); font-weight: 600; color: var(--accent); }
 .me .button { flex-shrink: 0; align-self: flex-start; }
@@ -218,7 +223,7 @@ button.row:active { background: var(--raised); }
 .button.primary { background: var(--primary); color: var(--on-primary); }
 .button.danger { background: var(--danger); color: #fff; }
 .button.danger-text { background: none; color: var(--danger); }
-.button.quiet { background: none; color: var(--muted); font-size: var(--t-body); font-weight: 500; min-height: 44px; }
+.button.quiet { background: none; color: var(--muted); font-size: var(--t-body); font-weight: 400; min-height: 44px; }
 .button.small { min-height: 44px; padding: 0 var(--s4); font-size: var(--t-body); border-radius: var(--r-sm); }
 .icon-button { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--muted); }
 .icon-button:active { background: var(--raised); }
@@ -244,7 +249,7 @@ button.row:active { background: var(--raised); }
 /* ---------- 하단 탭 ---------- */
 /* 바닥에 붙이지 않고 띄운 둥근 섬 형태 */
 .tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 12px); width: calc(100% - 32px); max-width: 448px; margin: 0 auto; height: 64px; padding: 0 6px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-radius: var(--r-full); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-.tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: var(--t-micro); font-weight: 500; color: var(--muted); text-decoration: none; transition: color .25s; }
+.tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: var(--t-micro); font-weight: 400; color: var(--muted); text-decoration: none; transition: color .25s; }
 .tab-icon { display: grid; place-items: center; }
 .tab.active { color: var(--accent); font-weight: 700; }
 /* 선택된 탭의 배경. 아이콘과 글자를 함께 덮되 탭 칸보다 좌우로 좁다.
@@ -321,7 +326,7 @@ a.row { text-decoration: none; }
 a.row:active { background: var(--raised); }
 /* 처리할 일이 있음을 알리는 빨간 표시 */
 /* 처리할 건수를 알리는 빨간 숫자만 예외로 둥근 배경을 쓴다. 상태 표시가 아니라 알림이다. */
-.badge.alert { min-width: 24px; padding: 6px; border-radius: var(--r-full); font-size: 12px; line-height: 1; text-align: center; background: var(--alert); color: #fff; font-variant-numeric: tabular-nums; }
+.badge.alert { min-width: 24px; padding: 6px; border-radius: var(--r-full); font-size: var(--t-caption); line-height: 1; text-align: center; background: var(--alert); color: #fff; font-variant-numeric: tabular-nums; }
 .tab-icon { position: relative; }
 .dot { position: absolute; top: -2px; right: -6px; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--surface); }
 
@@ -343,7 +348,7 @@ a.row:active { background: var(--raised); }
 /* 항목이 많은 목록(학과 등)은 줄을 낮춰 한 화면에 더 보이게 한다. */
 .options.compact { gap: 6px; }
 .options.compact .option { min-height: 52px; padding: var(--s2) var(--s4); }
-.options.compact .option strong { font-size: var(--t-body-lg); font-weight: 500; }
+.options.compact .option strong { font-size: var(--t-body-lg); font-weight: 400; }
 .options.compact .option.on strong { font-weight: 700; }
 /* 시트를 여는 입력칸 모양의 버튼 (SelectField) */
 .select-button { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-width: 0; min-height: 52px; padding: 0 var(--s3) 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); font-size: 16px; text-align: left; transition: border-color .15s; }
@@ -483,7 +488,7 @@ button.card:active { background: var(--raised); }
 /* 키보드가 올라와 화면이 낮아지면 위쪽 여백을 줄여 입력칸과 버튼이 한 화면에 들어오게 한다. */
 @media (max-height: 520px) { .login h1 { margin: var(--s4) 0 var(--s3); } .login-body { padding-top: calc(var(--safe-top) + var(--s3)); } }
 .gate { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s3); padding: calc(var(--safe-top) + var(--s8)) var(--s6) calc(var(--safe-bottom) + var(--s8)); }
-.gate h1 { font-size: var(--t-title); font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
+.gate h1 { font-size: var(--t-title); font-weight: 700; letter-spacing: -.03em; line-height: 1.25; }
 .gate > p { line-height: 1.6; color: var(--muted); }
 .gate .form { margin-top: var(--s4); }
 .gate .actions { margin-top: var(--s2); }
@@ -497,7 +502,7 @@ button.card:active { background: var(--raised); }
 @keyframes done-draw { from { stroke-dashoffset: 24; } }
 .done-card { width: 100%; display: grid; gap: var(--s1); margin-top: var(--s3); padding: var(--s5) var(--s4) var(--s4); border-radius: var(--r-lg); background: var(--surface); }
 .done-card small { font-size: var(--t-caption); color: var(--muted); }
-.done-card strong { font-size: var(--t-title); font-weight: 800; letter-spacing: -.03em; }
+.done-card strong { font-size: var(--t-title); font-weight: 700; letter-spacing: -.03em; }
 .done-card p { color: var(--muted); word-break: keep-all; }
 .done-card .button { margin-top: var(--s3); }
 .done-card .button .icon { width: 18px; height: 18px; }
@@ -505,7 +510,7 @@ button.card:active { background: var(--raised); }
 /* 공개 신청 화면 상단: 로고 오른쪽에 화면 이름 */
 .gate-brand { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); }
 .gate-brand .gate-logo { margin-bottom: 0; }
-.gate-brand strong { font-size: var(--t-heading); font-weight: 800; letter-spacing: -.02em; }
+.gate-brand strong { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.02em; }
 /* 신청 화면 맨 위의 입금 카드. 회비 없이 계좌만 있을 때는 계좌를 크게 보여준다. */
 .gate > .done-card { margin-top: 0; text-align: center; }
 .done-card p.solo { color: var(--text); font-size: var(--t-body-lg); font-weight: 700; }
@@ -534,7 +539,7 @@ button.card:active { background: var(--raised); }
 .stock-flag.warn-soft { background: var(--accent-soft); color: var(--accent); }
 .stock-card.is-empty .stock-art { opacity: .4; }
 .stock-card.is-empty strong { color: var(--muted); }
-.stock-card.is-empty small { color: var(--muted); font-weight: 500; }
+.stock-card.is-empty small { color: var(--muted); font-weight: 400; }
 .count-tile { width: 56px; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--r-md); background: var(--raised); font-size: var(--t-micro); line-height: 1.1; color: var(--muted); }
 .count-tile b { font-size: var(--t-heading); color: var(--text); font-variant-numeric: tabular-nums; }
 .bottle-glass { fill: color-mix(in srgb, var(--raised) 70%, transparent); }
@@ -589,7 +594,7 @@ button.card:active { background: var(--raised); }
 .content.note { display: flex; flex-direction: column; gap: var(--s2); }
 .note-title, .note-date, .note-body { width: 100%; padding: 0; border: 0; border-radius: 0; background: none; }
 .note-title:focus, .note-date:focus, .note-body:focus { outline: none; }
-.note-title { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.note-title { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.02em; }
 .note-date { width: auto; align-self: flex-start; min-height: 32px; font-size: var(--t-body); color: var(--muted); }
 .note-body { min-height: 45vh; margin-top: var(--s2); resize: none; overflow: hidden; font-size: 16px; line-height: 1.7; }
 .note-title::placeholder, .note-body::placeholder { color: var(--muted); opacity: .7; }
@@ -597,10 +602,10 @@ button.card:active { background: var(--raised); }
 /* 회의록의 출석 칸. 이름을 누르면 출석으로 바뀐다. */
 .attend { display: grid; gap: var(--s2); margin-top: var(--s2); padding: var(--s3) var(--s4) var(--s4); border-radius: var(--r-md); background: var(--surface); }
 .attend-head { display: flex; align-items: center; justify-content: space-between; }
-.attend-head strong span { margin-left: 4px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.attend-head strong span { margin-left: 4px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .attend-head .button.quiet { margin-right: calc(var(--s3) * -1); padding: 0 var(--s3); }
 .attend-list { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.attend-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: var(--r-full); background: none; color: var(--muted); font-size: var(--t-body); font-weight: 500; transition: border-color .15s, background .15s, color .15s; }
+.attend-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 var(--s4); border: 1px solid var(--line); border-radius: var(--r-full); background: none; color: var(--muted); font-size: var(--t-body); font-weight: 400; transition: border-color .15s, background .15s, color .15s; }
 .attend-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600; }
 .attend-chip .icon { width: 16px; height: 16px; stroke-width: 2.6; color: var(--accent); }
 
@@ -658,7 +663,7 @@ button.row { padding-right: var(--s4); }
 .actions .button.danger-text, .actions .button.narrow { order: 0; }
 .actions:has(.primary, .danger) .button:not(.primary):not(.danger):not(.narrow) { flex: 0 1 32%; }
 /* 지우기처럼 드물게 쓰는 동작은 글자만 작게 둬서 주 동작과 헷갈리지 않게 한다. */
-.actions .button.danger-text { flex: 0 0 auto; padding: 0 var(--s3); font-size: var(--t-body); font-weight: 500; }
+.actions .button.danger-text { flex: 0 0 auto; padding: 0 var(--s3); font-size: var(--t-body); font-weight: 400; }
 /* 시트 맨 아래의 버튼 줄은 입력 화면이 아니어도 같은 자리에 붙는다. */
 .sheet-body > .actions:last-child { position: sticky; bottom: calc(var(--safe-bottom) * -1 - var(--s4)); margin: 0 calc(var(--s4) * -1) calc(var(--s4) * -1); padding: var(--s3) var(--s4) calc(var(--safe-bottom) + var(--s4)); background: var(--surface); box-shadow: 0 -1px 0 var(--line); }
 /* 화면에 떠 있는 버튼은 주 동작 하나만 금색이다. */
