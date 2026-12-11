@@ -2,10 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import DepartmentPicker from '../components/DepartmentPicker';
 import SelectField from '../components/SelectField';
+import Sheet from '../components/Sheet';
 import { CheckIcon, CopyIcon } from '../components/icons';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
 import { CONSENT, joinStore, type JoinForm } from '../data/join';
+
+// 안내할 회비나 계좌가 있는지.
+const hasPayment = (form: JoinForm) => Boolean(form.fee || form.account);
 
 // 로그인 없이 여는 가입 신청 화면. 운영진이 공유한 링크로 들어온다.
 export default function JoinPage() {
@@ -13,6 +17,7 @@ export default function JoinPage() {
   const [form, setForm] = useState<JoinForm | null>(null);
   const [loadError, setLoadError] = useState('');
   const [done, setDone] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
 
   useEffect(() => {
     let stale = false;
@@ -28,6 +33,9 @@ export default function JoinPage() {
         <div className="gate-brand">
           <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
           <strong>마티니 가입신청</strong>
+          {form?.open && hasPayment(form) && (
+            <button type="button" className="button small" onClick={() => setShowAccount(true)} aria-haspopup="dialog">계좌 정보</button>
+          )}
         </div>
         {loadError ? (
           <>
@@ -47,6 +55,12 @@ export default function JoinPage() {
           <ApplyForm form={form} onDone={() => { setDone(true); window.scrollTo(0, 0); }} />
         )}
       </main>
+      {/* 새로고침 등으로 완료 화면을 놓친 사람이 계좌를 다시 볼 수 있게 한다. */}
+      {showAccount && form && (
+        <Sheet title="계좌 정보" onClose={() => setShowAccount(false)}>
+          <PaymentCard form={form} />
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -75,7 +89,6 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
   return (
     <>
       <h1 className="sr-only">마티니 가입 신청</h1>
-      {form.fee && <PaymentInfo form={form} />}
       <form className="form" onSubmit={submit}>
         <label className="field">
           <span>이름 <em aria-hidden="true">*</em></span>
@@ -124,44 +137,22 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
   );
 }
 
-// 신청 완료 화면. 확인 표시와 제목, 입금할 회비와 계좌만 보여준다.
+// 신청 완료 화면. 확인 표시와 제목, 입금할 회비와 계좌를 보여준다.
 function Done({ form }: { form: JoinForm }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(form.account);
-      setCopied(true);
-    } catch {
-      // 복사 권한이 없으면 화면의 계좌를 직접 보고 입력하면 된다.
-    }
-  }
-
   return (
     <section className="done">
       <span className="done-mark" aria-hidden="true"><CheckIcon /></span>
       <h1>신청이 접수되었습니다</h1>
-      {form.fee && (
-        <div className="done-card">
-          <small>입금할 회비</small>
-          <strong>{form.fee}</strong>
-          {form.account && (
-            <>
-              <p>{form.account}</p>
-              <button type="button" className="button primary" onClick={copy}>
-                {copied ? <CheckIcon /> : <CopyIcon />}{copied ? '복사했습니다' : '계좌 복사'}
-              </button>
-            </>
-          )}
-        </div>
-      )}
+      <PaymentCard form={form} />
       {form.notice && <p className="note-box">{form.notice}</p>}
     </section>
   );
 }
 
-function PaymentInfo({ form }: { form: JoinForm }) {
+// 입금 안내 카드: 회비, 계좌, 계좌 복사. 완료 화면과 "계좌 정보" 시트가 함께 쓴다.
+function PaymentCard({ form }: { form: JoinForm }) {
   const [copied, setCopied] = useState(false);
+  if (!hasPayment(form)) return null;
 
   async function copy() {
     try {
@@ -173,17 +164,22 @@ function PaymentInfo({ form }: { form: JoinForm }) {
   }
 
   return (
-    <dl className="detail on-bg">
-      <div><dt>회비</dt><dd>{form.fee}</dd></div>
-      {form.account && (
-        <div>
-          <dt>입금 계좌</dt>
-          <dd>
-            {form.account}
-            <button type="button" className="button small copy" onClick={copy}><CopyIcon />{copied ? '복사했습니다' : '계좌 복사'}</button>
-          </dd>
-        </div>
+    <div className="done-card">
+      {form.fee && (
+        <>
+          <small>입금할 회비</small>
+          <strong>{form.fee}</strong>
+        </>
       )}
-    </dl>
+      {form.account && (
+        <>
+          {!form.fee && <small>입금 계좌</small>}
+          <p className={form.fee ? '' : 'solo'}>{form.account}</p>
+          <button type="button" className="button primary" onClick={copy}>
+            {copied ? <CheckIcon /> : <CopyIcon />}{copied ? '복사했습니다' : '계좌 복사'}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
