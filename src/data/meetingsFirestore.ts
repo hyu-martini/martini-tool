@@ -16,6 +16,7 @@ function toMeeting(semester: string, id: string, data: DocumentData): Meeting {
     heldAt: data.heldAt ?? 0,
     body: data.body ?? '',
     attendees: Array.isArray(data.attendees) ? data.attendees : [],
+    lockedAt: typeof data.lockedAt === 'string' ? data.lockedAt : '',
     createdAt: data.createdAt ?? '',
     updatedAt: data.updatedAt ?? '',
   };
@@ -36,7 +37,7 @@ export function createFirestoreMeetingStore(): MeetingStore {
     async create(semester) {
       const now = new Date().toISOString();
       const target = doc(meetingsRef(semester));
-      const data = { ...newMeetingFields(), createdAt: now, updatedAt: now };
+      const data = { ...newMeetingFields(), lockedAt: '', createdAt: now, updatedAt: now };
       await setDoc(target, data);
       return toMeeting(semester, target.id, data);
     },
@@ -44,6 +45,13 @@ export function createFirestoreMeetingStore(): MeetingStore {
     async save(meeting, fields) {
       // 지워진 회의록이면 실패한다. 다시 만들어지지 않게 고치기만 한다.
       await updateDoc(meetingRef(meeting.semester, meeting.id), { ...cleanMeetingFields(fields), updatedAt: new Date().toISOString() });
+    },
+
+    async finalize(meeting, fields) {
+      // 이미 완료한 회의록이면 규칙이 막는다.
+      const now = new Date().toISOString();
+      await updateDoc(meetingRef(meeting.semester, meeting.id), { ...cleanMeetingFields(fields), lockedAt: now, updatedAt: now });
+      return now;
     },
 
     async remove(meeting) {

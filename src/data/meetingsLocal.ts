@@ -15,7 +15,7 @@ function seed(): Meeting[] {
     body: '참석: 회장, 부회장, 교육부, 홍보부\n\n1. 종강총회 준비\n- 장소는 학생회관 대강당으로 확정\n- 참가 신청은 다음 주 월요일에 연다\n\n2. 다음 학기 모집\n- 홍보물 초안은 홍보부가 준비',
     // staffLocal.ts의 가상 계정: 회장과 부회장
     attendees: ['local-5', 'local-2'],
-    createdAt: at, updatedAt: at,
+    lockedAt: '', createdAt: at, updatedAt: at,
   }];
 }
 
@@ -30,7 +30,7 @@ function persist(rows: Meeting[]) {
 function load(): Meeting[] {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return (JSON.parse(raw) as Meeting[]).map((m) => ({ ...m, attendees: m.attendees ?? [] }));
+    if (raw) return (JSON.parse(raw) as Meeting[]).map((m) => ({ ...m, attendees: m.attendees ?? [], lockedAt: m.lockedAt ?? '' }));
   } catch {
     // 저장소를 읽을 수 없으면 가상 데이터로 시작한다.
   }
@@ -51,14 +51,25 @@ export function createLocalMeetingStore(): MeetingStore & { reset(): Promise<voi
     },
     async create(semester) {
       const now = new Date().toISOString();
-      const meeting: Meeting = { id: crypto.randomUUID(), semester, ...newMeetingFields(), createdAt: now, updatedAt: now };
+      const meeting: Meeting = { id: crypto.randomUUID(), semester, ...newMeetingFields(), lockedAt: '', createdAt: now, updatedAt: now };
       commit([...rows, meeting]);
       return meeting;
     },
     async save(meeting, fields) {
       const clean = cleanMeetingFields(fields);
-      if (!rows.some((m) => m.id === meeting.id)) throw new Error('회의록을 찾을 수 없습니다.');
+      const found = rows.find((m) => m.id === meeting.id);
+      if (!found) throw new Error('회의록을 찾을 수 없습니다.');
+      if (found.lockedAt) throw new Error('작성 완료한 회의록은 고칠 수 없습니다.');
       commit(rows.map((m) => (m.id === meeting.id ? { ...m, ...clean, updatedAt: new Date().toISOString() } : m)));
+    },
+    async finalize(meeting, fields) {
+      const clean = cleanMeetingFields(fields);
+      const found = rows.find((m) => m.id === meeting.id);
+      if (!found) throw new Error('회의록을 찾을 수 없습니다.');
+      if (found.lockedAt) throw new Error('이미 작성 완료한 회의록입니다.');
+      const now = new Date().toISOString();
+      commit(rows.map((m) => (m.id === meeting.id ? { ...m, ...clean, lockedAt: now, updatedAt: now } : m)));
+      return now;
     },
     async remove(meeting) {
       commit(rows.filter((m) => m.id !== meeting.id));

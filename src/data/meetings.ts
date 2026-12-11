@@ -9,9 +9,10 @@ export * from './meetingModel';
 
 const localStore = isFirebaseConfigured ? null : createLocalMeetingStore();
 
-// 회의록 내용은 쓰는 동안 계속 자동 저장되므로 적지 않고, 만들기와 삭제만 적는다.
+// 회의록 내용은 쓰는 동안 계속 자동 저장되므로 적지 않고, 만들기와 작성 완료, 삭제만 적는다.
 export const meetingStore: MeetingStore = logged(localStore ?? createFirestoreMeetingStore(), {
   create: () => ({ area: '회의록', text: '회의록 새로 만들기' }),
+  finalize: () => ({ area: '회의록', text: '회의록 작성 완료' }),
   remove: () => ({ area: '회의록', text: '회의록 삭제' }),
 });
 

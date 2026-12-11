@@ -886,3 +886,6 @@ button.bingo-cell:active { transform: scale(.96); }
 html { scrollbar-gutter: auto; }
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
+
+/* 작성 완료한 회의록: 출석 칸은 누를 수 없지만 흐려지지 않고 그대로 읽힌다. */
+.attend-chip:disabled { opacity: 1; cursor: default; }

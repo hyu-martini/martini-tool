@@ -2,7 +2,6 @@ import LoadError from '../components/LoadError';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
-import { CheckIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { BODY_MAX, meetingStore, TITLE_MAX, type Meeting, type MeetingFields, type MeetingPerson } from '../data/meetings';
 import { memberStore, sortByName, type Member } from '../data/members';
@@ -25,6 +24,7 @@ const SAVE_LABEL: Record<SaveState, string> = { saved: '저장됨', waiting: '�
 const sameDraft = (a: Draft, b: Draft) => a.title === b.title && a.date === b.date && a.body === b.body && a.attendees.join() === b.attendees.join();
 
 // 회의 하나의 회의록을 쓰는 화면. 저장 버튼이 없고, 쓰는 대로 저장한다.
+// 작성 완료를 누르면 잠기고, 그 뒤로는 읽기만 한다.
 export default function MeetingNotePage() {
   const { id = '' } = useParams();
   const semester = useSemester();
@@ -42,6 +42,7 @@ export default function MeetingNotePage() {
   // 삭제 실패는 저장 실패와 따로 알린다 (저장 실패 문구는 "다시 저장"을 권해서 맞지 않는다).
   const [deleteError, setDeleteError] = useState('');
   const [removing, setRemoving] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // 저장은 화면 그리기와 따로 돈다. 가장 최근 입력과 마지막으로 저장한 내용을 여기 둔다.
@@ -124,6 +125,7 @@ export default function MeetingNotePage() {
   }, [draft.body, meeting]);
 
   function change(patch: Partial<Draft>) {
+    if (target.current?.lockedAt) return;
     const next = { ...latest.current, ...patch };
     latest.current = next;
     setDraft(next);
@@ -155,6 +157,30 @@ export default function MeetingNotePage() {
     change({ attendees: person.present ? rest : [...rest, person.id].sort() });
   }
 
+  // 작성 완료: 가장 최근 입력을 담아 저장하고 잠근다.
+  async function finalize() {
+    if (!meeting) return;
+    setBusy(true);
+    try {
+      window.clearTimeout(timer.current);
+      const sending = latest.current;
+      const heldAt = new Date(`${sending.date || saved.current.date}T00:00`).getTime();
+      const lockedAt = await meetingStore.finalize(meeting, { title: sending.title, heldAt, body: sending.body, attendees: sending.attendees });
+      saved.current = sending;
+      const locked = { ...meeting, lockedAt };
+      target.current = locked;
+      setMeeting(locked);
+      setSaveError('');
+      setSaveState('saved');
+      setFinishing(false);
+    } catch (error) {
+      setSaveError(describeError(error));
+      setSaveState('failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     if (!meeting) return;
     setBusy(true);
@@ -175,7 +201,7 @@ export default function MeetingNotePage() {
     <PageHeader
       title="회의록"
       back={{ to: '/more/meetings', label: '회의록 목록' }}
-      action={meeting ? <span className={`save-state ${saveState}`} role="status">{SAVE_LABEL[saveState]}</span> : undefined}
+      action={meeting ? <span className={`save-state ${saveState}`} role="status">{meeting.lockedAt && saveState === 'saved' ? '작성 완료' : SAVE_LABEL[saveState]}</span> : undefined}
     />
   );
 
@@ -199,15 +225,17 @@ export default function MeetingNotePage() {
     );
   }
 
+  const locked = Boolean(meeting.lockedAt);
+
   return (
     <>
       {header}
       <main className="content note">
         <input
           className="note-title" value={draft.title} onChange={(e) => change({ title: e.target.value })}
-          aria-label="회의 이름" placeholder="회의 이름" autoComplete="off" enterKeyHint="next" maxLength={TITLE_MAX}
+          aria-label="회의 이름" placeholder="회의 이름" autoComplete="off" enterKeyHint="next" maxLength={TITLE_MAX} readOnly={locked}
         />
-        <input className="note-date" type="date" value={draft.date} onChange={(e) => change({ date: e.target.value })} aria-label="회의 날짜" />
+        <input className="note-date" type="date" value={draft.date} onChange={(e) => change({ date: e.target.value })} aria-label="회의 날짜" readOnly={locked} disabled={locked} />
         <section className="attend" aria-label="출석">
           <div className="attend-head">
             <strong>출석 <span>{people.filter((p) => p.present).length}/{people.length}</span></strong>
@@ -218,8 +246,8 @@ export default function MeetingNotePage() {
             <ul className="attend-list">
               {people.map((person) => (
                 <li key={person.id}>
-                  <button type="button" role="checkbox" aria-checked={person.present} className={`attend-chip ${person.present ? 'on' : ''}`} onClick={() => toggleAttendee(person)}>
-                    {person.present && <CheckIcon />}{person.name}
+                  <button type="button" role="checkbox" aria-checked={person.present} className={`attend-chip ${person.present ? 'on' : ''}`} onClick={() => toggleAttendee(person)} disabled={locked}>
+                    {person.name}
                   </button>
                 </li>
               ))}
@@ -229,7 +257,7 @@ export default function MeetingNotePage() {
 
         <textarea
           ref={bodyRef} className="note-body" value={draft.body} onChange={(e) => change({ body: e.target.value })}
-          aria-label="회의록" placeholder="참석자, 안건, 결정한 내용을 적어 주세요" maxLength={BODY_MAX} rows={8}
+          aria-label="회의록" placeholder={locked ? '' : '참석자, 안건, 결정한 내용을 적어 주세요'} maxLength={BODY_MAX} rows={8} readOnly={locked}
         />
 
         {deleteError && <p className="error" role="alert">삭제하지 못했습니다. {deleteError}</p>}
@@ -238,10 +266,22 @@ export default function MeetingNotePage() {
           <div className="confirm" role="alert">
             <p>저장하지 못했습니다<br /><small>{saveError} 이 화면을 닫으면 방금 쓴 내용이 사라질 수 있습니다.</small></p>
             <div className="actions">
-              <button type="button" className="button" onClick={() => void flush()}>다시 저장</button>
+              <button type="button" className="button" onClick={() => void (finishing ? finalize() : flush())}>다시 저장</button>
             </div>
           </div>
         )}
+
+        {!locked && (finishing ? (
+          <div className="confirm">
+            <p>작성 완료할까요?<br /><small>완료하면 더 고칠 수 없습니다.</small></p>
+            <div className="actions">
+              <button type="button" className="button" onClick={() => setFinishing(false)} disabled={busy}>취소</button>
+              <button type="button" className="button primary" onClick={() => void finalize()} disabled={busy}>작성 완료</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" className="button primary" onClick={() => { setRemoving(false); setFinishing(true); }}>작성 완료</button>
+        ))}
 
         {removing ? (
           <div className="confirm">

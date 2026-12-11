@@ -9,6 +9,7 @@ export interface Meeting {
   heldAt: number; // 회의 날짜 (그날 0시, 1970년부터의 밀리초)
   body: string; // 회의록 본문
   attendees: string[]; // 출석한 운영진 계정의 id. 명단에 있는데 여기 없으면 불참이다. 예전 회의록에는 학번이 들어 있다
+  lockedAt: string; // 작성 완료한 시각. 비어 있으면 아직 쓰는 중이다. 완료한 회의록은 고칠 수 없다
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +28,8 @@ export interface MeetingStore {
   get(semester: string, id: string): Promise<Meeting | null>;
   create(semester: string): Promise<Meeting>; // 오늘 날짜의 빈 회의록
   save(meeting: Pick<Meeting, 'semester' | 'id'>, fields: MeetingFields): Promise<void>;
+  // 작성 완료: 마지막 내용을 저장하고 잠근다. 그 뒤로는 save가 실패한다.
+  finalize(meeting: Pick<Meeting, 'semester' | 'id'>, fields: MeetingFields): Promise<string>; // 완료 시각
   remove(meeting: Pick<Meeting, 'semester' | 'id'>): Promise<void>;
   // 운영진 명단: 운영진 권한에서 직책을 받은 계정. 관리자 계정은 빠진다. 모든 회의록의 출석 칸이 이 명단을 쓴다.
   staff(): Promise<MeetingPerson[]>;
