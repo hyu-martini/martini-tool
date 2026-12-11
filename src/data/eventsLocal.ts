@@ -115,6 +115,9 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
     async apply(event, input) {
       const current = state.events.find((e) => e.semester === event.semester && e.id === event.id);
       if (!current || eventStatus(current) !== 'open') throw new Error(APPLY_BLOCKED_MESSAGE);
+      // 서버 규칙과 같다: 환불을 기다리는 동안에는 다시 신청할 수 없다.
+      const clean = cleanApplicantInput(input);
+      if (cancellationsOf(current).some((c) => c.id === clean.studentId && c.refund === 'requested')) throw new Error(APPLY_BLOCKED_MESSAGE);
       await add(current, input, { notMember: APPLY_BLOCKED_MESSAGE, duplicate: APPLY_BLOCKED_MESSAGE });
     },
     async cancel(event, input, _paid) {

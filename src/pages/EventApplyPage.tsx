@@ -134,7 +134,7 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
             <p>{applicant.name}님 · {formatWhen(event.startsAt)}</p>
             <div className="ev-box">
               {refundRequested
-                ? <p>운영진이 확인한 뒤 참가비 {event.fee}을 환불해 드립니다. 다시 참가하려면 새로 신청해야 하며, 순서는 맨 뒤가 됩니다.</p>
+                ? <p>운영진이 확인한 뒤 참가비 {event.fee}을 환불해 드립니다. 환불이 끝나기 전에는 다시 신청할 수 없습니다.</p>
                 : <p>{event.fee && '입금했는데 아직 확인 전이었다면 운영진에게 알려 주세요. '}다시 참가하려면 새로 신청해야 하며, 순서는 맨 뒤가 됩니다.</p>}
             </div>
             {status === 'open' && <button type="button" className="button" onClick={() => go('apply')}>행사 안내로 돌아가기</button>}
@@ -145,12 +145,12 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
             <h2>{cancelLabel}</h2>
             {me ? (
               <>
-                <p className="ev-note">{me.name}님의 신청을 취소할까요? {paid && `입금한 참가비 ${event.fee}은 운영진이 확인한 뒤 환불합니다. `}다시 신청하면 순서가 맨 뒤가 됩니다. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
+                <p className="ev-note">{me.name}님의 신청을 취소할까요? {paid ? `입금한 참가비 ${event.fee}은 운영진이 확인한 뒤 환불하며, 환불이 끝나기 전에는 다시 신청할 수 없습니다.` : '다시 신청하면 순서가 맨 뒤가 됩니다.'} {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
                 <MemberCancel event={event} me={me} paid={paid} label={cancelLabel} onDone={(result) => { setMine(null); afterCancel(result); }} onBack={() => go('applied')} />
               </>
             ) : (
               <>
-                <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {event.fee && '입금이 확인된 신청이면 환불 신청도 함께 접수됩니다. '}{formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
+                <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {event.fee && '입금이 확인된 신청이면 환불 신청도 함께 접수되며, 환불이 끝나기 전에는 다시 신청할 수 없습니다. '}{formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
                 <CancelForm event={event} initial={applicant} onDone={(input, result) => { setApplicant(input); afterCancel(result); }} onBack={() => go('apply')} />
               </>
             )}
@@ -175,13 +175,16 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
                 <div><dt>취소 마감</dt><dd>{formatWhen(event.cancelUntil)}</dd></div>
               </dl>
             </section>
-            {refund !== 'none' && (
-              <p className="ev-note" role="status">전에 취소한 신청의 참가비는 <strong>{refund === 'done' ? '환불이 완료되었습니다' : '환불을 기다리고 있습니다'}</strong>.</p>
+            {refund === 'done' && (
+              <p className="ev-note" role="status">전에 취소한 신청의 참가비는 <strong>환불이 완료되었습니다</strong>.</p>
             )}
             <section className="ev-card" aria-labelledby="apply-title">
               <span className="ev-eyebrow">행사 신청</span>
-              <h2 id="apply-title">{status === 'open' ? '참가 신청' : status && STATUS_LABEL[status]}</h2>
-              {status === 'open' ? (
+              <h2 id="apply-title">{refund === 'requested' ? '환불 대기' : status === 'open' ? '참가 신청' : status && STATUS_LABEL[status]}</h2>
+              {refund === 'requested' ? (
+                // 환불을 기다리는 동안에는 다시 신청할 수 없다 (서버도 막는다).
+                <p className="ev-note" role="status"><strong>환불을 기다리고 있습니다.</strong> 전에 취소한 신청의 참가비를 운영진이 환불한 뒤에 다시 신청할 수 있습니다.</p>
+              ) : status === 'open' ? (
                 <ApplyForm event={event} me={me} onDone={(input) => void afterApply(input)} />
               ) : (
                 <p className="ev-note" role="status">

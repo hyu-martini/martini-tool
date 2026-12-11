@@ -99,7 +99,7 @@ export interface EventStore {
   pendingRefunds(): Promise<number>; // 환불을 기다리는 취소 수 (모든 행사)
 }
 
-export const APPLY_BLOCKED_MESSAGE = '신청하지 못했습니다. 이름과 학번이 부원 명부와 같은지, 이미 신청하지 않았는지 확인해 주세요. 계속 안 되면 운영진에게 문의해 주세요.';
+export const APPLY_BLOCKED_MESSAGE = '신청하지 못했습니다. 이름과 학번이 부원 명부와 같은지, 이미 신청하지 않았는지 확인해 주세요. 환불을 기다리는 중이라면 환불이 끝난 뒤에 다시 신청할 수 있습니다. 계속 안 되면 운영진에게 문의해 주세요.';
 export const CANCEL_BLOCKED_MESSAGE = '취소하지 못했습니다. 신청할 때 쓴 이름과 학번이 맞는지 확인해 주세요. 취소 마감이 지났다면 운영진에게 문의해 주세요.';
 export const ALREADY_APPLIED_MESSAGE = '이미 신청한 부원입니다.';
 export const NOT_MEMBER_MESSAGE = '이 학기 명부에서 이름과 학번을 확인할 수 없습니다.';
