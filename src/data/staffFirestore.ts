@@ -15,7 +15,10 @@ export function createFirestoreStaffStore(): StaffStore {
       const accounts = new Map<string, Account>();
       for (const snap of users.docs) {
         const data = snap.data();
-        accounts.set(snap.id, { uid: snap.id, email: data.email ?? '', lastLoginAt: data.lastLoginAt ?? '', level: 'none', title: '' });
+        // 이메일이 없는 기록은 운영진 계정이 아니다. 부원 로그인이 생기기 전의 화면이 부원(익명 로그인)을
+        // 운영진 로그인으로 잘못 기록한 것이라 승인 대기에 보이지 않게 건너뛴다. (지금은 규칙이 이런 기록을 막는다.)
+        if (!data.email) continue;
+        accounts.set(snap.id, { uid: snap.id, email: data.email, lastLoginAt: data.lastLoginAt ?? '', level: 'none', title: '' });
       }
       for (const snap of admins.docs) {
         const data = snap.data();

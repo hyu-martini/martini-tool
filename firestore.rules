@@ -38,7 +38,10 @@ service cloud.firestore {
       allow list, delete: if isManager();
       allow create, update: if request.auth != null
         && request.auth.uid == uid
+        // 이름과 학번으로 들어온 부원(익명 로그인)은 운영진 후보가 아니므로 기록을 남기지 못한다.
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && request.resource.data.keys().hasOnly(['email', 'lastLoginAt'])
+        && request.resource.data.email.size() > 0
         && request.resource.data.email == request.auth.token.get('email', '')
         && request.resource.data.lastLoginAt is string
         && request.resource.data.lastLoginAt.size() <= 40;
