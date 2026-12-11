@@ -17,6 +17,13 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('title', '') in ['회장', '부회장']);
     }
 
+    // 운영진 계정의 권한을 없앨 수 있는 계정: 관리자 계정과 회장. 부회장은 직책을 주고 바꿀 수는 있어도 없애지는 못한다.
+    function canRemoveStaff() {
+      return isAdmin()
+        && (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('level', '') == 'admin'
+          || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('title', '') == '회장');
+    }
+
     // 이름과 학번으로 들어온 부원의 로그인 기록. 기록이 없으면 이 함수를 쓴 조건은 거절된다.
     function memberSession() {
       return get(/databases/$(database)/documents/memberSessions/$(request.auth.uid)).data;
@@ -57,7 +64,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 20;
-      allow delete: if isManager() && uid != request.auth.uid && resource.data.get('level', '') != 'admin';
+      allow delete: if canRemoveStaff() && uid != request.auth.uid && resource.data.get('level', '') != 'admin';
     }
 
     // 로그인 기록. 계정이 로그인할 때 스스로 남기고, 관리자가 운영진 권한 화면에서 본다.

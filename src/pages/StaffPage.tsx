@@ -74,6 +74,7 @@ export default function StaffPage() {
           account={selected}
           accounts={accounts}
           isMe={selected.uid === session.uid}
+          canRemove={session.isManager && session.title !== '부회장'}
           onClose={() => setSelected(null)}
           onSaved={() => { setSelected(null); show('저장했습니다'); void reload(); }}
         />
@@ -108,6 +109,8 @@ interface SheetProps {
   account: Account;
   accounts: Account[];
   isMe: boolean;
+  // 이 계정의 권한을 없앨 수 있는지. 관리자 계정과 회장만 할 수 있다 (firestore.rules의 canRemoveStaff와 같다).
+  canRemove: boolean;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -119,7 +122,7 @@ const DESCRIPTION: Record<Title, string> = {
   운영진: '명부, 행사, 비품과 더보기의 회의록, 대여 기록을 사용합니다.',
 };
 
-function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps) {
+function AccountSheet({ account, accounts, isMe, canRemove, onClose, onSaved }: SheetProps) {
   const [title, setTitle] = useState<Title>(account.title);
   const [name, setName] = useState(account.name);
   const [error, setError] = useState('');
@@ -129,6 +132,8 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
 
   const holder = SINGLE_TITLES.includes(title) ? accounts.find((a) => a.uid !== account.uid && a.level === 'staff' && a.title === title) : undefined;
   const changed = title !== account.title || name.trim() !== account.name;
+  // 부회장은 이미 직책이 있는 계정을 없음으로 되돌리지 못한다.
+  const removeLocked = !canRemove && account.title !== '';
   // 이름은 권한이 있는 계정에만 붙는다. 직책을 없음으로 두면 이름도 함께 지워진다.
   const nameField = (
     <label className="field">
@@ -175,12 +180,13 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
             <div className="segmented">
               {(['', ...TITLES] as Title[]).map((value) => (
                 <label key={value || 'none'}>
-                  <input type="radio" name="title" checked={title === value} onChange={() => setTitle(value)} />
+                  <input type="radio" name="title" checked={title === value} onChange={() => setTitle(value)} disabled={removeLocked && value === ''} />
                   <span>{value || '없음'}</span>
                 </label>
               ))}
             </div>
             <small>{isMe ? '본인의 직책은 바꿀 수 없습니다.' : DESCRIPTION[title]}</small>
+            {removeLocked && !isMe && <small>직책을 없음으로 되돌리는 것은 회장만 할 수 있습니다.</small>}
             {holder && !isMe && <small>지금 {title}은 {holder.email}입니다. 저장하면 이 계정이 {title}이 되고, 그 계정은 운영진이 됩니다.</small>}
           </fieldset>
           {nameField}
