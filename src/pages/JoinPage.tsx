@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import DepartmentPicker from '../components/DepartmentPicker';
 import SelectField from '../components/SelectField';
-import Sheet from '../components/Sheet';
 import { CheckIcon, CopyIcon } from '../components/icons';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
@@ -17,7 +16,6 @@ export default function JoinPage() {
   const [form, setForm] = useState<JoinForm | null>(null);
   const [loadError, setLoadError] = useState('');
   const [done, setDone] = useState(false);
-  const [showAccount, setShowAccount] = useState(false);
 
   useEffect(() => {
     let stale = false;
@@ -33,9 +31,6 @@ export default function JoinPage() {
         <div className="gate-brand">
           <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
           <strong>마티니 가입신청</strong>
-          {form?.open && hasPayment(form) && (
-            <button type="button" className="button small" onClick={() => setShowAccount(true)} aria-haspopup="dialog">계좌 정보</button>
-          )}
         </div>
         {loadError ? (
           <>
@@ -55,12 +50,6 @@ export default function JoinPage() {
           <ApplyForm form={form} onDone={() => { setDone(true); window.scrollTo(0, 0); }} />
         )}
       </main>
-      {/* 새로고침 등으로 완료 화면을 놓친 사람이 계좌를 다시 볼 수 있게 한다. */}
-      {showAccount && form && (
-        <Sheet title="계좌 정보" onClose={() => setShowAccount(false)}>
-          <PaymentCard form={form} />
-        </Sheet>
-      )}
     </div>
   );
 }
@@ -89,6 +78,8 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
   return (
     <>
       <h1 className="sr-only">마티니 가입 신청</h1>
+      {/* 신청 전에도, 새로고침한 뒤에도 회비와 계좌를 볼 수 있게 이름 칸 위에 둔다. */}
+      <PaymentCard form={form} />
       <form className="form" onSubmit={submit}>
         <label className="field">
           <span>이름 <em aria-hidden="true">*</em></span>
@@ -149,7 +140,7 @@ function Done({ form }: { form: JoinForm }) {
   );
 }
 
-// 입금 안내 카드: 회비, 계좌, 계좌 복사. 완료 화면과 "계좌 정보" 시트가 함께 쓴다.
+// 입금 안내 카드: 회비, 계좌, 계좌 복사. 신청 화면 맨 위와 완료 화면이 함께 쓴다.
 function PaymentCard({ form }: { form: JoinForm }) {
   const [copied, setCopied] = useState(false);
   if (!hasPayment(form)) return null;

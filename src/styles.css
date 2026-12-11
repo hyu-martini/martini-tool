@@ -417,10 +417,8 @@ a.card:active { background: var(--raised); }
 .gate-brand { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); }
 .gate-brand .gate-logo { margin-bottom: 0; }
 .gate-brand strong { font-size: var(--t-heading); font-weight: 800; letter-spacing: -.02em; }
-.gate-brand strong { flex: 1; min-width: 0; }
-.gate-brand .button { flex-shrink: 0; background: var(--surface); }
-/* 시트 안에서는 카드 배경을 한 단계 어둡게 해 구분한다. 회비 없이 계좌만 있을 때는 계좌를 크게 보여준다. */
-.sheet .done-card { margin-top: 0; background: var(--bg); text-align: center; }
+/* 신청 화면 맨 위의 입금 카드. 회비 없이 계좌만 있을 때는 계좌를 크게 보여준다. */
+.gate > .done-card { margin-top: 0; text-align: center; }
 .done-card p.solo { color: var(--text); font-size: var(--t-body-lg); font-weight: 700; }
 .gate code { font-family: ui-monospace, Consolas, monospace; font-size: var(--t-caption); color: var(--accent); }
 .uid { display: block; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); word-break: break-all; user-select: all; }
