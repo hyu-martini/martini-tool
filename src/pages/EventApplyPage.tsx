@@ -100,10 +100,9 @@ export default function EventApplyPage({ member }: { member?: MemberSession }) {
             <span className="ev-eyebrow">신청 내역</span>
             <h2>신청이 접수되었습니다</h2>
             {mine && event.fee && <div><span className={`ev-status ${mine.paid ? 'on' : ''}`}>{mine.paid ? '입금 확인' : '입금 전'}</span></div>}
-            <p>{applicant.name}님 · {formatWhen(event.startsAt)}{event.location && <><br />{event.location}</>}</p>
+            <p>{formatWhen(event.startsAt)}{event.location && <><br />{event.location}</>}</p>
             <div className="ev-box">
               {event.fee && <AccountBlock event={event} />}
-              <p>정원은 {event.capacity}명이며, 정원을 넘으면 신청 순서대로 대기가 됩니다. 참가 여부는 운영진이 안내합니다.</p>
               <p className="ev-help">{canCancel(event) ? `취소 마감 ${formatWhen(event.cancelUntil)}` : '취소 기한이 지났습니다. 취소가 필요하면 운영진에게 문의해 주세요.'}</p>
             </div>
             {canCancel(event) && <button type="button" className="button" onClick={() => go('cancel')}>신청 취소</button>}
