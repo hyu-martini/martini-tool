@@ -9,17 +9,20 @@ interface Props {
 
 export const looksLikeEmail = (value: string) => value.includes('@');
 
-// 앱의 첫 화면. 부원은 이름과 학번을 넣고 들어온다.
+// 앱의 첫 화면. 한 번에 하나씩 묻는다.
+//   1단계: "이름을 입력해 주세요". 이름을 넣고 엔터(또는 아래 버튼)를 누르면 다음으로 넘어가기만 한다.
+//   2단계: "학번을 입력해 주세요". 이름 칸 아래로 학번 칸이 펼쳐진다. 넣고 엔터를 누르면 그때 검사하고 들어간다.
+// 이름만으로는 아무것도 검사하지 않는다. 검사는 학번까지 다 넣은 뒤 한 번만 한다.
 // 운영진은 같은 칸에 이메일과 비밀번호를 넣는다. 이름 칸에 이메일을 넣으면 학번 칸의 글자가 가려진다.
-//
-// 구성: 왼쪽 위 작은 브랜드, 큰 안내 문장, 칸 이름이 안에서 위로 올라가는 입력 두 칸,
-// 화면 맨 아래에 붙은 큰 버튼. 키보드가 올라오면 버튼이 키보드 바로 위로 따라 올라온다.
+// 화면 맨 아래의 큰 버튼은 키보드가 올라오면 키보드 바로 위로 따라 올라온다.
 export default function LoginPage({ onLogin, busy, error }: Props) {
   const [first, setFirst] = useState('');
   const [second, setSecond] = useState('');
+  const [step, setStep] = useState<1 | 2>(1);
   const main = useRef<HTMLElement>(null);
+  const secondInput = useRef<HTMLInputElement>(null);
   const staff = looksLikeEmail(first);
-  const ready = first.trim() !== '' && second !== '';
+  const ready = first.trim() !== '' && (step === 1 || second !== '');
 
   // 화면 높이를 키보드를 뺀 "실제로 보이는 높이"에 맞춘다. 그래야 맨 아래 버튼이 키보드에 가려지지 않는다.
   useEffect(() => {
@@ -33,7 +36,14 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!busy && ready) void onLogin(first, second);
+    if (busy || !ready) return;
+    if (step === 1) {
+      setStep(2);
+      // 학번 칸은 접힌 채로 이미 화면에 있다. 누른 그 순간에 바로 옮겨야 폰의 키보드가 내려가지 않는다.
+      secondInput.current?.focus();
+      return;
+    }
+    void onLogin(first, second);
   }
 
   return (
@@ -45,7 +55,8 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
             <strong lang="en">Martini</strong>
           </div>
 
-          <h1>이름과 학번을 입력해 주세요</h1>
+          {/* key가 바뀌면 새로 그려져, 문장이 바뀔 때 떠오르는 효과가 다시 재생된다. */}
+          <h1 key={step}>{step === 1 ? '이름을 입력해 주세요' : '학번을 입력해 주세요'}</h1>
 
           <label className="float-field">
             <input
@@ -60,25 +71,35 @@ export default function LoginPage({ onLogin, busy, error }: Props) {
             />
             <span>이름</span>
           </label>
-          <label className="float-field">
-            <input
-              value={second}
-              onChange={(e) => setSecond(e.target.value)}
-              placeholder=" "
-              type={staff ? 'password' : 'text'}
-              inputMode={staff ? undefined : 'numeric'}
-              autoComplete={staff ? 'current-password' : 'off'}
-              enterKeyHint="go"
-              required
-              maxLength={100}
-            />
-            <span>학번</span>
-          </label>
+
+          {/* 학번 칸. 1단계에서는 접혀 있고 누를 수 없다. 2단계에서 아래로 펼쳐진다. */}
+          <div className={`reveal ${step === 2 ? 'open' : ''}`} aria-hidden={step === 1}>
+            <div>
+              <label className="float-field">
+                <input
+                  ref={secondInput}
+                  value={second}
+                  onChange={(e) => setSecond(e.target.value)}
+                  placeholder=" "
+                  type={staff ? 'password' : 'text'}
+                  inputMode={staff ? undefined : 'numeric'}
+                  autoComplete={staff ? 'current-password' : 'off'}
+                  enterKeyHint="go"
+                  tabIndex={step === 1 ? -1 : 0}
+                  required={step === 2}
+                  maxLength={100}
+                />
+                <span>학번</span>
+              </label>
+            </div>
+          </div>
           {error && <p className="error" role="alert">{error}</p>}
         </form>
 
         <div className="login-cta">
-          <button type="submit" form="login-form" className="button primary" disabled={busy || !ready}>{busy ? '확인 중' : '시작하기'}</button>
+          <button type="submit" form="login-form" className="button primary" disabled={busy || !ready}>
+            {busy ? '확인 중' : step === 1 ? '다음' : '시작하기'}
+          </button>
         </div>
       </main>
     </div>
