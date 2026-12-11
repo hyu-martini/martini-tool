@@ -75,6 +75,72 @@ service cloud.firestore {
         && request.resource.data.lastLoginAt.size() <= 40;
     }
 
+    // 빙고 이벤트. 조마다 같은 빙고판을 채우고 점수를 겨룬다. 조건은 src/data/bingoModel.ts와 같다.
+    // 판 설정은 회장·부회장이, 수행 기록은 운영진 누구나 쓴다. 부원은 준비 중이 아닌 판과 그 기록을 읽기만 한다.
+    match /bingos/{bingoId} {
+      allow read: if isAdmin() || (isMember() && resource.data.status in ['open', 'closed']);
+      allow delete: if isManager();
+      allow create, update: if isManager()
+        && request.resource.data.keys().hasOnly(['semester', 'title', 'description', 'status', 'size', 'cells', 'allBonus', 'lineBonus', 'extras', 'teams', 'createdAt', 'updatedAt'])
+        && request.resource.data.semester.matches('^[0-9]{4}-[12]$')
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 500
+        && request.resource.data.status in ['draft', 'open', 'closed']
+        && request.resource.data.size in [3, 4, 5]
+        && request.resource.data.cells is list
+        && request.resource.data.cells.size() == request.resource.data.size * request.resource.data.size
+        && request.resource.data.allBonus is int
+        && request.resource.data.allBonus >= 0
+        && request.resource.data.allBonus <= 100
+        && request.resource.data.lineBonus is int
+        && request.resource.data.lineBonus >= 0
+        && request.resource.data.lineBonus <= 500
+        && request.resource.data.extras is list
+        && request.resource.data.extras.size() <= 20
+        && request.resource.data.teams is list
+        && request.resource.data.teams.size() >= 1
+        && request.resource.data.teams.size() <= 20;
+
+      // 수행 기록. 칸과 한 번만 인정하는 미션은 문서 ID가 "조_항목"이라 같은 것을 두 번 기록할 수 없다.
+      match /records/{recordId} {
+        allow read: if isAdmin() || isMember();
+        allow delete: if isAdmin();
+        allow create, update: if isAdmin()
+          && request.resource.data.keys().hasOnly(['teamId', 'kind', 'itemId', 'all', 'doneAt', 'note', 'by', 'createdAt'])
+          && request.resource.data.keys().hasAll(['teamId', 'kind', 'itemId', 'all', 'doneAt', 'note', 'by', 'createdAt'])
+          && request.resource.data.teamId is string
+          && request.resource.data.itemId is string
+          && request.resource.data.kind in ['cell', 'once', 'repeat']
+          && (request.resource.data.kind == 'repeat' || recordId == request.resource.data.teamId + '_' + request.resource.data.itemId)
+          && request.resource.data.all is bool
+          && request.resource.data.doneAt is string
+          && request.resource.data.doneAt.size() <= 40
+          && request.resource.data.note is string
+          && request.resource.data.note.size() <= 300
+          && request.resource.data.by is string
+          && request.resource.data.by.size() <= 60
+          && request.resource.data.createdAt is string;
+      }
+
+      // 조원 배정. 문서 ID는 학번이다. 부원은 자기 것만 읽어 자기 조를 안다 (다른 조의 학번은 읽지 못한다).
+      match /assignments/{studentId} {
+        allow get: if isAdmin() || (isMember() && memberSession().studentId == studentId);
+        allow list: if isAdmin();
+        allow delete: if isManager();
+        allow create, update: if isManager()
+          && studentId.matches('^[0-9]{8,10}$')
+          && request.resource.data.keys().hasOnly(['name', 'teamId'])
+          && request.resource.data.keys().hasAll(['name', 'teamId'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 30
+          && request.resource.data.teamId is string
+          && request.resource.data.teamId.size() <= 40;
+      }
+    }
+
     // 활동 기록: 운영진이 앱에서 무엇을 바꿨는지 남긴다. 조건은 src/data/activity.ts와 같다.
     // 운영진 누구나 자기 계정으로만 남기고, 회장·부회장과 관리자 계정만 읽는다. 한 번 남긴 기록은 고치거나 지울 수 없다.
     match /activity/{entryId} {
@@ -86,7 +152,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.actor is string
         && request.resource.data.actor.size() <= 60
-        && request.resource.data.area in ['명부', '가입 신청', '행사', '재고', '대여 비품', '계좌', '운영진 권한', '레시피', '회의록', '설정']
+        && request.resource.data.area in ['명부', '가입 신청', '행사', '재고', '대여 비품', '계좌', '운영진 권한', '레시피', '회의록', '빙고', '설정']
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
         && request.resource.data.text.size() <= 200;

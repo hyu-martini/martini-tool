@@ -10,8 +10,11 @@ import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, TagIcon, UserIcon } fro
 import { eventStatus, formatWhen, STATUS_LABEL, TYPE_LABEL } from '../data/events';
 import { loadMemberEvents, useMemberEvents, useMemberOverview, type MemberEventRow } from '../data/memberOverview';
 import { semesterLabel } from '../data/members';
+import { BINGO_STATUS_LABEL, bingoStore, type Bingo } from '../data/bingo';
 import { describeError } from '../data/firebase';
+import { useCached } from '../data/screenCache';
 import ThemeToggle from '../components/ThemeToggle';
+import BingoBoardPage from './BingoBoardPage';
 import EventApplyPage from './EventApplyPage';
 import MemberEquipment from './MemberEquipment';
 import Skeleton from '../components/Skeleton';
@@ -39,6 +42,7 @@ export default function MemberHome({ member, onLogout }: Props) {
       <RouteStage>
       <Routes>
         <Route path="/events" element={<EventsTab member={member} />} />
+        <Route path="/events/bingo/:id" element={<BingoBoardPage member={member} />} />
         <Route path="/events/:id" element={<EventApplyPage member={member} />} />
         <Route path="/equipment" element={<MemberEquipment member={member} />} />
         <Route path="/partners" element={<PartnersTab />} />
@@ -56,15 +60,18 @@ export default function MemberHome({ member, onLogout }: Props) {
 function EventsTab({ member }: { member: MemberSession }) {
   const [rows, setRows] = useMemberEvents(member);
   const [loadError, setLoadError] = useState('');
+  // 진행 중이거나 끝난 빙고 이벤트. 못 불러와도 행사 목록은 보여준다.
+  const [bingos, setBingos] = useCached<Bingo[]>(`member-bingos:${member.semester}`);
 
   const reload = useCallback(async () => {
     setLoadError('');
+    void bingoStore.listForMember(member.semester).then(setBingos).catch(() => {});
     try {
       setRows(await loadMemberEvents(member));
     } catch (error) {
       setLoadError(describeError(error));
     }
-  }, [member.semester, member.studentId, setRows]);
+  }, [member.semester, member.studentId, setRows, setBingos]);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -86,6 +93,28 @@ function EventsTab({ member }: { member: MemberSession }) {
           <>
             {/* 예정된 행사는 처음부터 펼쳐 두고, 지난 행사는 접어 둔다. 제목을 누르면 펼치거나 접는다.
                 예정된 행사는 하나도 없어도 구역을 보여주고, 지난 행사는 있을 때만 보여준다. */}
+            {bingos && bingos.length > 0 && (
+              <section aria-label="이벤트">
+                <h2 className="section-label">이벤트</h2>
+                <ul className="cards">
+                  {bingos.map((bingo) => (
+                    <li key={bingo.id}>
+                      <Link to={`/events/bingo/${bingo.id}`} className="card">
+                        <div className="card-top">
+                          <span className="badges">
+                            <span className={`badge ${bingo.status === 'open' ? 'accent' : ''}`}>{BINGO_STATUS_LABEL[bingo.status]}</span>
+                            <span className="badge dashed">빙고</span>
+                          </span>
+                          <ChevronIcon />
+                        </div>
+                        <strong>{bingo.title}</strong>
+                        {bingo.description && <small>{bingo.description}</small>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <details className="fold" open>
               <summary>예정된 행사 <span>{upcoming.length}</span><ChevronIcon /></summary>
               {upcoming.length > 0 ? <EventCards rows={upcoming} now={now} /> : <p className="hint flush">예정된 행사가 없습니다</p>}

@@ -8,6 +8,9 @@ import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { eventStore } from './data/events';
 import { usePendingApplicationCount } from './data/usePendingApplications';
 import ActivityPage from './pages/ActivityPage';
+import BingoBoardPage from './pages/BingoBoardPage';
+import BingoEditPage from './pages/BingoEditPage';
+import BingoListPage from './pages/BingoListPage';
 import MembersPage from './pages/MembersPage';
 import ApplicationsPage from './pages/ApplicationsPage';
 import EventsPage from './pages/EventsPage';
@@ -76,6 +79,10 @@ export default function App() {
         <Route path="/more/accounts" element={<ManagerOnly><AccountsPage /></ManagerOnly>} />
         <Route path="/more/loans" element={<LoansPage />} />
         <Route path="/more/recipes" element={<RecipesPage />} />
+        <Route path="/more/bingo" element={<BingoListPage />} />
+        <Route path="/more/bingo/new" element={<ManagerOnly back="/more/bingo"><BingoEditPage /></ManagerOnly>} />
+        <Route path="/more/bingo/:id" element={<BingoBoardPage />} />
+        <Route path="/more/bingo/:id/edit" element={<ManagerOnly back="/more/bingo"><BingoEditPage /></ManagerOnly>} />
         <Route path="/more/activity" element={<ManagerOnly><ActivityPage /></ManagerOnly>} />
         <Route path="/more/settings" element={<ManagerOnly><SettingsPage /></ManagerOnly>} />
         <Route path="*" element={<Navigate to="/members" replace />} />

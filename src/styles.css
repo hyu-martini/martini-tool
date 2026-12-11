@@ -743,6 +743,52 @@ img { -webkit-user-drag: none; }
 .activity-row time { flex-shrink: 0; width: 40px; padding-top: 2px; font-size: var(--t-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
 .activity-row .row-text strong { white-space: normal; overflow: visible; word-break: keep-all; overflow-wrap: anywhere; font-weight: 600; }
 
+/* ---------- 빙고 이벤트 ---------- */
+/* 판: 정사각형 칸을 한 변의 칸 수만큼 나란히 놓는다. 칸이 많을수록 글자를 줄인다. */
+.bingo-grid { display: grid; gap: 6px; }
+.bingo-cell { position: relative; aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 8px 4px 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--text); text-align: center; font: inherit; overflow: hidden; }
+button.bingo-cell { cursor: pointer; transition: transform .12s var(--ease), background .12s; }
+button.bingo-cell:active { transform: scale(.96); }
+.bingo-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-caption); font-weight: 600; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.bingo-detail { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-micro); color: var(--muted); }
+.bingo-points { font-size: var(--t-micro); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bingo-points em { margin-left: 2px; font-style: normal; color: var(--accent); }
+.bingo-stamp { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--surface); }
+.bingo-stamp .icon { width: 16px; height: 16px; stroke-width: 3; }
+.bingo-cell.done { border-color: var(--accent); background: var(--accent-soft); }
+.bingo-cell.done .bingo-points { color: var(--accent); }
+.bingo-cell.all { box-shadow: inset 0 0 0 2px var(--accent); }
+.bingo-grid.size-5 .bingo-cell { padding: 6px 2px 4px; border-radius: 10px; }
+.bingo-grid.size-5 .bingo-title { font-size: var(--t-micro); }
+.bingo-grid.size-5 .bingo-detail { display: none; }
+.bingo-grid.size-5 .bingo-stamp { width: 22px; height: 22px; }
+.bingo-grid + .stats { margin-top: var(--s3); }
+.bingo-desc { color: var(--muted); }
+/* 순위: 고른 조의 줄을 강조하고, 오른쪽에 점수를 크게 둔다. */
+.rank-row.on { background: var(--accent-soft); }
+.rank-points { flex-shrink: 0; font-size: var(--t-body-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rank-points small { margin-left: 1px; font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
+.row-text strong .badge { margin-left: var(--s1); }
+/* 설정: 칸·추가 미션·조를 한 줄씩. 왼쪽에 번호나 지우기 버튼, 가운데 입력칸, 오른쪽에 점수나 조원 버튼. */
+.form > .card { gap: var(--s4); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.field-help { font-size: var(--t-caption); color: var(--muted); }
+.bingo-edit { display: grid; gap: var(--s2); margin: 0 0 var(--s3); padding: 0; list-style: none; }
+.bingo-edit li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--s2); padding: var(--s2); border-radius: var(--r-card); background: var(--surface); }
+.bingo-edit-no { text-align: center; font-size: var(--t-caption); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bingo-edit .icon-button { width: 32px; height: 32px; }
+.bingo-edit .icon-button .icon { width: 16px; height: 16px; }
+.bingo-edit-text { display: grid; gap: var(--s1); min-width: 0; }
+.bingo-edit input:not([type='checkbox']) { width: 100%; min-height: 44px; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); font-size: 16px; }
+.bingo-edit input:focus { outline: none; border-color: var(--accent); }
+.bingo-edit-text input + input { min-height: 36px; font-size: var(--t-caption); }
+.bingo-edit .fee-input { width: 84px; }
+.bingo-edit .fee-input input { padding-right: 28px; }
+.bingo-edit .fee-input > span { right: var(--s3); font-size: var(--t-caption); }
+.bingo-edit-check { display: flex; align-items: center; gap: var(--s2); min-height: 32px; font-size: var(--t-caption); color: var(--muted); }
+.bingo-edit-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.option-mark.on { border-color: var(--accent); background: var(--accent); }
+
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

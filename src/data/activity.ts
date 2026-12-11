@@ -7,7 +7,7 @@ import { addDoc, collection, getDocs, limit, orderBy, query, serverTimestamp } f
 import { getDb } from './firebase';
 import { isFirebaseConfigured } from './firebaseConfig';
 
-export const AREAS = ['명부', '가입 신청', '행사', '재고', '대여 비품', '계좌', '운영진 권한', '레시피', '회의록', '설정'] as const;
+export const AREAS = ['명부', '가입 신청', '행사', '재고', '대여 비품', '계좌', '운영진 권한', '레시피', '회의록', '빙고', '설정'] as const;
 export type Area = (typeof AREAS)[number];
 
 export interface Activity {
