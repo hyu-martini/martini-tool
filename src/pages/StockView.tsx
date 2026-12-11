@@ -17,7 +17,7 @@ const LIQUID: Record<StockCategory, string> = {
 };
 
 // 병 그림. level은 0~1로, 몸통 바닥(y 134)부터 어깨(y 48)까지 액체를 채운다.
-function Bottle({ level, color }: { level: number; color: string }) {
+function Bottle({ level, color, ticks = false }: { level: number; color: string; ticks?: boolean }) {
   const id = useId();
   const shape = 'M24 4h12v30c0 6 12 10 12 22v70a8 8 0 0 1-8 8H20a8 8 0 0 1-8-8V56c0-12 12-16 12-22Z';
   return (
@@ -25,13 +25,22 @@ function Bottle({ level, color }: { level: number; color: string }) {
       <clipPath id={id}><path d={shape} /></clipPath>
       <path d={shape} className="bottle-glass" />
       <rect x="0" y={134 - Math.max(0, Math.min(1, level)) * 86} width="60" height="140" fill={color} clipPath={`url(#${id})`} className="bottle-liquid" />
+      <path d="M18 62v54" className="bottle-shine" />
+      {/* 큰 병에는 25·50·75% 눈금을 그어 높이를 맞추기 쉽게 한다. */}
+      {ticks && [0.25, 0.5, 0.75].map((mark) => <path key={mark} d={`M39 ${134 - mark * 86}h7`} className="bottle-tick" />)}
       <path d={shape} className="bottle-outline" />
       <rect x="22" y="1" width="16" height="6" rx="2" className="bottle-cap" />
     </svg>
   );
 }
 
-type Filter = 'all' | 'low' | 'empty';
+// 카드에 적는 짧은 양. 병으로 나눌 수 있으면 "8.9병"처럼 병 수로, 아니면 "1팩"처럼 적는다.
+function shortAmount(item: StockItem): string {
+  if (!bottlesOf(item)) return formatAmount(item);
+  if (item.quantity === 0) return '없음';
+  const count = item.quantity / item.size;
+  return `${count < 0.1 ? '0.1' : count.toFixed(1).replace(/\.0$/, '')}병`;
+}
 
 interface ViewProps {
   items: StockItem[];
@@ -39,30 +48,17 @@ interface ViewProps {
 }
 
 export default function StockView({ items, onOpen }: ViewProps) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const low = items.filter((item) => stockLevel(item) === 'low').length;
-  const empty = items.filter((item) => stockLevel(item) === 'empty').length;
-  // 걸러 볼 것이 없어지면(다 채워 넣은 경우) 전체로 돌아간다.
-  const active = (filter === 'low' && low === 0) || (filter === 'empty' && empty === 0) ? 'all' : filter;
 
   // 분류 순서대로 묶는다. 품목이 없는 분류는 보여주지 않는다.
   const groups = useMemo(() => {
-    const shown = items.filter((item) => active === 'all' || stockLevel(item) === active);
+    // 다 쓴 품목은 각 분류의 뒤로 보낸다. 지금 있는 것이 먼저 눈에 들어오게 하기 위해서다.
+    const shown = [...items].sort((a, b) => Number(a.quantity === 0) - Number(b.quantity === 0));
     return STOCK_CATEGORIES.map((category) => ({ category, items: shown.filter((item) => item.category === category) })).filter((g) => g.items.length > 0);
-  }, [items, active]);
+  }, [items]);
 
   return (
     <>
-      {low + empty > 0 && (
-        <div className="segmented stock-filter" role="radiogroup" aria-label="재고 걸러 보기">
-          {([['all', `전체 ${items.length}`], ['low', `부족 ${low}`], ['empty', `소진 ${empty}`]] as [Filter, string][]).map(([value, label]) => (
-            <label key={value}>
-              <input type="radio" name="stock-filter" checked={active === value} onChange={() => setFilter(value)} disabled={(value === 'low' && low === 0) || (value === 'empty' && empty === 0)} />
-              <span>{label}</span>
-            </label>
-          ))}
-        </div>
-      )}
+
       {groups.map((group) => (
         <section key={group.category} aria-label={group.category}>
           <h2 className="section-label">{group.category} {group.items.length}</h2>
@@ -73,17 +69,15 @@ export default function StockView({ items, onOpen }: ViewProps) {
               return (
                 <li key={item.id}>
                   <button type="button" className={`stock-card is-${level}`} onClick={() => onOpen(item)}>
-                    {bottles ? (
-                      <Bottle level={bottles.level} color={LIQUID[item.category]} />
-                    ) : (
-                      <span className="count-tile" aria-hidden="true"><b>{item.quantity.toLocaleString('ko-KR')}</b>{item.unit}</span>
-                    )}
-                    <span className="row-text">
-                      <strong>{item.name}</strong>
-                      <small>{describeStock(item)}</small>
-                      {level === 'empty' && <span className="badge alert-soft">소진</span>}
-                      {level === 'low' && <span className="badge warn-soft">부족</span>}
+                    {level === 'empty' && <span className="stock-flag alert-soft">소진</span>}
+                    {level === 'low' && <span className="stock-flag warn-soft">부족</span>}
+                    <span className="stock-art" aria-hidden="true">
+                      {bottles ? <Bottle level={bottles.level} color={LIQUID[item.category]} /> : <span className="count-tile"><b>{item.quantity.toLocaleString('ko-KR')}</b>{item.unit}</span>}
+                      {/* 따지 않은 새 병이 더 있으면 병 옆에 개수를 붙인다. */}
+                      {bottles && bottles.spare > 0 && <span className="spare">+{bottles.spare}</span>}
                     </span>
+                    <strong>{item.name}</strong>
+                    <small>{shortAmount(item)}</small>
                   </button>
                 </li>
               );
@@ -218,11 +212,16 @@ function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
             onPointerCancel={() => { dragging.current = false; }}
             onKeyDown={keys}
           >
-            <Bottle level={bottles.level} color={LIQUID[item.category]} />
+            <Bottle level={bottles.level} color={LIQUID[item.category]} ticks />
           </div>
           <div className="level-side">
             <p className="level-percent"><b>{percent}</b>%</p>
-            <div className="stepper" role="group" aria-label="새 병 개수">
+            <div className="stock-stepper" role="group" aria-label="지금 병에 남은 양">
+              <button type="button" onClick={() => setLevel(bottles.level - 0.1)} disabled={bottles.level === 0} aria-label="10% 줄이기">−</button>
+              <span><small>지금 병</small><b>10%씩</b></span>
+              <button type="button" onClick={() => setLevel(Math.floor(bottles.level * 10 + 1.0001) / 10)} disabled={bottles.level === 1} aria-label="10% 늘리기">+</button>
+            </div>
+            <div className="stock-stepper" role="group" aria-label="새 병 개수">
               <button type="button" onClick={() => setSpare(bottles.spare - 1)} disabled={bottles.spare === 0} aria-label="새 병 하나 빼기">−</button>
               <span><small>새 병</small><b>{bottles.spare}</b></span>
               <button type="button" onClick={() => setSpare(bottles.spare + 1)} aria-label="새 병 하나 더하기">+</button>
@@ -231,7 +230,7 @@ function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
           </div>
         </div>
       ) : (
-        <div className="stepper large" role="group" aria-label="남은 양">
+        <div className="stock-stepper large" role="group" aria-label="남은 양">
           <button type="button" onClick={() => setQuantity((q) => Math.max(0, q - step))} disabled={quantity === 0} aria-label={`${step}${item.unit} 빼기`}>−</button>
           <span><b>{quantity.toLocaleString('ko-KR')}</b><small>{item.unit}</small></span>
           <button type="button" onClick={() => setQuantity((q) => Math.min(1000000, q + step))} aria-label={`${step}${item.unit} 더하기`}>+</button>
