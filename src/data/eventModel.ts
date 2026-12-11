@@ -32,6 +32,8 @@ export interface ClubEvent {
   fee: string; // 참가비 안내 (예: "5,000원"). 비어 있으면 무료
   account: string; // 입금 계좌 안내
   status: StoredStatus;
+  // 부원 화면의 행사 목록에서 숨길지. 숨겨도 링크로는 열고 신청할 수 있고, 신청한 부원에게는 목록에 보인다.
+  hidden: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -73,7 +75,7 @@ export interface EventStore {
   apply(event: ClubEvent, input: ApplicantInput): Promise<void>;
   cancel(event: ClubEvent, input: ApplicantInput): Promise<void>; // 취소 마감 전까지 본인이 직접 취소
   // 로그인한 부원 (부원 화면의 행사 탭)
-  listForMember(semester: string): Promise<ClubEvent[]>; // 초안을 뺀 그 학기의 행사
+  listForMember(semester: string): Promise<ClubEvent[]>; // 초안을 뺀 그 학기의 행사. 숨긴 행사도 들어 있으니 화면에서 visibleToMember로 거른다
   myApplication(event: ClubEvent, studentId: string): Promise<EventApplication | null>; // 내 신청. 없으면 null
   // 운영진만
   list(semester: string): Promise<EventSummary[]>;
@@ -108,6 +110,11 @@ export function eventStatus(event: Pick<ClubEvent, 'status' | 'opensAt' | 'close
   if (event.endsAt <= now) return 'completed';
   if (event.closesAt <= now) return 'closed';
   return event.opensAt > now ? 'scheduled' : 'open';
+}
+
+// 부원 화면의 행사 목록에 보일지. 숨긴 행사는 이미 신청한 부원에게만 보인다.
+export function visibleToMember(event: Pick<ClubEvent, 'hidden'>, applied: boolean): boolean {
+  return !event.hidden || applied;
 }
 
 // 부원이 직접 취소할 수 있는 때인지. 초안과 취소된 행사는 대상이 아니다.
@@ -146,6 +153,7 @@ export function cleanEventInput(input: EventInput): EventFields {
     fee: input.fee.trim(),
     account: input.account.trim(),
     status: input.status,
+    hidden: input.hidden === true,
   };
   if (!/^\d{4}-[12]$/.test(clean.semester)) throw new Error('학기를 확인해 주세요.');
   if (!clean.title) throw new Error('행사 이름을 입력해 주세요.');

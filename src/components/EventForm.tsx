@@ -47,12 +47,13 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
       capacity: String(event?.capacity ?? 20),
       fee: event?.fee ?? '',
       account: event?.account ?? '',
+      hidden: event?.hidden ?? false,
     };
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const set = (key: Exclude<keyof typeof form, 'hidden'>) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -74,6 +75,7 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         capacity: Number(form.capacity),
         fee: form.fee,
         account: form.account,
+        hidden: form.hidden,
         // 상태를 고르는 칸은 없다. 만들면 바로 공개되고, 예전에 초안으로 둔 행사도 저장하면 공개된다.
         // 이미 취소된 행사만 취소 상태를 유지한다.
         status: event?.status === 'cancelled' ? 'cancelled' : 'open',
@@ -144,6 +146,14 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
           <span>안내</span>
           <textarea value={form.description} onChange={set('description')} rows={4} maxLength={2000} placeholder="내용, 준비물, 취소 방법 등" />
         </label>
+
+        <div className="switch-row">
+          <div className="row-text">
+            <strong>부원 행사 목록에서 숨기기</strong>
+            <small>{form.hidden ? '링크를 받은 부원과 이미 신청한 부원만 볼 수 있습니다' : '부원 화면의 행사 목록에 보입니다'}</small>
+          </div>
+          <button type="button" role="switch" aria-checked={form.hidden} aria-label="부원 행사 목록에서 숨기기" className="switch" onClick={() => setForm((f) => ({ ...f, hidden: !f.hidden }))}><span /></button>
+        </div>
 
         {event && onRemoved && (removing ? (
           <div className="confirm">

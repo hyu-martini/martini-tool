@@ -103,6 +103,7 @@ export default function EventDetailPage() {
             <span className="badges">
               <span className={`badge ${status === 'open' ? 'accent' : ''}`}>{STATUS_LABEL[status]}</span>
               <span className="badge dashed">{TYPE_LABEL[event.type]}</span>
+              {event.hidden && <span className="badge">숨김</span>}
             </span>
           </div>
           <strong className="event-title">{event.title}</strong>

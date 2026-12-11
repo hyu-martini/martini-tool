@@ -22,7 +22,7 @@ function seed(): State {
   const at = new Date(now).toISOString();
   // 오늘 기준 며칠 뒤(앞)의 저녁 7시
   const evening = (days: number) => new Date(now + days * DAY).setHours(19, 0, 0, 0);
-  const base = { semester, description: '', fee: '', account: '', status: 'open' as const, createdAt: at, updatedAt: at };
+  const base = { semester, description: '', fee: '', account: '', status: 'open' as const, hidden: false, createdAt: at, updatedAt: at };
   const events: ClubEvent[] = [
     {
       ...base, id: 'seed-class', title: '칵테일 교육: 사워 계열', type: 'class', location: '학생회관 304호',
@@ -70,9 +70,9 @@ function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      // 취소 마감이 생기기 전에 저장된 행사는 신청 마감과 같은 것으로 본다.
+      // 취소 마감이 생기기 전에 저장된 행사는 신청 마감과 같은 것으로, 숨김 설정이 없으면 보이는 것으로 본다.
       const saved = JSON.parse(raw) as State;
-      return { ...saved, events: saved.events.map((e) => ({ ...e, cancelUntil: e.cancelUntil ?? e.closesAt })) };
+      return { ...saved, events: saved.events.map((e) => ({ ...e, cancelUntil: e.cancelUntil ?? e.closesAt, hidden: e.hidden === true })) };
     }
   } catch {
     // 저장소를 읽을 수 없으면 가상 데이터로 시작한다.

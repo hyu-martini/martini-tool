@@ -35,6 +35,7 @@ function toEvent(semester: string, id: string, data: DocumentData): ClubEvent {
     fee: data.fee ?? '',
     account: data.account ?? '',
     status: data.status ?? 'draft',
+    hidden: data.hidden === true,
     createdAt: data.createdAt ?? '',
     updatedAt: data.updatedAt ?? '',
   };

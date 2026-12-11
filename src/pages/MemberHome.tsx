@@ -6,7 +6,7 @@ import Sheet from '../components/Sheet';
 import TabBar, { type Tab } from '../components/TabBar';
 import { useToast } from '../components/Toast';
 import { BoxIcon, CalendarIcon, ChevronIcon, TagIcon, UserIcon } from '../components/icons';
-import { canCancel, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ClubEvent, type EventApplication } from '../data/events';
+import { canCancel, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, visibleToMember, type ClubEvent, type EventApplication } from '../data/events';
 import { describeError } from '../data/firebase';
 import { semesterLabel } from '../data/members';
 import MemberEquipment from './MemberEquipment';
@@ -57,8 +57,9 @@ function EventsTab({ member }: { member: MemberSession }) {
     setLoadError('');
     try {
       const events = await eventStore.listForMember(member.semester);
-      // 내 신청 여부는 못 읽어도 행사 목록은 보여준다.
-      setRows(await Promise.all(events.map(async (event) => ({ event, mine: await eventStore.myApplication(event, member.studentId).catch(() => null) }))));
+      // 내 신청 여부는 못 읽어도 행사 목록은 보여준다. 숨긴 행사는 내가 신청한 것만 남긴다.
+      const all = await Promise.all(events.map(async (event) => ({ event, mine: await eventStore.myApplication(event, member.studentId).catch(() => null) })));
+      setRows(all.filter((row) => visibleToMember(row.event, row.mine !== null)));
     } catch (error) {
       setLoadError(describeError(error));
     }
