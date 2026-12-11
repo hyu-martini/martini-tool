@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
+import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { BackIcon, ChevronIcon } from '../components/icons';
+import { ChevronIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
 import { describeError } from '../data/firebase';
 import { LEVEL_LABEL, staffStore, TITLES, type Account, type Level, type Title } from '../data/staff';
@@ -33,15 +34,7 @@ export default function StaffPage() {
 
   return (
     <>
-      <header className="page-header">
-        <Link to="/more" className="back"><BackIcon />더보기</Link>
-        <div className="page-title">
-          <h1>
-            임원 권한
-            {accounts && <span className="title-count"><span className="sr-only">, 임원 </span>{staff.length}<span className="sr-only">명</span></span>}
-          </h1>
-        </div>
-      </header>
+      <PageHeader title="임원 권한" back={{ to: '/more', label: '더보기' }} count={accounts ? staff.length : null} countUnit="명" />
 
       <main className="content">
         {loadError ? (

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { BackIcon, CheckIcon, ChevronIcon, CopyIcon, UsersIcon } from '../components/icons';
+import { CheckIcon, ChevronIcon, CopyIcon, UsersIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { JOIN_CHANGED, joinLink, joinStore, type Application, type JoinForm } from '../data/join';
 import { formatPhone } from '../data/members';
@@ -56,16 +57,13 @@ export default function ApplicationsPage() {
 
   return (
     <>
-      <header className="page-header">
-        <Link to="/more" className="back"><BackIcon />더보기</Link>
-        <div className="page-title">
-          <h1>
-            가입 신청
-            {applications && <span className="title-count"><span className="sr-only">, 전체 </span>{applications.length}<span className="sr-only">건</span></span>}
-          </h1>
-          <span className="badge">{semester}학기</span>
-        </div>
-      </header>
+      <PageHeader
+        title="가입 신청"
+        back={{ to: '/more', label: '더보기' }}
+        count={applications?.length ?? null}
+        countUnit="건"
+        action={<span className="badge">{semester}학기</span>}
+      />
 
       <main className="content">
         {loadError ? (

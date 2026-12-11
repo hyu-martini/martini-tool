@@ -63,33 +63,30 @@ export default function MembersPage() {
 
   return (
     <>
-      <PageHeader
-        title="부원 명부"
-        count={members?.length ?? null}
-        countUnit="명"
-        action={
+      <PageHeader title="부원 명부">
+        <div className="header-row">
+          <div className="search">
+            <SearchIcon />
+            <input
+              type="search"
+              enterKeyHint="search"
+              placeholder="이름, 학번, 학과"
+              aria-label="부원 검색"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {searching && (
+              <button type="button" className="icon-button" onClick={() => setQuery('')} aria-label="검색어 지우기"><CloseIcon /></button>
+            )}
+          </div>
+          {/* 학기와 그 학기의 전체 인원. 눌러서 학기를 바꾼다. */}
           <label className="chip-select">
-            <span>{semester}학기</span>
+            <span>{semester}{members && ` · ${members.length}명`}</span>
             <ChevronIcon />
             <select aria-label="학기 선택" value={semester} onChange={(e) => setSemester(e.target.value)}>
               {semesters.map((term) => <option key={term} value={term}>{term}학기</option>)}
             </select>
           </label>
-        }
-      >
-        <div className="search">
-          <SearchIcon />
-          <input
-            type="search"
-            enterKeyHint="search"
-            placeholder="이름, 학번, 학과"
-            aria-label="부원 검색"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {searching && (
-            <button type="button" className="icon-button" onClick={() => setQuery('')} aria-label="검색어 지우기"><CloseIcon /></button>
-          )}
         </div>
       </PageHeader>
 

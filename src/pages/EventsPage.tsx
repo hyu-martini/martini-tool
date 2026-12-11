@@ -11,8 +11,9 @@ const events = [
 export default function EventsPage() {
   return (
     <>
-      <PageHeader title="행사" dummy />
+      <PageHeader title="행사" />
       <main className="content">
+        <p className="dummy-note"><span className="badge dashed">더미 화면</span> 구성만 보여주는 가짜 자료입니다.</p>
         <ul className="cards">
           {events.map((event) => (
             <li key={event.title} className="card">

@@ -12,8 +12,9 @@ const items = [
 export default function EquipmentPage() {
   return (
     <>
-      <PageHeader title="비품" dummy />
+      <PageHeader title="비품" />
       <main className="content">
+        <p className="dummy-note"><span className="badge dashed">더미 화면</span> 구성만 보여주는 가짜 자료입니다.</p>
         <ul className="list">
           {items.map((item) => (
             <li key={item.name}>
