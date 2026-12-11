@@ -7,6 +7,10 @@
  * - 글자 대비는 WCAG AA(4.5:1) 이상
  * - 주요 동작은 엄지가 닿는 화면 아래쪽에 둔다
  * - 기기의 밝은/어두운 테마와 "동작 줄이기" 설정을 따른다
+ *
+ * 밝은 채움색(금색 버튼, 진행 막대, 빨간 점 등)은 background-color 대신
+ * linear-gradient(색, 색)으로 지정한다. 삼성 인터넷의 강제 다크 모드가
+ * 밝은 배경색을 어둡게 바꾸는데, 그라디언트는 바꾸지 않기 때문이다.
  */
 
 :root {
@@ -155,7 +159,7 @@ button.row:active { background: var(--raised); }
 .card-top .icon { width: 18px; height: 18px; opacity: .7; }
 .card strong { font-size: var(--t-body-lg); font-weight: 600; letter-spacing: -.01em; }
 .meter { height: 6px; margin: var(--s2) 0 2px; border-radius: 3px; background: var(--raised); overflow: hidden; }
-.meter span { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+.meter span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(var(--primary), var(--primary)); }
 
 .dev-box { margin-top: var(--s5); padding: var(--s4); border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: var(--s3); }
 .dev-box h2 { font-size: var(--t-caption); color: var(--accent); }
@@ -166,8 +170,8 @@ button.row:active { background: var(--raised); }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 52px; padding: 0 var(--s5); border-radius: var(--r-md); border: 0; background: var(--raised); font-size: var(--t-body-lg); font-weight: 600; transition: transform .12s var(--ease), filter .12s; }
 .button:active { transform: scale(.98); filter: brightness(.95); }
 .button:disabled { opacity: .5; }
-.button.primary { background: var(--primary); color: var(--on-primary); }
-.button.danger { background: var(--danger); color: #fff; }
+.button.primary { background: linear-gradient(var(--primary), var(--primary)); color: var(--on-primary); }
+.button.danger { background: linear-gradient(var(--danger), var(--danger)); color: #fff; }
 .button.danger-text { background: none; color: var(--danger); }
 .button.quiet { background: none; color: var(--muted); font-size: var(--t-body); font-weight: 500; min-height: 44px; }
 .button.small { min-height: 44px; padding: 0 var(--s4); font-size: var(--t-body); border-radius: var(--r-sm); }
@@ -178,7 +182,7 @@ button.row:active { background: var(--raised); }
 .actions .button.narrow { flex: 0 0 auto; }
 
 /* 주요 동작: 엄지가 닿는 오른쪽 아래. 글자를 함께 보여준다. */
-.fab { position: fixed; z-index: 15; right: max(var(--s4), calc(50vw - 240px + var(--s4))); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--s4)); height: 56px; padding: 0 var(--s5) 0 var(--s4); display: inline-flex; align-items: center; gap: var(--s2); border: 0; border-radius: var(--r-full); background: var(--primary); color: var(--on-primary); font-size: var(--t-body-lg); font-weight: 700; box-shadow: var(--shadow); transition: transform .12s var(--ease); }
+.fab { position: fixed; z-index: 15; right: max(var(--s4), calc(50vw - 240px + var(--s4))); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--s4)); height: 56px; padding: 0 var(--s5) 0 var(--s4); display: inline-flex; align-items: center; gap: var(--s2); border: 0; border-radius: var(--r-full); background: linear-gradient(var(--primary), var(--primary)); color: var(--on-primary); font-size: var(--t-body-lg); font-weight: 700; box-shadow: var(--shadow); transition: transform .12s var(--ease); }
 .fab:active { transform: scale(.96); }
 .fab .icon { stroke-width: 2.2; }
 
@@ -190,7 +194,7 @@ button.row:active { background: var(--raised); }
 .tab.active .tab-icon { background: var(--accent-soft); color: var(--accent); }
 
 /* ---------- 토스트 ---------- */
-.toast { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--tabbar) + var(--safe-bottom) + 84px); transform: translateX(-50%); max-width: calc(min(100vw, 480px) - 32px); padding: var(--s3) var(--s4); border-radius: var(--r-full); background: var(--text); color: var(--bg); font-size: var(--t-body); font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); animation: toast-in .25s var(--ease); pointer-events: none; }
+.toast { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--tabbar) + var(--safe-bottom) + 84px); transform: translateX(-50%); max-width: calc(min(100vw, 480px) - 32px); padding: var(--s3) var(--s4); border-radius: var(--r-full); background: linear-gradient(var(--text), var(--text)); color: var(--bg); font-size: var(--t-body); font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); animation: toast-in .25s var(--ease); pointer-events: none; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 /* ---------- 아래에서 올라오는 시트 ---------- */
@@ -246,9 +250,9 @@ button.row:active { background: var(--raised); }
 a.row { text-decoration: none; }
 a.row:active { background: var(--raised); }
 /* 처리할 일이 있음을 알리는 빨간 표시 */
-.badge.alert { min-width: 24px; padding: 6px; text-align: center; background: var(--alert); color: #fff; font-variant-numeric: tabular-nums; }
+.badge.alert { min-width: 24px; padding: 6px; text-align: center; background: linear-gradient(var(--alert), var(--alert)); color: #fff; font-variant-numeric: tabular-nums; }
 .tab-icon { position: relative; }
-.dot { position: absolute; top: 2px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--surface); }
+.dot { position: absolute; top: 2px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: linear-gradient(var(--alert), var(--alert)); box-shadow: 0 0 0 2px var(--surface); }
 
 /* ---------- 임원 권한 ---------- */
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -271,8 +275,8 @@ a.row:active { background: var(--raised); }
 .switch { position: relative; flex-shrink: 0; width: 52px; height: 32px; padding: 0; border: 0; border-radius: var(--r-full); background: var(--line); transition: background .2s var(--ease); }
 /* 누르는 영역을 44px로 넓힌다. */
 .switch::before { content: ''; position: absolute; inset: -6px 0; }
-.switch span { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: transform .2s var(--ease); }
-.switch[aria-checked='true'] { background: var(--accent); }
+.switch span { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(#fff, #fff); box-shadow: 0 1px 3px #0005; transition: transform .2s var(--ease); }
+.switch[aria-checked='true'] { background: linear-gradient(var(--accent), var(--accent)); }
 .switch[aria-checked='true'] span { transform: translateX(20px); }
 .link-box { margin-top: var(--s3); padding: var(--s3); border-radius: var(--r-sm); background: var(--bg); font-size: var(--t-caption); color: var(--muted); word-break: break-all; user-select: all; }
 .result-count.spaced { padding-top: var(--s5); }
@@ -280,7 +284,7 @@ a.row:active { background: var(--raised); }
 .check-row { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 64px; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-md); background: none; text-align: left; transition: border-color .15s, background .15s; }
 .check-row.on { border-color: var(--accent); background: var(--accent-soft); }
 .check-box { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border-radius: 8px; border: 2px solid var(--muted); color: var(--surface); }
-.check-row.on .check-box { border-color: var(--accent); background: var(--accent); }
+.check-row.on .check-box { border-color: var(--accent); background: linear-gradient(var(--accent), var(--accent)); }
 .check-box .icon { width: 18px; height: 18px; stroke-width: 2.6; }
 .detail a { color: var(--accent); text-decoration: none; }
 
