@@ -396,29 +396,33 @@ a.card:active { background: var(--raised); }
 .form-note { text-align: center; font-size: var(--t-caption); color: var(--muted); }
 
 /* ---------- 로그인 · 권한 안내 ---------- */
-/* 첫 화면(로그인). 위쪽에 은은한 금빛, 가운데에 앱 아이콘과 이름, 그 아래 한 덩어리로 묶은 입력 두 칸. */
-.login { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s8); padding: calc(var(--safe-top) + var(--s8)) var(--s6) calc(var(--safe-bottom) + var(--s6)); overflow: hidden; }
-.login-glow { position: absolute; inset: 0 0 auto; height: 62%; background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--primary) 34%, transparent), transparent 70%); pointer-events: none; }
-.login > :not(.login-glow) { position: relative; }
-.login-brand { display: flex; flex-direction: column; align-items: center; gap: var(--s1); text-align: center; animation: login-in .7s var(--ease) both; }
-.login-brand img { margin-bottom: var(--s4); border-radius: 22px; box-shadow: 0 12px 32px #0000002e, 0 0 0 1px #ffffff14; }
-.login-brand h1 { font-size: 34px; font-weight: 800; letter-spacing: -.04em; line-height: 1.15; }
-.login-brand p { font-size: var(--t-micro); font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
-.login-form { display: grid; gap: var(--s3); animation: login-in .7s var(--ease) .08s both; }
-.login-fields { border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 8px 24px #0000000f; overflow: hidden; transition: box-shadow .15s; }
-.login-fields:focus-within { box-shadow: 0 0 0 1.5px var(--accent), 0 8px 24px #0000000f; }
-.login-fields label { display: flex; align-items: center; gap: var(--s3); min-height: 58px; padding: 0 var(--s4); }
-.login-fields label + label { box-shadow: inset 0 1px 0 var(--line); }
-.login-fields span { flex-shrink: 0; width: 40px; font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
-/* 16px 미만이면 iOS가 입력 시 화면을 확대한다. */
-.login-fields input { flex: 1; min-width: 0; height: 58px; padding: 0; border: 0; background: none; outline: none; font-size: 17px; font-weight: 500; color: var(--text); }
-.login-form .button { min-height: 56px; border-radius: var(--r-lg); }
-.login-form .error { text-align: center; }
-.login-foot { position: absolute !important; left: 0; right: 0; bottom: calc(var(--safe-bottom) + var(--s5)); text-align: center; font-size: var(--t-micro); color: var(--muted); animation: login-in .7s var(--ease) .16s both; }
-@keyframes login-in { from { opacity: 0; transform: translateY(14px); } }
-/* 키보드가 올라와 화면이 낮아지면 아래 문구를 숨겨 입력칸과 겹치지 않게 한다. */
-@media (max-height: 560px) { .login-foot { display: none; } .login { gap: var(--s5); } .login-brand img { width: 56px; height: 56px; margin-bottom: var(--s2); } }
+/* 첫 화면(로그인). 요즘 앱의 방식대로: 왼쪽 정렬된 큰 안내 문장, 칸 이름이 위로 올라가는 채워진 입력칸,
+   화면 맨 아래에 붙은 큰 버튼. 높이는 LoginPage가 키보드를 뺀 보이는 높이로 맞춘다. */
+.login { display: flex; flex-direction: column; height: 100dvh; background: var(--surface); }
+.login-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s3); padding: calc(var(--safe-top) + var(--s5)) var(--s6) var(--s4); }
+.login-brand { display: flex; align-items: center; gap: var(--s2); animation: login-in .6s var(--ease) both; }
+.login-brand img { border-radius: 10px; }
+.login-brand strong { font-size: var(--t-body-lg); font-weight: 800; letter-spacing: -.02em; }
+.login h1 { margin: var(--s8) 0 var(--s5); font-size: 28px; font-weight: 800; letter-spacing: -.04em; line-height: 1.32; animation: login-in .6s var(--ease) .05s both; }
 
+/* 칸 이름이 칸 안에 있다가, 누르거나 글자가 들어가면 작아지며 위로 올라간다. */
+.float-field { position: relative; display: block; animation: login-in .6s var(--ease) .1s both; }
+.float-field + .float-field { animation-delay: .15s; }
+/* 16px 미만이면 iOS가 입력 시 화면을 확대한다. */
+.float-field input { width: 100%; height: 64px; padding: 24px var(--s4) 6px; border: 1.5px solid transparent; border-radius: var(--r-md); background: var(--raised); outline: none; font-size: 18px; font-weight: 600; color: var(--text); transition: border-color .15s, background .15s; }
+.float-field input:focus { border-color: var(--accent); background: var(--surface); }
+.float-field span { position: absolute; left: var(--s4); top: 21px; font-size: 17px; color: var(--muted); pointer-events: none; transform-origin: left top; transition: transform .16s var(--ease), color .16s; }
+.float-field input:focus + span, .float-field input:not(:placeholder-shown) + span { transform: translateY(-11px) scale(.74); }
+.float-field input:focus + span { color: var(--accent); }
+
+.login .error { margin-top: var(--s1); }
+.login-cta { padding: var(--s3) var(--s6) calc(var(--safe-bottom) + var(--s4)); background: var(--surface); }
+.login-cta .button { width: 100%; min-height: 58px; border-radius: var(--r-lg); font-size: 18px; transition: background .2s, color .2s, opacity .2s, transform .12s var(--ease); }
+/* 두 칸을 다 채우기 전에는 버튼을 흐리게 둔다. */
+.login-cta .button:disabled { background: var(--raised); color: var(--muted); opacity: 1; }
+@keyframes login-in { from { opacity: 0; transform: translateY(12px); } }
+/* 키보드가 올라와 화면이 낮아지면 위쪽 여백을 줄여 입력칸과 버튼이 한 화면에 들어오게 한다. */
+@media (max-height: 520px) { .login h1 { margin: var(--s4) 0 var(--s3); font-size: 22px; } .login-body { padding-top: calc(var(--safe-top) + var(--s3)); } }
 .gate { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s3); padding: calc(var(--safe-top) + var(--s8)) var(--s6) calc(var(--safe-bottom) + var(--s8)); }
 .gate h1 { font-size: var(--t-title); font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
 .gate > p { line-height: 1.6; color: var(--muted); }
