@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { JOIN_CHANGED, joinStore } from './data/join';
@@ -42,6 +42,11 @@ export default function App() {
   const { pathname } = useLocation();
   const active = tabs.findIndex((tab) => pathname === tab.to || pathname.startsWith(tab.to + '/'));
 
+  // 선택 표시가 어느 쪽으로 가는지. 가는 쪽 가장자리를 먼저 움직이는 데 쓴다.
+  const previous = useRef(active);
+  const direction = active >= previous.current ? 'forward' : 'back';
+  useEffect(() => { previous.current = active; }, [active]);
+
   return (
     <div className="app">
       <Routes>
@@ -54,8 +59,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
       <nav className="tabbar" aria-label="주요 메뉴" style={{ '--tabs': tabs.length, '--index': Math.max(active, 0) } as CSSProperties}>
-        {/* key가 바뀔 때마다 안쪽 요소가 새로 만들어져 늘어나는 애니메이션이 다시 재생된다. */}
-        {active >= 0 && <span className="tab-indicator" aria-hidden="true"><span key={active} /></span>}
+        {active >= 0 && <span className="tab-indicator" data-dir={direction} aria-hidden="true" />}
         {tabs.map(({ to, label, icon: Icon }) => {
           const alert = to === '/more' && pending;
           return (

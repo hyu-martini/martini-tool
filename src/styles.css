@@ -198,20 +198,20 @@ button.row:active { background: var(--raised); }
 .tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: var(--t-micro); font-weight: 500; color: var(--muted); text-decoration: none; transition: color .25s; }
 .tab-icon { display: grid; place-items: center; }
 .tab.active { color: var(--accent); font-weight: 700; }
-/* 선택된 탭의 배경. 아이콘과 글자를 함께 덮고, 탭을 옮기면 그쪽으로 미끄러진다.
-   바깥 요소가 위치를 옮기고(탄성 있게 살짝 지나쳤다 돌아옴), 안쪽 요소가 출발할 때 늘어났다 도착하며 눌린다. */
-.tab-indicator { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--tabs)); transform: translateX(calc(var(--index) * 100%)); transition: transform .55s cubic-bezier(.34, 1.4, .64, 1); pointer-events: none; }
-.tab-indicator span { display: block; width: 100%; height: 100%; border-radius: var(--r-full); background: var(--accent-soft); animation: tab-squish .55s var(--ease); }
-@keyframes tab-squish {
-  0% { transform: scale(1); }
-  30% { transform: scale(1.22, .8); }
-  62% { transform: scale(.92, 1.08); }
-  82% { transform: scale(1.03, .98); }
-  100% { transform: scale(1); }
+/* 선택된 탭의 배경. 아이콘과 글자를 함께 덮고, 탭을 옮기면 그쪽으로 흘러간다.
+   가는 쪽 가장자리가 먼저 나가고 반대쪽 가장자리가 늦게 따라와서, 이동하는 동안 끈적하게 늘어났다가 모인다.
+   도착 지점을 지나치지 않는다. 방향(data-dir)은 App.tsx가 정한다. */
+.tab-indicator {
+  --step: calc((100% - 12px) / var(--tabs));
+  --lead: .34s cubic-bezier(.25, .8, .25, 1);
+  --trail: .62s cubic-bezier(.6, 0, .2, 1) .05s;
+  position: absolute; top: 6px; bottom: 6px;
+  left: calc(6px + var(--index) * var(--step));
+  right: calc(6px + (var(--tabs) - 1 - var(--index)) * var(--step));
+  border-radius: var(--r-full); background: var(--accent-soft); pointer-events: none;
 }
-@supports (transition-timing-function: linear(0, 1)) {
-  .tab-indicator { transition: transform .7s linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1); }
-}
+.tab-indicator[data-dir='forward'] { transition: right var(--lead), left var(--trail); }
+.tab-indicator[data-dir='back'] { transition: left var(--lead), right var(--trail); }
 
 /* ---------- 토스트 ---------- */
 .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--tabbar) + var(--safe-bottom) + 84px); transform: translateX(-50%); max-width: calc(min(100vw, 480px) - 32px); padding: var(--s3) var(--s4); border-radius: var(--r-full); background: var(--text); color: var(--bg); font-size: var(--t-body); font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); animation: toast-in .25s var(--ease); pointer-events: none; }
