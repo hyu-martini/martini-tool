@@ -48,3 +48,13 @@ http://localhost:5173 에서 연다. `npm run build`는 타입 검사 후 `dist/
 | `src/components/` | 시트, 상단 영역, 아이콘 |
 | `src/data/` | 데이터 계층 |
 | `src/styles.css` | 스타일 |
+
+## 권한 규칙 검사
+
+`firestore.rules`가 직책별로 되는 일과 안 되는 일을 제대로 가르는지 `tests/rules.test.mjs`가 검사한다. 규칙을 고치면 배포 전에 돌린다.
+
+```
+npm run test:rules
+```
+
+Firestore 에뮬레이터에서 돌기 때문에 Java(17 이상)가 PATH에 있어야 한다. 운영 자료는 건드리지 않는다.
