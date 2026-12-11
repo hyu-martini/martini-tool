@@ -14,9 +14,8 @@ const DAY = 86400000;
 const digits = (value: string) => value.replace(/\D/g, '');
 
 // 운영진의 대여 비품 화면. 비품과 대여 기록을 실시간으로 지켜본다.
-//   gear: 지금 누가 무엇을 빌리고 있는지와 비품 목록
-//   log:  반납된 것까지 포함한 전체 대여 기록
-export default function GearView({ view }: { view: 'gear' | 'log' }) {
+// 위에서부터 지금 빌려 간 사람, 비품 목록, 그리고 접어 둔 지난 대여 기록 순이다.
+export default function GearView() {
   const [gear, setGear] = useState<GearItem[] | null>(null);
   const [loans, setLoans] = useState<GearLoan[] | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -46,25 +45,14 @@ export default function GearView({ view }: { view: 'gear' | 'log' }) {
   if (gear === null || loans === null) return <div className="empty" role="status"><p>불러오는 중</p></div>;
 
   const active = loans.filter((l) => l.status === 'borrowed');
-  const overdue = active.filter((l) => isOverdue(l)).length;
+  const returned = loans.filter((l) => l.status === 'returned');
   const selectedGear = openGear && openGear !== 'new' ? gear.find((g) => g.id === openGear) ?? null : null;
   const selectedLoan = openLoan ? loans.find((l) => l.id === openLoan) ?? null : null;
   const lendingGear = lending ? gear.find((g) => g.id === lending) ?? null : null;
 
   return (
     <>
-      {view === 'log' ? (
-        loans.length === 0 ? (
-          <div className="empty"><strong>대여 기록이 없습니다</strong><p>부원이 비품을 빌리면 여기에 남습니다.</p></div>
-        ) : (
-          <>
-            <p className="list-note">전체 {loans.length}건 · 대여 중 {active.length}건{overdue > 0 && ` · 반납 지남 ${overdue}건`}</p>
-            <LoanList loans={loans} onSelect={setOpenLoan} showItem />
-          </>
-        )
-      ) : (
-        <>
-          <section aria-label="지금 대여 중">
+      <section aria-label="지금 대여 중">
             <h2 className="section-label">지금 대여 중 {active.length}</h2>
             {active.length === 0 ? <p className="hint flush">빌려 간 비품이 없습니다.</p> : <LoanList loans={active} onSelect={setOpenLoan} showItem />}
           </section>
@@ -98,11 +86,17 @@ export default function GearView({ view }: { view: 'gear' | 'log' }) {
             )}
           </section>
 
-          <div className="fab-stack">
-            <button type="button" className="fab" onClick={() => setOpenGear('new')} aria-label="대여 비품 추가"><PlusIcon /></button>
-          </div>
-        </>
+      {/* 반납이 끝난 기록. 대여 중인 것은 맨 위에 이미 있으므로 여기에는 넣지 않는다. */}
+      {returned.length > 0 && (
+        <details className="fold">
+          <summary>지난 대여 기록 <span>{returned.length}</span><ChevronIcon /></summary>
+          <LoanList loans={returned} onSelect={setOpenLoan} showItem />
+        </details>
       )}
+
+      <div className="fab-stack">
+        <button type="button" className="fab" onClick={() => setOpenGear('new')} aria-label="대여 비품 추가"><PlusIcon /></button>
+      </div>
       {toast}
 
       {(openGear === 'new' || selectedGear) && (

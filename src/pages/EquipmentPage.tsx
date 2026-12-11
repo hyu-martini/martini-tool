@@ -7,9 +7,9 @@ import { describeError } from '../data/firebase';
 import StockView, { StockSheet } from './StockView';
 import GearView from './GearView';
 
-type View = 'stock' | 'gear' | 'log';
+type View = 'stock' | 'gear';
 
-// 비품 탭. 재고(술·재료의 남은 양), 대여 비품(빌려 쓰는 물건과 지금 빌려 간 사람), 대여 기록을 나눠 본다.
+// 비품 탭. 재고(술·재료의 남은 양)와 대여 비품(빌려 쓰는 물건, 지금 빌려 간 사람, 대여 기록)을 나눠 본다.
 // 대여 비품과 기록은 GearView.tsx가 맡는다.
 export default function EquipmentPage() {
   const [view, setView] = useState<View>('stock');
@@ -44,14 +44,10 @@ export default function EquipmentPage() {
             <input type="radio" name="equipment-view" checked={view === 'gear'} onChange={() => setView('gear')} />
             <span>대여 비품</span>
           </label>
-          <label>
-            <input type="radio" name="equipment-view" checked={view === 'log'} onChange={() => setView('log')} />
-            <span>대여 기록</span>
-          </label>
         </div>
 
         {view !== 'stock' ? (
-          <GearView view={view} />
+          <GearView />
         ) : loadError ? (
           <div className="empty" role="alert">
             <strong>비품을 불러오지 못했습니다</strong>
