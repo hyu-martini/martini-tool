@@ -71,6 +71,10 @@ export function createLocalMeetingStore(): MeetingStore & { reset(): Promise<voi
       commit(rows.map((m) => (m.id === meeting.id ? { ...m, ...clean, lockedAt: now, updatedAt: now } : m)));
       return now;
     },
+    async reopen(meeting) {
+      if (!rows.some((m) => m.id === meeting.id)) throw new Error('회의록을 찾을 수 없습니다.');
+      commit(rows.map((m) => (m.id === meeting.id ? { ...m, lockedAt: '', updatedAt: new Date().toISOString() } : m)));
+    },
     async remove(meeting) {
       commit(rows.filter((m) => m.id !== meeting.id));
     },

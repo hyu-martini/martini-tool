@@ -13,6 +13,7 @@ const localStore = isFirebaseConfigured ? null : createLocalMeetingStore();
 export const meetingStore: MeetingStore = logged(localStore ?? createFirestoreMeetingStore(), {
   create: () => ({ area: '회의록', text: '회의록 새로 만들기' }),
   finalize: () => ({ area: '회의록', text: '회의록 작성 완료' }),
+  reopen: () => ({ area: '회의록', text: '작성 완료한 회의록 다시 열기' }),
   remove: () => ({ area: '회의록', text: '회의록 삭제' }),
 });
 

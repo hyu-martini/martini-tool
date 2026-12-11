@@ -30,6 +30,8 @@ export interface MeetingStore {
   save(meeting: Pick<Meeting, 'semester' | 'id'>, fields: MeetingFields): Promise<void>;
   // 작성 완료: 마지막 내용을 저장하고 잠근다. 그 뒤로는 save가 실패한다.
   finalize(meeting: Pick<Meeting, 'semester' | 'id'>, fields: MeetingFields): Promise<string>; // 완료 시각
+  // 작성 완료를 풀어 다시 쓸 수 있게 한다. 회장과 관리자 계정만 할 수 있다.
+  reopen(meeting: Pick<Meeting, 'semester' | 'id'>): Promise<void>;
   remove(meeting: Pick<Meeting, 'semester' | 'id'>): Promise<void>;
   // 운영진 명단: 운영진 권한에서 직책을 받은 계정. 관리자 계정은 빠진다. 모든 회의록의 출석 칸이 이 명단을 쓴다.
   staff(): Promise<MeetingPerson[]>;

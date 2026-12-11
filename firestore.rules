@@ -223,6 +223,11 @@ service cloud.firestore {
           && request.resource.data.heldAt is int
           && request.resource.data.body is string
           && request.resource.data.body.size() <= 50000;
+        // 작성 완료한 회의록을 다시 여는 것은 회장과 관리자 계정만 한다. 잠금만 풀고 내용은 건드리지 않는다.
+        allow update: if isPresident()
+          && resource.data.get('lockedAt', '') != ''
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lockedAt', 'updatedAt'])
+          && request.resource.data.lockedAt == '';
       }
 
       // 행사. 신청 화면이 로그인 없이 읽으므로 공개해도 되는 내용만 둔다.

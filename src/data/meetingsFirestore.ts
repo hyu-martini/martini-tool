@@ -54,6 +54,10 @@ export function createFirestoreMeetingStore(): MeetingStore {
       return now;
     },
 
+    async reopen(meeting) {
+      await updateDoc(meetingRef(meeting.semester, meeting.id), { lockedAt: '', updatedAt: new Date().toISOString() });
+    },
+
     async remove(meeting) {
       await deleteDoc(meetingRef(meeting.semester, meeting.id));
     },

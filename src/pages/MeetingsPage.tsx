@@ -71,6 +71,7 @@ export default function MeetingsPage() {
                       <strong>{meetingTitle(meeting)}</strong>
                       <small>{formatMeetingDate(meeting.heldAt)}{preview && ` · ${preview}`}</small>
                     </span>
+                    {meeting.lockedAt && <span className="badge">완료</span>}
                     <ChevronIcon />
                   </Link>
                 </li>

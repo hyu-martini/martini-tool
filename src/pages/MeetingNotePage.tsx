@@ -31,7 +31,9 @@ export default function MeetingNotePage() {
   const semester = useSemester();
   const navigate = useNavigate();
   // 삭제는 회장과 부회장만 한다 (firestore.rules와 같은 조건).
-  const { isManager } = useSession();
+  const { isManager, title: myTitle } = useSession();
+  // 작성 완료를 푸는 것은 회장과 관리자 계정만 한다 (firestore.rules의 isPresident와 같다).
+  const canReopen = isManager && myTitle !== '부회장';
   // undefined: 불러오는 중, null: 없는 회의록
   const [meeting, setMeeting] = useState<Meeting | null | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
@@ -184,6 +186,25 @@ export default function MeetingNotePage() {
     }
   }
 
+  // 작성 완료를 풀어 다시 쓸 수 있게 한다.
+  async function reopen() {
+    if (!meeting) return;
+    setBusy(true);
+    try {
+      await meetingStore.reopen(meeting);
+      const open = { ...meeting, lockedAt: '' };
+      target.current = open;
+      setMeeting(open);
+      setSaveError('');
+      setSaveState('saved');
+    } catch (error) {
+      setSaveError(describeError(error));
+      setSaveState('failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function remove() {
     if (!meeting) return;
     setBusy(true);
@@ -269,7 +290,7 @@ export default function MeetingNotePage() {
           <div className="confirm" role="alert">
             <p>저장하지 못했습니다<br /><small>{saveError} 이 화면을 닫으면 방금 쓴 내용이 사라질 수 있습니다.</small></p>
             <div className="actions">
-              <button type="button" className="button" onClick={() => void (finishing ? finalize() : flush())}>다시 저장</button>
+              <button type="button" className="button" onClick={() => void (locked ? reopen() : finishing ? finalize() : flush())}>{locked ? '다시 시도' : '다시 저장'}</button>
             </div>
           </div>
         )}
@@ -285,6 +306,8 @@ export default function MeetingNotePage() {
         ) : (
           <button type="button" className="button primary" onClick={() => { setRemoving(false); setFinishing(true); }}>작성 완료</button>
         ))}
+
+        {locked && canReopen && <button type="button" className="button" onClick={() => void reopen()} disabled={busy}>다시 열기</button>}
 
         {!isManager ? null : removing ? (
           <div className="confirm">
