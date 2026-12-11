@@ -721,6 +721,17 @@ img { -webkit-user-drag: none; }
 .need b { font-size: var(--t-body); font-weight: 700; color: var(--alert); }
 .need small { font-size: var(--t-caption); color: var(--muted); }
 
+/* ---------- 부원 화면의 상단 헤더 ---------- */
+/* 왼쪽에 글자가 들어간 로고, 오른쪽에 로그인한 부원의 이름. 내용과 함께 스크롤된다. */
+.page-header.member-head { padding-bottom: var(--s2); }
+.member-head .header-row { justify-content: space-between; min-height: 48px; }
+.wordmark { display: block; width: auto; height: 22px; margin-left: var(--s1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .wordmark { filter: invert(1); } }
+:root[data-theme='dark'] .wordmark { filter: invert(1); }
+.member-chip { display: flex; align-items: center; gap: var(--s1); min-height: 44px; color: var(--muted); font-size: var(--t-caption); text-decoration: none; user-select: none; -webkit-user-select: none; }
+.member-chip > span:first-child { color: var(--text); font-size: var(--t-body); font-weight: 600; }
+.member-chip .avatar { width: 34px; height: 34px; margin-left: var(--s2); font-size: var(--t-caption); }
+
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

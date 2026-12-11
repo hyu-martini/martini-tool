@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { MemberSession } from '../auth/memberSession';
-import PageHeader from '../components/PageHeader';
+import MemberHeader from '../components/MemberHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { BoxIcon, ChevronIcon } from '../components/icons';
@@ -44,7 +44,7 @@ export default function MemberEquipment({ member }: { member: MemberSession }) {
 
   return (
     <>
-      <PageHeader title="비품" />
+      <MemberHeader title="비품" />
       <main className="content">
         {loadError ? (
           <div className="empty" role="alert">

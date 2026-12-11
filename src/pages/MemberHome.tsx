@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
+import MemberHeader, { MemberContext } from '../components/MemberHeader';
 import PageHeader from '../components/PageHeader';
 import RouteStage from '../components/RouteStage';
 import Sheet from '../components/Sheet';
@@ -32,6 +33,7 @@ const tabs: Tab[] = [
 // 제휴는 구성만 보여주는 가짜 자료다.
 export default function MemberHome({ member, onLogout }: Props) {
   return (
+    <MemberContext.Provider value={member}>
     <div className="app">
       <RouteStage>
       <Routes>
@@ -44,6 +46,7 @@ export default function MemberHome({ member, onLogout }: Props) {
       </RouteStage>
       <TabBar tabs={tabs} />
     </div>
+    </MemberContext.Provider>
   );
 }
 
@@ -81,7 +84,7 @@ function EventsTab({ member }: { member: MemberSession }) {
 
   return (
     <>
-      <PageHeader title="행사" />
+      <MemberHeader title="행사" />
       <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
@@ -238,7 +241,7 @@ const DummyNote = () => (
 function PartnersTab() {
   return (
     <>
-      <PageHeader title="제휴" />
+      <MemberHeader title="제휴" />
       <main className="content">
         <DummyNote />
         <ul className="list">
