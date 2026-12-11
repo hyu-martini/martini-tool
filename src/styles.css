@@ -145,9 +145,10 @@ button.row:active { background: var(--raised); }
 .avatar { width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .avatar.large { width: 56px; height: 56px; font-size: var(--t-heading); }
 
-.badge { flex-shrink: 0; font-size: 12px; font-weight: 600; line-height: 1; padding: 6px var(--s2); border-radius: var(--r-full); background: var(--raised); color: var(--muted); white-space: nowrap; }
-.badge.accent { background: var(--accent-soft); color: var(--accent); }
-.badge.dashed { background: none; box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; }
+/* 상태 표시(모집 중, 출석, 입금 전 등). 배경이나 테두리 없이 글자색으로만 구분한다. */
+.badge { flex-shrink: 0; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--muted); white-space: nowrap; }
+.badge.accent { color: var(--accent); }
+.badge.dashed { font-weight: 500; }
 
 .dummy-note { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s1) var(--s3); font-size: var(--t-caption); color: var(--muted); }
 
@@ -290,7 +291,8 @@ button.row:active { background: var(--raised); }
 a.row { text-decoration: none; }
 a.row:active { background: var(--raised); }
 /* 처리할 일이 있음을 알리는 빨간 표시 */
-.badge.alert { min-width: 24px; padding: 6px; text-align: center; background: var(--alert); color: #fff; font-variant-numeric: tabular-nums; }
+/* 처리할 건수를 알리는 빨간 숫자만 예외로 둥근 배경을 쓴다. 상태 표시가 아니라 알림이다. */
+.badge.alert { min-width: 24px; padding: 6px; border-radius: var(--r-full); font-size: 12px; line-height: 1; text-align: center; background: var(--alert); color: #fff; font-variant-numeric: tabular-nums; }
 .tab-icon { position: relative; }
 .dot { position: absolute; top: -2px; right: -6px; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--surface); }
 
@@ -391,7 +393,7 @@ button.card:active { background: var(--raised); }
 .card.spaced { margin-top: var(--s3); }
 .card > .form { margin-top: var(--s3); }
 .content > .detail.on-bg { margin-top: var(--s3); }
-.badges { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); }
 .event-title { font-size: var(--t-heading) !important; font-weight: 700 !important; letter-spacing: -.02em; }
 .card small { white-space: normal; }
 .hint.flush { padding: 0 var(--s1); }
@@ -484,7 +486,7 @@ button.card:active { background: var(--raised); }
 .view-switch { margin-bottom: var(--s3); }
 .list-note { padding: 0 var(--s1) var(--s1); font-size: var(--t-caption); color: var(--muted); }
 .amount { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.badge.alert-soft { background: color-mix(in srgb, var(--alert) 14%, transparent); color: var(--alert); }
+.badge.alert-soft { color: var(--alert); }
 /* 재고: 병 카드 목록과 끌어서 고치는 화면 (StockView) */
 .stock-filter { margin-bottom: var(--s2); }
 .stock-filter span { min-height: 36px; font-size: var(--t-caption); }
@@ -499,7 +501,7 @@ button.card:active { background: var(--raised); }
 .stock-card.is-empty .bottle, .stock-card.is-empty .count-tile { opacity: .45; }
 .count-tile { width: 34px; height: 80px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--raised); font-size: var(--t-micro); color: var(--muted); }
 .count-tile b { font-size: var(--t-body); color: var(--text); font-variant-numeric: tabular-nums; }
-.badge.warn-soft { background: var(--accent-soft); color: var(--accent); }
+.badge.warn-soft { color: var(--accent); }
 .bottle-glass { fill: var(--raised); }
 .bottle-liquid { transition: y .18s var(--ease); }
 .bottle-outline { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .55; }
