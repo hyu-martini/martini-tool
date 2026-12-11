@@ -9,10 +9,12 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // 관리자: 운영진 중 level이 'admin'인 계정. 운영진 권한을 설정할 수 있다.
+    // 모든 기능을 쓰는 계정: 관리자 계정(level이 'admin')이거나 직책이 회장·부회장인 계정.
+    // 운영진 권한, 계좌, 가입 신청 설정, 운영 설정은 이 계정만 바꾼다. 직책이 운영진인 계정은 isAdmin()까지만 해당한다.
     function isManager() {
       return isAdmin()
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('level', '') == 'admin';
+        && (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('level', '') == 'admin'
+          || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('title', '') in ['회장', '부회장']);
     }
 
     // 이름과 학번으로 들어온 부원의 로그인 기록. 기록이 없으면 이 함수를 쓴 조건은 거절된다.
@@ -36,16 +38,17 @@ service cloud.firestore {
       // 본인 문서는 권한 확인용으로 읽을 수 있다.
       allow get: if request.auth != null && (request.auth.uid == uid || isManager());
       allow list: if isManager();
-      // 관리자만 고칠 수 있고, 자기 자신의 관리자 권한은 내리거나 지울 수 없다.
-      // 그래서 관리자가 한 명도 없는 상태가 되지 않는다.
+      // 직책은 회장, 부회장, 운영진 중 하나이고 직책이 곧 권한이다.
+      // 관리자 계정(level이 'admin')은 처음 등록된 것뿐이다. 새로 만들 수 없고, 누구도 고치거나 지울 수 없다.
+      // 그래서 모든 권한을 가진 계정이 하나도 없는 상태가 되지 않는다.
       allow create, update: if isManager()
+        && (resource == null || resource.data.get('level', '') != 'admin')
         && request.resource.data.keys().hasOnly(['level', 'title', 'email', 'updatedAt', 'addedAt'])
-        && request.resource.data.level in ['admin', 'staff']
-        && request.resource.data.title in ['', '회장', '부회장']
+        && request.resource.data.level == 'staff'
+        && request.resource.data.title in ['회장', '부회장', '운영진']
         && request.resource.data.email is string
-        && request.resource.data.email.size() <= 320
-        && (uid != request.auth.uid || request.resource.data.level == 'admin');
-      allow delete: if isManager() && uid != request.auth.uid;
+        && request.resource.data.email.size() <= 320;
+      allow delete: if isManager() && uid != request.auth.uid && resource.data.get('level', '') != 'admin';
     }
 
     // 로그인 기록. 계정이 로그인할 때 스스로 남기고, 관리자가 운영진 권한 화면에서 본다.
@@ -224,7 +227,8 @@ service cloud.firestore {
     match /joinForms/{semester} {
       allow get: if true;
       allow list: if isAdmin();
-      allow create, update: if isAdmin()
+      // 신청 받기와 회비 안내는 회장·부회장과 관리자 계정만 바꾼다.
+      allow create, update: if isManager()
         && semester.matches('^[0-9]{4}-[12]$')
         && request.resource.data.keys().hasOnly(['open', 'fee', 'account', 'notice', 'updatedAt'])
         && request.resource.data.open is bool

@@ -6,9 +6,9 @@ import { useToast } from '../components/Toast';
 import { ChevronIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
 import { describeError } from '../data/firebase';
-import { LEVEL_LABEL, staffStore, TITLES, type Account, type Level, type Title } from '../data/staff';
+import { SINGLE_TITLES, staffStore, TITLES, type Account, type Title } from '../data/staff';
 
-// 관리자가 계정의 권한과 직책을 정하는 화면.
+// 계정의 직책을 정하는 화면. 직책이 곧 권한이다. 회장·부회장과 관리자 계정만 연다.
 export default function StaffPage() {
   const session = useSession();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -68,7 +68,7 @@ export default function StaffPage() {
           accounts={accounts}
           isMe={selected.uid === session.uid}
           onClose={() => setSelected(null)}
-          onSaved={() => { setSelected(null); show('권한을 저장했습니다'); void reload(); }}
+          onSaved={() => { setSelected(null); show('직책을 저장했습니다'); void reload(); }}
         />
       )}
     </>
@@ -86,8 +86,8 @@ function AccountList({ accounts, me, onSelect }: { accounts: Account[]; me: stri
               <strong className="ellipsis">{a.email || '이메일 없음'}</strong>
               <small>{a.uid === me && '나 · '}{a.lastLoginAt ? `마지막 로그인 ${formatDate(a.lastLoginAt)}` : '로그인 기록 없음'}</small>
             </span>
-            {a.title && <span className="badge accent">{a.title}</span>}
-            {a.level === 'admin' && <span className="badge">관리자</span>}
+            {a.level === 'admin' ? <span className="badge">관리자</span>
+              : a.title && <span className={`badge ${SINGLE_TITLES.includes(a.title) ? 'accent' : ''}`}>{a.title}</span>}
             <ChevronIcon />
           </button>
         </li>
@@ -106,20 +106,28 @@ interface SheetProps {
   onSaved: () => void;
 }
 
+const DESCRIPTION: Record<Title, string> = {
+  '': '앱을 사용할 수 없습니다.',
+  회장: '모든 기능을 사용합니다. 한 사람만 맡습니다.',
+  부회장: '모든 기능을 사용합니다. 한 사람만 맡습니다.',
+  운영진: '명부, 행사, 비품과 더보기의 회의록, 대여 기록을 사용합니다.',
+};
+
 function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps) {
-  const [level, setLevel] = useState<Level>(account.level);
   const [title, setTitle] = useState<Title>(account.title);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // 관리자 계정은 직책 없이 모든 권한을 가지며 바꿀 수 없다.
+  const isRoot = account.level === 'admin';
 
-  const holder = title ? accounts.find((a) => a.uid !== account.uid && a.level !== 'none' && a.title === title) : undefined;
-  const changed = level !== account.level || title !== account.title;
+  const holder = SINGLE_TITLES.includes(title) ? accounts.find((a) => a.uid !== account.uid && a.level === 'staff' && a.title === title) : undefined;
+  const changed = title !== account.title;
 
   async function save() {
     setSaving(true);
     setError('');
     try {
-      await staffStore.save(account, level, level === 'none' ? '' : title, accounts);
+      await staffStore.save(account, title, accounts);
       onSaved();
     } catch (err) {
       setError(describeError(err));
@@ -128,7 +136,7 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
   }
 
   return (
-    <Sheet title="권한 설정" onClose={onClose}>
+    <Sheet title="직책 설정" onClose={onClose}>
       <div className="profile">
         <span className="avatar large" aria-hidden="true">{(account.email[0] ?? '?').toUpperCase()}</span>
         <div>
@@ -137,41 +145,35 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
         </div>
       </div>
 
-      <fieldset className="choice" disabled={isMe}>
-        <legend>권한</legend>
-        <div className="segmented">
-          {(['none', 'staff', 'admin'] as Level[]).map((value) => (
-            <label key={value}>
-              <input type="radio" name="level" checked={level === value} onChange={() => setLevel(value)} />
-              <span>{LEVEL_LABEL[value]}</span>
-            </label>
-          ))}
-        </div>
-        <small>
-          {isMe ? '본인의 권한은 바꿀 수 없습니다. 다른 관리자에게 요청해 주세요.'
-            : level === 'none' ? '앱을 사용할 수 없습니다.'
-            : level === 'staff' ? '명부와 가입 신청 등 앱의 기능을 사용합니다.'
-            : '운영진의 기능에 더해 이 화면에서 권한을 설정할 수 있습니다.'}
-        </small>
-      </fieldset>
+      {isRoot ? (
+        <>
+          <p className="note-box">관리자 계정입니다. 직책 없이 모든 기능을 사용하며, 직책을 지정하거나 권한을 바꿀 수 없습니다.</p>
+          <div className="actions">
+            <button type="button" className="button primary" onClick={onClose}>닫기</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <fieldset className="choice" disabled={isMe}>
+            <legend>직책</legend>
+            <div className="segmented">
+              {(['', ...TITLES] as Title[]).map((value) => (
+                <label key={value || 'none'}>
+                  <input type="radio" name="title" checked={title === value} onChange={() => setTitle(value)} />
+                  <span>{value || '없음'}</span>
+                </label>
+              ))}
+            </div>
+            <small>{isMe ? '본인의 직책은 바꿀 수 없습니다.' : DESCRIPTION[title]}</small>
+            {holder && !isMe && <small>지금 {title}은 {holder.email}입니다. 저장하면 이 계정이 {title}이 되고, 그 계정은 운영진이 됩니다.</small>}
+          </fieldset>
 
-      <fieldset className="choice" disabled={level === 'none'}>
-        <legend>직책</legend>
-        <div className="segmented">
-          {(['', ...TITLES] as Title[]).map((value) => (
-            <label key={value || 'none'}>
-              <input type="radio" name="title" checked={(level === 'none' ? '' : title) === value} onChange={() => setTitle(value)} />
-              <span>{value || '없음'}</span>
-            </label>
-          ))}
-        </div>
-        {holder && level !== 'none' && <small>지금 {title}은 {holder.email}입니다. 저장하면 이 계정으로 바뀝니다.</small>}
-      </fieldset>
-
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="actions">
-        <button type="button" className="button primary" onClick={save} disabled={saving || !changed}>{saving ? '저장 중' : '저장'}</button>
-      </div>
+          {error && <p className="error" role="alert">{error}</p>}
+          <div className="actions">
+            <button type="button" className="button primary" onClick={save} disabled={saving || !changed || isMe}>{saving ? '저장 중' : '저장'}</button>
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }

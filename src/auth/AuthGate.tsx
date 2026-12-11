@@ -5,7 +5,7 @@ import { describeError, getAuthInstance, getDb } from '../data/firebase';
 import { isFirebaseConfigured } from '../data/firebaseConfig';
 import { currentSemester } from '../data/memberModel';
 import { startSemesterSync, stopSemesterSync } from '../data/semester';
-import { LOCAL_UID, toTitle, type Title } from '../data/staff';
+import { hasFullAccess, LOCAL_UID, toTitle, type Title } from '../data/staff';
 import MemberHome from '../pages/MemberHome';
 import LoginPage, { looksLikeEmail } from './LoginPage';
 import { loginMember, logoutMember, MEMBER_NOT_FOUND, readMemberSession, recallMemberSession, type MemberSession } from './memberSession';
@@ -13,14 +13,14 @@ import { loginMember, logoutMember, MEMBER_NOT_FOUND, readMemberSession, recallM
 interface Session {
   uid: string;
   email: string;
-  // 관리자는 운영진 권한을 설정할 수 있다.
+  // 모든 기능을 쓸 수 있는지: 관리자 계정이거나 회장·부회장. 운영진은 더보기에서 회의록과 대여 기록만 쓴다.
   isManager: boolean;
   title: Title;
   logout: (() => Promise<void>) | null;
 }
 
 // Firebase 설정이 없을 때(브라우저 저장소 모드)의 가상 세션.
-const LOCAL_SESSION: Session = { uid: LOCAL_UID, email: 'me@example.com', isManager: true, title: '회장', logout: null };
+const LOCAL_SESSION: Session = { uid: LOCAL_UID, email: 'me@example.com', isManager: true, title: '', logout: null };
 
 const SessionContext = createContext<Session>(LOCAL_SESSION);
 export const useSession = () => useContext(SessionContext);
@@ -116,7 +116,8 @@ function FirebaseGate({ children }: { children: ReactNode }) {
         if (stale) return;
         const data = snap.data();
         if (!data) { forgetStaff(); return setAccess('denied'); }
-        const staff = { isManager: data.level === 'admin', title: toTitle(data.title) };
+        const title = toTitle(data.level, data.title);
+        const staff = { isManager: hasFullAccess(data.level, title), title };
         rememberStaff(user.uid, staff);
         // 처음 여는 기기에서는 모든 운영진이 함께 쓰는 학기를 받은 뒤에 화면을 연다.
         if (!known) await semesterReady;
@@ -200,7 +201,7 @@ function rememberStaff(uid: string, staff: StaffAccess) {
 function recallStaff(uid: string): StaffAccess | null {
   try {
     const saved = JSON.parse(localStorage.getItem(STAFF_CACHE) ?? 'null') as (StaffAccess & { uid: string }) | null;
-    return saved?.uid === uid ? { isManager: saved.isManager === true, title: toTitle(saved.title) } : null;
+    return saved?.uid === uid ? { isManager: saved.isManager === true, title: saved.isManager === true && !saved.title ? '' : toTitle('staff', saved.title) } : null;
   } catch {
     return null;
   }

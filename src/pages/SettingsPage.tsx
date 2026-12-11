@@ -63,7 +63,7 @@ export default function SettingsPage() {
             )}
           </li>
         </ul>
-        {!isManager && <p className="hint">학기는 관리자만 바꿀 수 있습니다.</p>}
+        {!isManager && <p className="hint">학기는 회장과 부회장만 바꿀 수 있습니다.</p>}
       </main>
       {toast}
 

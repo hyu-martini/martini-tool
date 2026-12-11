@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useSession } from './auth/AuthGate';
 import TabBar from './components/TabBar';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { JOIN_CHANGED, joinStore } from './data/join';
@@ -46,6 +48,12 @@ function usePendingApplications(): boolean {
   return pending;
 }
 
+// 회장·부회장과 관리자 계정만 여는 화면. 운영진이 주소로 직접 들어오면 더보기로 돌려보낸다.
+// 실제 차단은 보안 규칙이 한다.
+function ManagerOnly({ children }: { children: ReactNode }) {
+  return useSession().isManager ? <>{children}</> : <Navigate to="/more" replace />;
+}
+
 export default function App() {
   const pending = usePendingApplications();
 
@@ -60,11 +68,11 @@ export default function App() {
         <Route path="/members/applications" element={<ApplicationsPage />} />
         <Route path="/more/meetings" element={<MeetingsPage />} />
         <Route path="/more/meetings/:id" element={<MeetingNotePage />} />
-        <Route path="/more/join" element={<JoinSettingsPage />} />
-        <Route path="/more/staff" element={<StaffPage />} />
-        <Route path="/more/accounts" element={<AccountsPage />} />
+        <Route path="/more/join" element={<ManagerOnly><JoinSettingsPage /></ManagerOnly>} />
+        <Route path="/more/staff" element={<ManagerOnly><StaffPage /></ManagerOnly>} />
+        <Route path="/more/accounts" element={<ManagerOnly><AccountsPage /></ManagerOnly>} />
         <Route path="/more/loans" element={<LoansPage />} />
-        <Route path="/more/settings" element={<SettingsPage />} />
+        <Route path="/more/settings" element={<ManagerOnly><SettingsPage /></ManagerOnly>} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
       <TabBar tabs={tabs.map((tab) => (tab.to === '/members' && pending ? { ...tab, alert: '처리할 가입 신청 있음' } : tab))} />

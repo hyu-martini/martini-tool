@@ -1,16 +1,17 @@
 // 브라우저 저장소 구현. Firebase 설정값이 없을 때만 쓰는 개발용이다.
-import { sortAccounts, type Account, type StaffStore } from './staffModel';
+import { SINGLE_TITLES, sortAccounts, type Account, type StaffStore } from './staffModel';
 
-const KEY = 'martini-tool:staff';
+const KEY = 'martini-tool:staff-v2';
 export const LOCAL_UID = 'local-me';
 
 // 화면 확인용 가상 계정. 실제 인물이 아니다.
 function seed(): Account[] {
   const at = (daysAgo: number) => new Date(Date.now() - daysAgo * 86400000).toISOString();
   return [
-    { uid: LOCAL_UID, email: 'me@example.com', lastLoginAt: at(0), level: 'admin', title: '회장' },
+    { uid: LOCAL_UID, email: 'me@example.com', lastLoginAt: at(0), level: 'admin', title: '' },
+    { uid: 'local-5', email: 'president@example.com', lastLoginAt: at(0), level: 'staff', title: '회장' },
     { uid: 'local-2', email: 'vice@example.com', lastLoginAt: at(1), level: 'staff', title: '부회장' },
-    { uid: 'local-3', email: 'education@example.com', lastLoginAt: at(3), level: 'staff', title: '' },
+    { uid: 'local-3', email: 'education@example.com', lastLoginAt: at(3), level: 'staff', title: '운영진' },
     { uid: 'local-4', email: 'newcomer@example.com', lastLoginAt: at(0), level: 'none', title: '' },
   ];
 }
@@ -41,10 +42,12 @@ export function createLocalStaffStore(): StaffStore & { reset(): Promise<void> }
     async list() {
       return sortAccounts([...rows]);
     },
-    async save(account, level, title) {
+    async save(account, title) {
+      if (account.level === 'admin') throw new Error('관리자 계정은 바꿀 수 없습니다.');
       rows = rows.map((row) => {
-        if (row.uid === account.uid) return { ...row, level, title: level === 'none' ? '' : title };
-        return title && level !== 'none' && row.title === title ? { ...row, title: '' } : row;
+        if (row.uid === account.uid) return { ...row, level: title ? 'staff' : 'none', title };
+        // 회장·부회장은 한 사람만 맡는다. 맡고 있던 다른 계정은 운영진이 된다.
+        return SINGLE_TITLES.includes(title) && row.level === 'staff' && row.title === title ? { ...row, title: '운영진' } : row;
       });
       persist(rows);
     },
