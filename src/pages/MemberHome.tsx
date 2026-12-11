@@ -96,9 +96,15 @@ function EventsTab({ member }: { member: MemberSession }) {
           </div>
         ) : (
           <>
-            {upcoming.length > 0 ? <EventCards rows={upcoming} now={now} onSelect={setSelected} /> : <p className="hint flush">예정된 행사가 없습니다.</p>}
+            {/* 두 구역 모두 제목을 달아 처음부터 펼쳐 둔다. 제목을 누르면 접을 수 있고, 행사가 없는 구역은 보여주지 않는다. */}
+            {upcoming.length > 0 && (
+              <details className="fold" open>
+                <summary>예정된 행사 <span>{upcoming.length}</span><ChevronIcon /></summary>
+                <EventCards rows={upcoming} now={now} onSelect={setSelected} />
+              </details>
+            )}
             {past.length > 0 && (
-              <details className="fold">
+              <details className="fold" open>
                 <summary>지난 행사 <span>{past.length}</span><ChevronIcon /></summary>
                 <EventCards rows={past} now={now} onSelect={setSelected} />
               </details>

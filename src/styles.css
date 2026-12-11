@@ -402,6 +402,7 @@ button.card:active { background: var(--raised); }
 .detail dd small { font-size: var(--t-caption); color: var(--muted); }
 /* 지난 행사는 접어 둔다 */
 .fold { margin-top: var(--s4); }
+.fold:first-child { margin-top: 0; }
 .fold summary { display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s1); font-size: var(--t-caption); font-weight: 700; color: var(--accent); cursor: pointer; list-style: none; }
 .fold summary::-webkit-details-marker { display: none; }
 .fold summary span { color: var(--muted); font-variant-numeric: tabular-nums; }
