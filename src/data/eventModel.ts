@@ -27,6 +27,7 @@ export interface ClubEvent {
   endsAt: number;
   opensAt: number; // 신청 시작
   closesAt: number; // 신청 마감
+  cancelUntil: number; // 취소 마감. 이 시각까지 운영진에게 알리면 취소할 수 있다고 안내한다
   capacity: number;
   fee: string; // 참가비 안내 (예: "5,000원"). 비어 있으면 무료
   account: string; // 입금 계좌 안내
@@ -121,6 +122,7 @@ export function cleanEventInput(input: EventInput): EventFields {
     endsAt: input.endsAt,
     opensAt: input.opensAt,
     closesAt: input.closesAt,
+    cancelUntil: input.cancelUntil,
     capacity: input.capacity,
     fee: input.fee.trim(),
     account: input.account.trim(),
@@ -129,10 +131,12 @@ export function cleanEventInput(input: EventInput): EventFields {
   if (!/^\d{4}-[12]$/.test(clean.semester)) throw new Error('학기를 확인해 주세요.');
   if (!clean.title) throw new Error('행사 이름을 입력해 주세요.');
   if (!EVENT_TYPES.includes(clean.type)) throw new Error('행사 유형을 확인해 주세요.');
-  if (![clean.startsAt, clean.endsAt, clean.opensAt, clean.closesAt].every(Number.isInteger)) throw new Error('날짜와 시간을 모두 입력해 주세요.');
+  if (![clean.startsAt, clean.endsAt, clean.opensAt, clean.closesAt, clean.cancelUntil].every(Number.isInteger)) throw new Error('날짜와 시간을 모두 입력해 주세요.');
   if (clean.startsAt >= clean.endsAt) throw new Error('종료 시간은 시작 시간보다 뒤여야 합니다.');
   if (clean.opensAt >= clean.closesAt) throw new Error('신청 마감은 신청 시작보다 뒤여야 합니다.');
   if (clean.closesAt > clean.startsAt) throw new Error('신청 마감은 행사 시작보다 늦을 수 없습니다.');
+  if (clean.cancelUntil > clean.startsAt) throw new Error('취소 마감은 행사 시작보다 늦을 수 없습니다.');
+  if (clean.cancelUntil <= clean.opensAt) throw new Error('취소 마감은 신청 시작보다 뒤여야 합니다.');
   if (!Number.isInteger(clean.capacity) || clean.capacity < 1 || clean.capacity > 500) throw new Error('정원은 1~500명으로 입력해 주세요.');
   if (!['draft', 'open', 'cancelled'].includes(clean.status)) throw new Error('상태를 확인해 주세요.');
   return clean;

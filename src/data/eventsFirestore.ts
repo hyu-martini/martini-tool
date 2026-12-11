@@ -29,6 +29,7 @@ function toEvent(semester: string, id: string, data: DocumentData): ClubEvent {
     endsAt: data.endsAt ?? 0,
     opensAt: data.opensAt ?? 0,
     closesAt: data.closesAt ?? 0,
+    cancelUntil: data.cancelUntil ?? data.closesAt ?? 0,
     capacity: data.capacity ?? 1,
     fee: data.fee ?? '',
     account: data.account ?? '',

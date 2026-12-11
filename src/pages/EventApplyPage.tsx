@@ -43,7 +43,7 @@ export default function EventApplyPage() {
             <h1>신청이 접수되었습니다</h1>
             <p>
               정원은 {event.capacity}명이며, 정원을 넘으면 신청 순서대로 대기가 됩니다. 참가 여부는 운영진이 안내합니다.
-              {event.fee && ' 참가비는 아래 계좌로 입금해 주세요.'} 신청을 취소하려면 운영진에게 알려 주세요.
+              {event.fee && ' 참가비는 아래 계좌로 입금해 주세요.'} 신청을 취소하려면 {formatWhen(event.cancelUntil)}까지 운영진에게 알려 주세요.
             </p>
             <EventInfo event={event} />
           </>
@@ -132,6 +132,7 @@ function EventInfo({ event }: { event: ClubEvent }) {
     <dl className="detail on-bg">
       <div><dt>일시</dt><dd>{formatWhen(event.startsAt)} ~ {formatWhen(event.endsAt)}</dd></div>
       {event.location && <div><dt>장소</dt><dd>{event.location}</dd></div>}
+      <div><dt>취소 마감</dt><dd>{formatWhen(event.cancelUntil)}</dd></div>
       <div><dt>참가비</dt><dd>{event.fee || '무료'}</dd></div>
       {event.fee && event.account && (
         <div>

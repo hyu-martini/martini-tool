@@ -25,10 +25,10 @@ function toInput(at: number): string {
 }
 const fromInput = (value: string) => (value ? new Date(value).getTime() : NaN);
 
-// 새 행사의 기본값: 일주일 뒤 저녁 7시부터 2시간, 신청은 지금부터 행사 전날까지.
+// 새 행사의 기본값: 일주일 뒤 저녁 7시부터 2시간, 신청과 취소는 지금부터 행사 전날까지.
 function defaults() {
   const startsAt = new Date(Date.now() + 7 * 24 * HOUR).setHours(19, 0, 0, 0);
-  return { startsAt, endsAt: startsAt + 2 * HOUR, opensAt: new Date().setSeconds(0, 0), closesAt: startsAt - 24 * HOUR };
+  return { startsAt, endsAt: startsAt + 2 * HOUR, opensAt: new Date().setSeconds(0, 0), closesAt: startsAt - 24 * HOUR, cancelUntil: startsAt - 24 * HOUR };
 }
 
 export default function EventForm({ event, semester, onClose, onSaved, onRemoved }: Props) {
@@ -43,6 +43,7 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
       endsAt: toInput(times.endsAt),
       opensAt: toInput(times.opensAt),
       closesAt: toInput(times.closesAt),
+      cancelUntil: toInput(times.cancelUntil),
       capacity: String(event?.capacity ?? 20),
       fee: event?.fee ?? '',
       account: event?.account ?? '',
@@ -69,6 +70,7 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         endsAt: fromInput(form.endsAt),
         opensAt: fromInput(form.opensAt),
         closesAt: fromInput(form.closesAt),
+        cancelUntil: fromInput(form.cancelUntil),
         capacity: Number(form.capacity),
         fee: form.fee,
         account: form.account,
@@ -122,6 +124,11 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
         <label className="field">
           <span>신청 마감 <em aria-hidden="true">*</em></span>
           <input type="datetime-local" value={form.closesAt} onChange={set('closesAt')} required />
+        </label>
+        <label className="field">
+          <span>취소 마감 <em aria-hidden="true">*</em></span>
+          <input type="datetime-local" value={form.cancelUntil} onChange={set('cancelUntil')} required />
+          <small>신청 화면에 이 시각까지 취소할 수 있다고 안내합니다.</small>
         </label>
         <label className="field">
           <span>정원 <em aria-hidden="true">*</em></span>

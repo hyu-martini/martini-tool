@@ -115,6 +115,7 @@ export default function EventDetailPage() {
 
         <dl className="detail on-bg">
           <div><dt>신청 기간</dt><dd>{formatWhen(event.opensAt)} ~ {formatWhen(event.closesAt)}</dd></div>
+          <div><dt>취소 마감</dt><dd>{formatWhen(event.cancelUntil)}</dd></div>
           <div><dt>참가비</dt><dd>{event.fee || '무료'}{event.fee && event.account && <><br /><small>{event.account}</small></>}</dd></div>
           {event.description && <div><dt>안내</dt><dd className="note">{event.description}</dd></div>}
         </dl>

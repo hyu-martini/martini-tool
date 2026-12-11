@@ -26,16 +26,16 @@ function seed(): State {
     {
       ...base, id: 'seed-class', title: '칵테일 교육: 사워 계열', type: 'class', location: '학생회관 304호',
       description: '위스키 사워와 다이키리를 직접 만들어 봅니다.\n준비물은 없습니다.',
-      startsAt: evening(6), endsAt: evening(6) + 2 * HOUR, opensAt: now - 2 * DAY, closesAt: evening(5),
+      startsAt: evening(6), endsAt: evening(6) + 2 * HOUR, opensAt: now - 2 * DAY, closesAt: evening(5), cancelUntil: evening(4),
       capacity: 4, fee: '5,000원', account: '예시은행 000-0000-0000 (예금주 마티니)',
     },
     {
       ...base, id: 'seed-meeting', title: '종강총회', type: 'meeting', location: '학생회관 대강당',
-      startsAt: evening(20), endsAt: evening(20) + 3 * HOUR, opensAt: now + 5 * DAY, closesAt: evening(18), capacity: 60,
+      startsAt: evening(20), endsAt: evening(20) + 3 * HOUR, opensAt: now + 5 * DAY, closesAt: evening(18), cancelUntil: evening(18), capacity: 60,
     },
     {
       ...base, id: 'seed-past', title: '칵테일 교육: 기본 도구', type: 'class', location: '학생회관 304호',
-      startsAt: evening(-14), endsAt: evening(-14) + 2 * HOUR, opensAt: now - 30 * DAY, closesAt: evening(-15), capacity: 20,
+      startsAt: evening(-14), endsAt: evening(-14) + 2 * HOUR, opensAt: now - 30 * DAY, closesAt: evening(-15), cancelUntil: evening(-15), capacity: 20,
     },
   ];
   const applicant = (eventId: string, minutesAgo: number, name: string, studentId: string, extra: Partial<EventApplication> = {}): EventApplication => ({
@@ -68,7 +68,11 @@ function persist(state: State) {
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as State;
+    if (raw) {
+      // 취소 마감이 생기기 전에 저장된 행사는 신청 마감과 같은 것으로 본다.
+      const saved = JSON.parse(raw) as State;
+      return { ...saved, events: saved.events.map((e) => ({ ...e, cancelUntil: e.cancelUntil ?? e.closesAt })) };
+    }
   } catch {
     // 저장소를 읽을 수 없으면 가상 데이터로 시작한다.
   }
