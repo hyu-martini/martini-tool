@@ -17,6 +17,11 @@
     <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- 삼성 인터넷은 잘려 나오는(maskable) 아이콘을 시작 화면에서 흰 상자 안에 작게 그린다.
+         그래서 삼성 인터넷에는 그 아이콘을 뺀 목록(manifest.samsung.webmanifest)을 준다. 두 파일의 나머지 내용은 같아야 한다. -->
+    <script>
+      try { if (/SamsungBrowser/i.test(navigator.userAgent)) document.querySelector('link[rel="manifest"]').setAttribute('href', '/manifest.samsung.webmanifest'); } catch (e) {}
+    </script>
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
