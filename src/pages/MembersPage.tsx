@@ -4,11 +4,9 @@ import PageHeader from '../components/PageHeader';
 import SelectField from '../components/SelectField';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
-import { BellIcon, ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
-import { Link } from 'react-router-dom';
+import { ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
-import { JOIN_CHANGED, joinStore } from '../data/join';
 import { formatPhone, memberStore, semesterLabel, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
 
@@ -40,7 +38,6 @@ export default function MembersPage() {
   const [loadError, setLoadError] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [pending, setPending] = useState(0);
   const [selected, setSelected] = useState<Member | null>(null);
   const [editing, setEditing] = useState<Member | 'new' | null>(null);
   const { show, toast } = useToast();
@@ -59,19 +56,6 @@ export default function MembersPage() {
     void reload();
   }, [reload]);
 
-  // 처리할 가입 신청 수. 못 불러와도 명부는 그대로 쓴다.
-  useEffect(() => {
-    let stale = false;
-    const check = () => {
-      joinStore.listApplications(semester)
-        .then((rows) => { if (!stale) setPending(rows.length); })
-        .catch(() => {});
-    };
-    check();
-    window.addEventListener(JOIN_CHANGED, check);
-    return () => { stale = true; window.removeEventListener(JOIN_CHANGED, check); };
-  }, [semester]);
-
   function closeSearch() {
     setSearchOpen(false);
     setQuery('');
@@ -87,7 +71,7 @@ export default function MembersPage() {
   return (
     <>
       <PageHeader title="부원 명부">
-        {searchOpen ? (
+        {searchOpen && (
           <div className="header-row">
             <div className="search">
               <SearchIcon />
@@ -106,14 +90,6 @@ export default function MembersPage() {
               )}
             </div>
             <button type="button" className="button quiet" onClick={closeSearch}>닫기</button>
-          </div>
-        ) : (
-          <div className="header-row">
-            <p className="roster-label">{semesterLabel(semester)}{members && <strong>{members.length}명</strong>}</p>
-            <Link to="/members/applications" className="icon-button bell" aria-label={pending ? `가입 신청 ${pending}건` : '가입 신청'}>
-              <BellIcon />
-              {pending > 0 && <span className="badge alert" aria-hidden="true">{pending}</span>}
-            </Link>
           </div>
         )}
       </PageHeader>
@@ -153,12 +129,15 @@ export default function MembersPage() {
             <MemberList members={visible} onSelect={setSelected} />
           </>
         ) : (
-          groupByInitial(visible).map(([initial, group]) => (
-            <section key={initial} aria-label={initial}>
-              <h2 className="section-label">{initial}</h2>
-              <MemberList members={group} onSelect={setSelected} />
-            </section>
-          ))
+          <>
+            <p className="result-count">전체 <strong>{visible.length}명</strong></p>
+            {groupByInitial(visible).map(([initial, group]) => (
+              <section key={initial} aria-label={initial}>
+                <h2 className="section-label">{initial}</h2>
+                <MemberList members={group} onSelect={setSelected} />
+              </section>
+            ))}
+          </>
         )}
       </main>
 
