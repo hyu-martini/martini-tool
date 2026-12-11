@@ -17,8 +17,9 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('title', '') in ['회장', '부회장']);
     }
 
-    // 운영진 계정의 권한을 없앨 수 있는 계정: 관리자 계정과 회장. 부회장은 직책을 주고 바꿀 수는 있어도 없애지는 못한다.
-    function canRemoveStaff() {
+    // 관리자 계정이거나 회장인 계정. 운영진 계정의 권한을 없애는 일과 회장을 정하는 일은 이 계정만 한다.
+    // 부회장은 운영진·부회장 직책을 주고 바꿀 수는 있어도, 권한을 없애거나 회장을 바꾸지는 못한다.
+    function isPresident() {
       return isAdmin()
         && (get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('level', '') == 'admin'
           || get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('title', '') == '회장');
@@ -54,6 +55,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['level', 'title', 'name', 'email', 'updatedAt', 'addedAt'])
         && request.resource.data.level == 'staff'
         && request.resource.data.title in ['회장', '부회장', '운영진']
+        // 회장 직책을 주거나 지금 회장인 계정의 직책을 바꾸는 것은 관리자 계정과 회장만 한다.
+        && (isPresident() || (request.resource.data.title != '회장' && (resource == null || resource.data.get('title', '') != '회장')))
         && request.resource.data.get('name', '') is string
         && request.resource.data.get('name', '').size() <= 20
         && request.resource.data.email is string
@@ -64,7 +67,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 20;
-      allow delete: if canRemoveStaff() && uid != request.auth.uid && resource.data.get('level', '') != 'admin';
+      allow delete: if isPresident() && uid != request.auth.uid && resource.data.get('level', '') != 'admin';
     }
 
     // 로그인 기록. 계정이 로그인할 때 스스로 남기고, 관리자가 운영진 권한 화면에서 본다.

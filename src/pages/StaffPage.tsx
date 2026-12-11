@@ -110,7 +110,7 @@ interface SheetProps {
   account: Account;
   accounts: Account[];
   isMe: boolean;
-  // 이 계정의 권한을 없앨 수 있는지. 관리자 계정과 회장만 할 수 있다 (firestore.rules의 canRemoveStaff와 같다).
+  // 권한을 없애거나 회장을 정할 수 있는지. 관리자 계정과 회장만 할 수 있다 (firestore.rules의 isPresident와 같다).
   canRemove: boolean;
   onClose: () => void;
   onSaved: () => void;
@@ -137,6 +137,8 @@ function AccountSheet({ account, accounts, isMe, canRemove, onClose, onSaved, on
   const changed = title !== account.title || name.trim() !== account.name;
   // 부회장은 이미 직책이 있는 계정을 없음으로 되돌리지 못한다.
   const removeLocked = !canRemove && account.title !== '';
+  // 부회장은 회장을 정하지 못하고, 지금 회장인 계정의 직책도 바꾸지 못한다.
+  const presidentLocked = !canRemove && account.title === '회장';
   // 이름은 권한이 있는 계정에만 붙는다. 직책을 없음으로 두면 이름도 함께 지워진다.
   const nameField = (
     <label className="field">
@@ -191,18 +193,19 @@ function AccountSheet({ account, accounts, isMe, canRemove, onClose, onSaved, on
         </>
       ) : (
         <>
-          <fieldset className="choice" disabled={isMe}>
+          <fieldset className="choice" disabled={isMe || presidentLocked}>
             <legend>직책</legend>
             <div className="segmented">
               {(['', ...TITLES] as Title[]).map((value) => (
                 <label key={value || 'none'}>
-                  <input type="radio" name="title" checked={title === value} onChange={() => setTitle(value)} disabled={removeLocked && value === ''} />
+                  <input type="radio" name="title" checked={title === value} onChange={() => setTitle(value)} disabled={!canRemove && (value === '회장' || (value === '' && account.title !== ''))} />
                   <span>{value || '없음'}</span>
                 </label>
               ))}
             </div>
             <small>{isMe ? '본인의 직책은 바꿀 수 없습니다.' : DESCRIPTION[title]}</small>
-            {removeLocked && !isMe && <small>직책을 없음으로 되돌리는 것은 회장만 할 수 있습니다.</small>}
+            {removeLocked && !isMe && <small>{presidentLocked ? '회장의 직책은 회장만 바꿀 수 있습니다.' : '회장을 정하거나 직책을 없음으로 되돌리는 것은 회장만 할 수 있습니다.'}</small>}
+            {!canRemove && !removeLocked && !isMe && <small>회장은 회장만 정할 수 있습니다.</small>}
             {holder && !isMe && <small>지금 {title}은 {holder.email}입니다. 저장하면 이 계정이 {title}이 되고, 그 계정은 운영진이 됩니다.</small>}
           </fieldset>
           {nameField}
