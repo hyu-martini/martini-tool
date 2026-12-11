@@ -1,13 +1,13 @@
-// 임원 권한의 자료형.
+// 운영진 권한의 자료형.
 //   계정: 앱에 한 번이라도 로그인한 Firebase 계정
-//   권한: 없음(앱을 쓸 수 없음) / 임원(앱 사용) / 관리자(앱 사용 + 임원 권한 설정)
+//   권한: 없음(앱을 쓸 수 없음) / 운영진(앱 사용) / 관리자(앱 사용 + 운영진 권한 설정)
 //   직책: 회장, 부회장. 한 직책은 한 사람만 맡는다.
 
 export type Level = 'none' | 'staff' | 'admin';
 export type Title = '' | '회장' | '부회장';
 
 export const TITLES: Title[] = ['회장', '부회장'];
-export const LEVEL_LABEL: Record<Level, string> = { none: '권한 없음', staff: '임원', admin: '관리자' };
+export const LEVEL_LABEL: Record<Level, string> = { none: '권한 없음', staff: '운영진', admin: '관리자' };
 
 export interface Account {
   uid: string;

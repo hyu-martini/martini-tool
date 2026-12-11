@@ -34,7 +34,7 @@ export default function StaffPage() {
 
   return (
     <>
-      <PageHeader title="임원 권한" back={{ to: '/more', label: '더보기' }} count={accounts ? staff.length : null} countUnit="명" />
+      <PageHeader title="운영진 권한" back={{ to: '/more', label: '더보기' }} count={accounts ? staff.length : null} countUnit="명" />
 
       <main className="content">
         {loadError ? (
@@ -53,11 +53,11 @@ export default function StaffPage() {
                 <AccountList accounts={waiting} me={session.uid} onSelect={setSelected} />
               </section>
             )}
-            <section aria-label="임원">
-              <h2 className="section-label">임원 {staff.length}</h2>
+            <section aria-label="운영진">
+              <h2 className="section-label">운영진 {staff.length}</h2>
               <AccountList accounts={staff} me={session.uid} onSelect={setSelected} />
             </section>
-            <p className="hint">앱에 한 번이라도 로그인한 계정이 여기에 나타납니다. 새 임원은 계정으로 로그인한 뒤 승인을 요청하면 됩니다.</p>
+            <p className="hint">앱에 한 번이라도 로그인한 계정이 여기에 나타납니다. 새 운영진은 계정으로 로그인한 뒤 승인을 요청하면 됩니다.</p>
           </>
         )}
       </main>
@@ -152,7 +152,7 @@ function AccountSheet({ account, accounts, isMe, onClose, onSaved }: SheetProps)
           {isMe ? '본인의 권한은 바꿀 수 없습니다. 다른 관리자에게 요청해 주세요.'
             : level === 'none' ? '앱을 사용할 수 없습니다.'
             : level === 'staff' ? '명부와 가입 신청 등 앱의 기능을 사용합니다.'
-            : '임원의 기능에 더해 이 화면에서 권한을 설정할 수 있습니다.'}
+            : '운영진의 기능에 더해 이 화면에서 권한을 설정할 수 있습니다.'}
         </small>
       </fieldset>
 

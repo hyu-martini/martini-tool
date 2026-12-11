@@ -41,7 +41,7 @@ export default function MorePage() {
         <section className="account">
           <div className="row-text">
             <strong>{session.email}</strong>
-            <small>{[session.title, session.isManager ? '관리자' : '임원'].filter(Boolean).join(' · ')}</small>
+            <small>{[session.title, session.isManager ? '관리자' : '운영진'].filter(Boolean).join(' · ')}</small>
           </div>
           {session.logout && <button type="button" className="button small" onClick={() => void session.logout?.()}>로그아웃</button>}
         </section>
@@ -51,7 +51,6 @@ export default function MorePage() {
             <div className="row static">
               <span className="row-text">
                 <strong>학기</strong>
-                <small>명부, 가입 신청, 행사에 적용</small>
               </span>
               <label className="chip-select">
                 <span>{semesterLabel(semester)}</span>
@@ -66,7 +65,6 @@ export default function MorePage() {
             <Link to="/more/join" className="row">
               <span className="row-text">
                 <strong>가입 신청</strong>
-                <small>신청 받기 · 링크 공유 · 회비 안내</small>
               </span>
               <ChevronIcon />
             </Link>
@@ -75,7 +73,6 @@ export default function MorePage() {
             <Link to="/more/accounts" className="row">
               <span className="row-text">
                 <strong>계좌 설정</strong>
-                <small>회비 · 참가비를 받을 입금 계좌</small>
               </span>
               <ChevronIcon />
             </Link>
@@ -84,8 +81,7 @@ export default function MorePage() {
             <li>
               <Link to="/more/staff" className="row">
                 <span className="row-text">
-                  <strong>임원 권한</strong>
-                  <small>계정 승인 · 관리자 지정 · 직책 설정</small>
+                  <strong>운영진 권한</strong>
                 </span>
                 <ChevronIcon />
               </Link>

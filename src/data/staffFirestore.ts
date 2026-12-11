@@ -1,6 +1,6 @@
 // Firestore 구현.
 //   users/{uid}    로그인한 계정이 스스로 남기는 기록 (이메일, 마지막 로그인)
-//   admins/{uid}   권한. 문서가 있으면 임원이고, level이 'admin'이면 관리자다.
+//   admins/{uid}   권한. 문서가 있으면 운영진이고, level이 'admin'이면 관리자다.
 // 누가 무엇을 할 수 있는지는 firestore.rules가 강제한다.
 import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
 import { getDb } from './firebase';

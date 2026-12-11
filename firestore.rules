@@ -3,13 +3,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // 임원: admins/{uid} 문서가 있는 로그인 계정. 앱의 기능을 쓸 수 있다.
+    // 운영진: admins/{uid} 문서가 있는 로그인 계정. 앱의 기능을 쓸 수 있다.
     function isAdmin() {
       return request.auth != null
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // 관리자: 임원 중 level이 'admin'인 계정. 임원 권한을 설정할 수 있다.
+    // 관리자: 운영진 중 level이 'admin'인 계정. 운영진 권한을 설정할 수 있다.
     function isManager() {
       return isAdmin()
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('level', '') == 'admin';
@@ -32,7 +32,7 @@ service cloud.firestore {
       allow delete: if isManager() && uid != request.auth.uid;
     }
 
-    // 로그인 기록. 계정이 로그인할 때 스스로 남기고, 관리자가 임원 권한 화면에서 본다.
+    // 로그인 기록. 계정이 로그인할 때 스스로 남기고, 관리자가 운영진 권한 화면에서 본다.
     match /users/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || isManager());
       allow list, delete: if isManager();
@@ -180,7 +180,7 @@ service cloud.firestore {
       }
     }
 
-    // 입금 계좌. 임원은 누구나 보고, 돈이 들어올 곳을 바꾸는 일은 관리자만 한다.
+    // 입금 계좌. 운영진은 누구나 보고, 돈이 들어올 곳을 바꾸는 일은 관리자만 한다.
     // 조건은 src/data/accountModel.ts의 검증과 같다.
     match /accounts/{accountId} {
       allow read: if isAdmin();

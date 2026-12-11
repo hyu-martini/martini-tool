@@ -1,4 +1,4 @@
-// 임원 권한 데이터 계층의 입구. 화면은 여기서만 가져다 쓴다.
+// 운영진 권한 데이터 계층의 입구. 화면은 여기서만 가져다 쓴다.
 import { isFirebaseConfigured } from './firebaseConfig';
 import { createFirestoreStaffStore } from './staffFirestore';
 import { createLocalStaffStore } from './staffLocal';

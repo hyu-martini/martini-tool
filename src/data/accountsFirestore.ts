@@ -1,5 +1,5 @@
 // Firestore 구현.
-//   accounts/{id}   입금 계좌 (임원은 읽기, 관리자만 쓰기)
+//   accounts/{id}   입금 계좌 (운영진은 읽기, 관리자만 쓰기)
 import { collection, deleteDoc, doc, getDocs, writeBatch, type DocumentData } from 'firebase/firestore';
 import { getDb } from './firebase';
 import { cleanAccountInput, sortAccounts, type Account, type AccountStore } from './accountModel';

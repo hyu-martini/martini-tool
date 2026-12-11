@@ -8,7 +8,7 @@ import { accountStore, accountText, type Account } from '../data/accounts';
 import { describeError } from '../data/firebase';
 
 // 입금 계좌 설정. 여기 등록한 계좌를 가입 신청, 행사 등에서 골라 쓴다.
-// 임원은 누구나 볼 수 있고, 등록·수정·삭제는 관리자만 한다 (보안 규칙이 강제한다).
+// 운영진은 누구나 볼 수 있고, 등록·수정·삭제는 관리자만 한다 (보안 규칙이 강제한다).
 export default function AccountsPage() {
   const { isManager } = useSession();
   const [accounts, setAccounts] = useState<Account[] | null>(null);
