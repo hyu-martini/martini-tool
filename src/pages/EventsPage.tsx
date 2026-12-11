@@ -3,10 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import EventForm from '../components/EventForm';
 import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
-import { CalendarIcon, ChevronIcon, PlusIcon } from '../components/icons';
+import { ChevronIcon, PlusIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type EventSummary } from '../data/events';
-import { semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
 
 // 학기의 행사 목록. 카드를 누르면 신청자와 출석을 보는 상세 화면으로 간다.
@@ -50,21 +49,14 @@ export default function EventsPage() {
           </div>
         ) : events === null ? (
           <div className="empty" role="status"><p>불러오는 중</p></div>
-        ) : events.length === 0 ? (
-          <div className="empty">
-            <CalendarIcon />
-            <strong>{semesterLabel(semester)} 행사가 없습니다</strong>
-            <button type="button" className="button small" onClick={() => setCreating(true)}>행사 만들기</button>
-          </div>
         ) : (
           <>
-            {/* 두 구역 모두 제목을 달아 처음부터 펼쳐 둔다. 제목을 누르면 접을 수 있고, 행사가 없는 구역은 보여주지 않는다. */}
-            {upcoming.length > 0 && (
-              <details className="fold" open>
-                <summary>예정된 행사 <span>{upcoming.length}</span><ChevronIcon /></summary>
-                <EventCards events={upcoming} now={now} />
-              </details>
-            )}
+            {/* 두 구역 모두 제목을 달아 처음부터 펼쳐 둔다. 제목을 누르면 접을 수 있다.
+                예정된 행사는 하나도 없어도 구역을 보여주고, 지난 행사는 있을 때만 보여준다. */}
+            <details className="fold" open>
+              <summary>예정된 행사 <span>{upcoming.length}</span><ChevronIcon /></summary>
+              {upcoming.length > 0 ? <EventCards events={upcoming} now={now} /> : <p className="hint flush">예정된 행사가 없습니다</p>}
+            </details>
             {past.length > 0 && (
               <details className="fold" open>
                 <summary>지난 행사 <span>{past.length}</span><ChevronIcon /></summary>
