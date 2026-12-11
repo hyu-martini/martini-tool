@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
-import { CalendarIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, PinIcon, UsersIcon, WalletIcon } from '../components/icons';
+import { CalendarIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, MoonIcon, PinIcon, SunIcon, UsersIcon, WalletIcon } from '../components/icons';
 import { accountNumber } from '../data/accountModel';
 import { describeError } from '../data/firebase';
+import { toggleTheme, useTheme } from '../data/theme';
 import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ApplicantInput, type ClubEvent } from '../data/events';
 
 // 저장된 계좌 한 줄("국민 123-45-678901 (예금주 홍길동)")을 은행·번호·예금주로 나눈다. 형식이 다르면 통째로 보여준다.
@@ -38,11 +39,18 @@ export default function EventApplyPage() {
   }, [semester, id]);
 
   const status = event ? eventStatus(event) : null;
+  const theme = useTheme();
 
   return (
     <div className="app">
       <main className="gate join">
-        <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
+        <div className="gate-brand">
+          <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
+          <strong>마티니 행사 신청</strong>
+          <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
+            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+          </button>
+        </div>
         {loadError ? (
           <>
             <h1>신청 화면을 불러오지 못했습니다</h1>

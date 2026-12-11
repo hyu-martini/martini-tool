@@ -822,3 +822,5 @@ img { -webkit-user-drag: none; }
 .ev-account .ev-number { font-size: var(--t-heading); font-weight: 700; letter-spacing: -.01em; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .ev-account .button { margin-top: var(--s2); }
 .ev-account .button .icon { width: 16px; height: 16px; }
+.gate-brand strong { flex: 1; min-width: 0; }
+.gate-brand .icon-button { margin-right: calc(var(--s2) * -1); color: var(--text); }
