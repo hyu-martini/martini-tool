@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
+import Sheet from '../components/Sheet';
+import { CheckIcon, SearchIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { BODY_MAX, meetingStore, TITLE_MAX, type Meeting, type MeetingFields } from '../data/meetings';
+import { memberStore, sortByName, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
 
 // 마지막 입력 뒤 이만큼 지나면 저장한다.
@@ -15,11 +18,11 @@ function toDateInput(at: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-interface Draft { title: string; date: string; body: string }
+interface Draft { title: string; date: string; body: string; attendees: string[] }
 type SaveState = 'saved' | 'waiting' | 'saving' | 'failed';
 const SAVE_LABEL: Record<SaveState, string> = { saved: '저장됨', waiting: '저장 중', saving: '저장 중', failed: '저장 안 됨' };
 
-const sameDraft = (a: Draft, b: Draft) => a.title === b.title && a.date === b.date && a.body === b.body;
+const sameDraft = (a: Draft, b: Draft) => a.title === b.title && a.date === b.date && a.body === b.body && a.attendees.join() === b.attendees.join();
 
 // 회의 하나의 회의록을 쓰는 화면. 저장 버튼이 없고, 쓰는 대로 저장한다.
 export default function MeetingNotePage() {
@@ -29,7 +32,11 @@ export default function MeetingNotePage() {
   // undefined: 불러오는 중, null: 없는 회의록
   const [meeting, setMeeting] = useState<Meeting | null | undefined>(undefined);
   const [loadError, setLoadError] = useState('');
-  const [draft, setDraft] = useState<Draft>({ title: '', date: '', body: '' });
+  const [draft, setDraft] = useState<Draft>({ title: '', date: '', body: '', attendees: [] });
+  // 출석 칸에 쓰는 것: 그 학기의 운영진 명단(학번)과, 이름을 찾을 부원 명부.
+  const [staff, setStaff] = useState<string[]>([]);
+  const [roster, setRoster] = useState<Member[]>([]);
+  const [pickingStaff, setPickingStaff] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState('');
   const [removing, setRemoving] = useState(false);
@@ -48,7 +55,7 @@ export default function MeetingNotePage() {
     try {
       const found = await meetingStore.get(semester, id);
       if (found) {
-        const initial = { title: found.title, date: toDateInput(found.heldAt), body: found.body };
+        const initial = { title: found.title, date: toDateInput(found.heldAt), body: found.body, attendees: found.attendees };
         latest.current = initial;
         saved.current = initial;
         setDraft(initial);
@@ -56,6 +63,11 @@ export default function MeetingNotePage() {
       }
       target.current = found;
       setMeeting(found);
+      // 명단을 못 읽어도 회의록은 쓸 수 있게 둔다.
+      if (found) {
+        meetingStore.staff(semester).then(setStaff).catch(() => setStaff([]));
+        memberStore.list(semester).then((rows) => setRoster(sortByName(rows))).catch(() => setRoster([]));
+      }
     } catch (error) {
       setLoadError(describeError(error));
     }
@@ -73,7 +85,7 @@ export default function MeetingNotePage() {
         setSaveState('saving');
         // 날짜 칸을 비워 둔 동안에는 마지막으로 저장한 날짜를 유지한다.
         const heldAt = new Date(`${sending.date || saved.current.date}T00:00`).getTime();
-        const fields: MeetingFields = { title: sending.title, heldAt, body: sending.body };
+        const fields: MeetingFields = { title: sending.title, heldAt, body: sending.body, attendees: sending.attendees };
         await meetingStore.save(meetingNow, fields);
         saved.current = sending;
       }
@@ -116,6 +128,19 @@ export default function MeetingNotePage() {
     setSaveState('waiting');
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flush(), SAVE_DELAY);
+  }
+
+  // 출석 칸에 보여줄 사람: 운영진 명단과, 명단에서 빠졌어도 이 회의에 출석으로 남아 있는 사람.
+  const people = useMemo(() => {
+    const names = new Map(roster.map((m) => [m.studentId, m.name]));
+    return [...new Set([...staff, ...draft.attendees])]
+      .map((studentId) => ({ studentId, name: names.get(studentId) ?? studentId }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  }, [roster, staff, draft.attendees]);
+
+  function toggleAttendee(studentId: string) {
+    const has = latest.current.attendees.includes(studentId);
+    change({ attendees: has ? latest.current.attendees.filter((id) => id !== studentId) : [...latest.current.attendees, studentId].sort() });
   }
 
   async function remove() {
@@ -175,6 +200,29 @@ export default function MeetingNotePage() {
           aria-label="회의 이름" placeholder="회의 이름" autoComplete="off" enterKeyHint="next" maxLength={TITLE_MAX}
         />
         <input className="note-date" type="date" value={draft.date} onChange={(e) => change({ date: e.target.value })} aria-label="회의 날짜" />
+        <section className="attend" aria-label="출석">
+          <div className="attend-head">
+            <strong>출석 <span>{people.filter((p) => draft.attendees.includes(p.studentId)).length}/{people.length}</span></strong>
+            <button type="button" className="button quiet" onClick={() => setPickingStaff(true)}>운영진 명단</button>
+          </div>
+          {people.length === 0 ? (
+            <p className="hint flush">운영진 명단에서 회의에 오는 운영진을 골라 두면 여기서 출석을 기록할 수 있습니다.</p>
+          ) : (
+            <ul className="attend-list">
+              {people.map((person) => {
+                const present = draft.attendees.includes(person.studentId);
+                return (
+                  <li key={person.studentId}>
+                    <button type="button" role="checkbox" aria-checked={present} className={`attend-chip ${present ? 'on' : ''}`} onClick={() => toggleAttendee(person.studentId)}>
+                      {present && <CheckIcon />}{person.name}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
         <textarea
           ref={bodyRef} className="note-body" value={draft.body} onChange={(e) => change({ body: e.target.value })}
           aria-label="회의록" placeholder="참석자, 안건, 결정한 내용을 적어 주세요" maxLength={BODY_MAX} rows={8}
@@ -201,6 +249,93 @@ export default function MeetingNotePage() {
           <button type="button" className="button danger-text" onClick={() => setRemoving(true)}>회의록 삭제</button>
         )}
       </main>
+
+      {pickingStaff && (
+        <StaffSheet
+          roster={roster}
+          staff={staff}
+          onClose={() => setPickingStaff(false)}
+          onSave={async (next) => { await meetingStore.saveStaff(semester, next); setStaff(next); setPickingStaff(false); }}
+        />
+      )}
     </>
+  );
+}
+
+interface StaffSheetProps {
+  roster: Member[];
+  staff: string[];
+  onClose: () => void;
+  onSave: (studentIds: string[]) => Promise<void>;
+}
+
+// 부원 명부에서 운영진을 고른다. 고른 명단은 그 학기의 모든 회의록에 쓰인다.
+function StaffSheet({ roster, staff, onClose, onSave }: StaffSheetProps) {
+  const [picked, setPicked] = useState(() => new Set(staff));
+  const [query, setQuery] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const word = query.trim();
+  // 고른 사람을 위에 모아 보여준다. 순서는 시트를 열 때의 명단 기준이라 누르는 동안 줄이 움직이지 않는다.
+  const rows = useMemo(() => {
+    const first = new Set(staff);
+    return [...roster].sort((a, b) => Number(first.has(b.studentId)) - Number(first.has(a.studentId)));
+  }, [roster, staff]);
+  const visible = rows.filter((m) => !word || m.name.includes(word) || m.studentId.includes(word));
+
+  function toggle(studentId: string) {
+    setPicked((old) => {
+      const next = new Set(old);
+      if (!next.delete(studentId)) next.add(studentId);
+      return next;
+    });
+  }
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      await onSave([...picked].sort());
+    } catch (err) {
+      setError(describeError(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="운영진 명단" onClose={onClose}>
+      <div className="form">
+        <p className="form-note">고른 운영진은 이 학기의 모든 회의록 출석 칸에 나옵니다.</p>
+        <label className="search">
+          <SearchIcon />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름, 학번" aria-label="부원 검색" autoComplete="off" />
+        </label>
+        {roster.length === 0 ? (
+          <div className="empty compact"><p>이 학기 명부에 부원이 없습니다.</p></div>
+        ) : (
+          <ul className="options compact">
+            {visible.map((m) => {
+              const on = picked.has(m.studentId);
+              return (
+                <li key={m.studentId}>
+                  <button type="button" role="checkbox" aria-checked={on} className={`option ${on ? 'on' : ''}`} onClick={() => toggle(m.studentId)}>
+                    <span className="row-text">
+                      <strong>{m.name}</strong>
+                      <small>{[m.studentId, m.department].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    <span className="option-mark" aria-hidden="true">{on && <CheckIcon />}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="actions">
+          <button type="button" className="button primary" onClick={() => void save()} disabled={busy}>{busy ? '저장 중' : `운영진 ${picked.size}명 저장`}</button>
+        </div>
+      </div>
+    </Sheet>
   );
 }
