@@ -4,7 +4,7 @@ import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, CopyIcon, PlusIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
-import { accountStore, type Account } from '../data/accounts';
+import { accountNumber, accountStore, type Account } from '../data/accounts';
 import { describeError } from '../data/firebase';
 
 // 입금 계좌 설정. 여기 등록한 계좌를 가입 신청, 행사 등에서 골라 쓴다.
@@ -29,7 +29,7 @@ export default function AccountsPage() {
 
   async function copy(account: Account) {
     try {
-      await navigator.clipboard.writeText(account.number);
+      await navigator.clipboard.writeText(accountNumber(account.number));
       show('계좌번호를 복사했습니다');
     } catch {
       show('복사하지 못했습니다');
