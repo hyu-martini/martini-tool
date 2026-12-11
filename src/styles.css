@@ -385,6 +385,9 @@ a.row:active { background: var(--raised); }
 /* ---------- 행사 ---------- */
 a.card { text-decoration: none; }
 a.card:active { background: var(--raised); }
+/* 누르면 시트가 열리는 카드 (부원 화면의 행사) */
+button.card { width: 100%; border: 0; text-align: left; }
+button.card:active { background: var(--raised); }
 .card.spaced { margin-top: var(--s3); }
 .card > .form { margin-top: var(--s3); }
 .content > .detail.on-bg { margin-top: var(--s3); }

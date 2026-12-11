@@ -132,6 +132,12 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
         .filter((c) => c.semester === event.semester && c.eventId === event.id)
         .sort((a, b) => b.cancelledAt.localeCompare(a.cancelledAt));
     },
+    async listForMember(semester) {
+      return state.events.filter((e) => e.semester === semester && e.status !== 'draft');
+    },
+    async myApplication(event, studentId) {
+      return of(event).find((a) => a.id === studentId) ?? null;
+    },
     async list(semester) {
       return state.events.filter((e) => e.semester === semester).map((e) => ({ ...e, applied: of(e).length }));
     },

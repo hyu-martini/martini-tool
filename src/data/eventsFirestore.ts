@@ -1,10 +1,10 @@
 // Firestore 구현.
-//   semesters/{학기}/events/{행사}                       행사 (초안이 아니면 누구나 읽기, 운영진만 쓰기)
-//   semesters/{학기}/events/{행사}/applications/{학번}   신청 (명부에 있는 부원이 만들기, 운영진만 읽기·처리)
+//   semesters/{학기}/events/{행사}                       행사 (초안이 아니면 누구나 읽기, 목록은 운영진과 로그인한 부원, 운영진만 쓰기)
+//   semesters/{학기}/events/{행사}/applications/{학번}   신청 (명부에 있는 부원이 만들기, 운영진이 읽기·처리, 로그인한 부원은 자기 것만 읽기)
 //   semesters/{학기}/events/{행사}/cancellations/{학번}  본인이 직접 취소한 기록 (운영진만 읽기)
 // 문서 ID가 학번이라 같은 행사에 같은 학번으로 두 번 신청할 수 없다.
 import {
-  collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch,
+  collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
 import { getDb } from './firebase';
@@ -96,6 +96,17 @@ export function createFirestoreEventStore(): EventStore {
         if ((error as { code?: string }).code === 'permission-denied') throw new Error(CANCEL_BLOCKED_MESSAGE);
         throw error;
       }
+    },
+
+    async listForMember(semester) {
+      // 규칙이 부원에게는 초안이 아닌 행사만 보여주므로, 같은 조건으로 물어야 거절되지 않는다.
+      const snap = await getDocs(query(eventsRef(semester), where('status', 'in', ['open', 'cancelled'])));
+      return snap.docs.map((d) => toEvent(semester, d.id, d.data()));
+    },
+
+    async myApplication(event, studentId) {
+      const snap = await getDoc(applicationRef(event.semester, event.id, studentId));
+      return snap.exists() ? toApplication(event, snap.id, snap.data()) : null;
     },
 
     async list(semester) {
