@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { consumeNoticeState } from '../components/NoticeBell';
 import PageHeader from '../components/PageHeader';
 import StaffBell from '../components/StaffBell';
 import { useToast } from '../components/Toast';
@@ -34,6 +36,18 @@ export default function EquipmentPage() {
   useEffect(() => { void reload(); }, [reload]);
 
   const loaded = stock !== null;
+
+  // 알림에서 넘어왔으면 재고 보기로 바꾸고 그 품목의 창을 바로 연다. 목록을 다 받은 뒤에 찾는다.
+  const openStockId = (useLocation().state as { openStock?: string } | null)?.openStock;
+  useEffect(() => {
+    if (!openStockId || !stock) return;
+    const item = stock.find((s) => s.id === openStockId);
+    if (item) {
+      setView('stock');
+      setEditingStock(item);
+    }
+    consumeNoticeState();
+  }, [openStockId, loaded]);
 
   return (
     <>

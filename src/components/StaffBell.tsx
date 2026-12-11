@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSession } from '../auth/AuthGate';
-import { equipmentStore, isOverdue, formatDay, stockLevel, type GearLoan, type StockItem } from '../data/equipment';
+import { equipmentStore, describeStock, isOverdue, formatDay, stockLevel, type GearLoan, type StockItem } from '../data/equipment';
 import { JOIN_CHANGED, joinStore } from '../data/join';
 import { useCached } from '../data/screenCache';
 import { useSemester } from '../data/semester';
@@ -44,11 +44,16 @@ export default function StaffBell() {
   for (const loan of (loans ?? []).filter((l) => isOverdue(l))) {
     notices.push({ key: `late:${loan.id}`, title: `${loan.gearName} 반납일이 지났습니다`, detail: `${loan.name} · 반납 예정 ${formatDay(loan.dueDate)}`, urgent: true, to: '/more/loans' });
   }
-  const empty = (stock ?? []).filter((s) => stockLevel(s) === 'empty');
-  const low = (stock ?? []).filter((s) => stockLevel(s) === 'low');
-  const names = (rows: StockItem[]) => rows.slice(0, 3).map((s) => s.name).join(', ') + (rows.length > 3 ? ` 외 ${rows.length - 3}개` : '');
-  if (empty.length > 0) notices.push({ key: `empty:${empty.map((s) => s.id).join(',')}`, title: `떨어진 재고 ${empty.length}개`, detail: names(empty), urgent: false, to: '/equipment' });
-  if (low.length > 0) notices.push({ key: `low:${low.map((s) => s.id).join(',')}`, title: `부족한 재고 ${low.length}개`, detail: names(low), urgent: false, to: '/equipment' });
-
+  // 재고는 품목마다 한 줄씩 알린다. 누르면 비품 탭에서 그 품목의 창이 바로 열린다. 떨어진 것이 부족한 것보다 먼저 나온다.
+  for (const level of ['empty', 'low'] as const) {
+    for (const item of (stock ?? []).filter((s) => stockLevel(s) === level)) {
+      notices.push({
+        key: `${level}:${item.id}`,
+        title: level === 'empty' ? `${item.name} 재고가 떨어졌습니다` : `${item.name} 재고가 부족합니다`,
+        detail: level === 'empty' ? '남은 양 없음' : `남은 양 ${describeStock(item)}`,
+        urgent: false, to: '/equipment', state: { openStock: item.id },
+      });
+    }
+  }
   return <NoticeBell notices={notices} storageKey="martini-tool:staff-notices-seen" />;
 }
