@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
-import { ChevronIcon } from '../components/icons';
+import { ChevronIcon, UserIcon } from '../components/icons';
 import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
 import { resetLocalMeetings } from '../data/meetings';
-import { resetLocalMembers } from '../data/members';
+import { resetLocalMembers, semesterLabel } from '../data/members';
+import { useSemester } from '../data/semester';
 import { resetLocalStaff } from '../data/staff';
 
 // 아직 만들지 않은 메뉴. 자리만 잡아 둔다.
@@ -15,6 +16,7 @@ const upcoming = ['변경 이력'];
 
 export default function MorePage() {
   const session = useSession();
+  const semester = useSemester();
   const [done, setDone] = useState(false);
 
   async function resetAll() {
@@ -26,10 +28,13 @@ export default function MorePage() {
     <>
       <PageHeader title="더보기" />
       <main className="content">
-        <section className="account">
-          <div className="row-text">
-            <strong>{session.email}</strong>
-            <small>{[session.title, session.isManager ? '관리자' : '운영진'].filter(Boolean).join(' · ')}</small>
+        {/* 로그인한 운영진의 프로필. 직책이 있으면 직책을, 없으면 권한을 크게 보여준다. */}
+        <section className="me" aria-label="내 계정">
+          <span className="me-avatar" aria-hidden="true"><UserIcon /></span>
+          <div className="me-text">
+            <strong>{session.title || (session.isManager ? '관리자' : '운영진')}</strong>
+            <span>{session.email}</span>
+            <small>{[session.title && (session.isManager ? '관리자' : '운영진'), semesterLabel(semester)].filter(Boolean).join(' · ')}</small>
           </div>
           {session.logout && <button type="button" className="button small" onClick={() => void session.logout?.()}>로그아웃</button>}
         </section>
