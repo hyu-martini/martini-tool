@@ -98,9 +98,9 @@ a { color: inherit; }
 /* ---------- 상단 ---------- */
 .page-header { position: sticky; top: 0; z-index: 10; padding: calc(var(--safe-top) + var(--s3)) var(--s4) var(--s3); background: var(--bg); }
 .page-header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--line); }
-/* 탭 화면은 제목을 보여주지 않는다. 도구가 없으면 위쪽 안전 영역만 비운다. */
-.page-header.bare { position: static; padding: var(--safe-top) 0 0; }
-.page-header.bare::after { display: none; }
+/* 탭 화면은 큰 제목 없이, 어느 탭이든 같은 높이(46px)의 한 줄로 시작한다. */
+.page-header .view-switch { margin: 0; }
+.page-header .segmented span { min-height: 40px; }
 .header-row { display: flex; align-items: center; gap: var(--s2); }
 .header-row .search { flex: 1; min-width: 0; }
 /* 탭에 없는 하위 화면: 뒤로 가기와 작은 제목 */
