@@ -7,7 +7,7 @@ import { startSemesterSync, stopSemesterSync } from '../data/semester';
 import { LOCAL_UID, toTitle, type Title } from '../data/staff';
 import MemberHome from '../pages/MemberHome';
 import LoginPage, { looksLikeEmail } from './LoginPage';
-import { loginMember, logoutMember, readMemberSession, type MemberSession } from './memberSession';
+import { loginMember, logoutMember, MEMBER_NOT_FOUND, readMemberSession, type MemberSession } from './memberSession';
 
 interface Session {
   uid: string;
@@ -50,6 +50,20 @@ function FirebaseGate({ children }: { children: ReactNode }) {
   const memberLogin = useRef(false);
 
   useEffect(() => onAuthStateChanged(getAuthInstance(), setUser), []);
+
+  // 부원이 앱으로 돌아올 때마다 아직 명부에 있는지 다시 확인한다.
+  // 그 사이 명부에서 삭제됐다면 로그인을 끊고 첫 화면으로 보낸다.
+  useEffect(() => {
+    const recheck = () => {
+      const current = getAuthInstance().currentUser;
+      if (document.visibilityState !== 'visible' || !current?.isAnonymous || memberLogin.current) return;
+      readMemberSession(current.uid)
+        .then((session) => { if (!session) void logoutMember(); })
+        .catch(() => {});
+    };
+    document.addEventListener('visibilitychange', recheck);
+    return () => document.removeEventListener('visibilitychange', recheck);
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -106,12 +120,7 @@ function FirebaseGate({ children }: { children: ReactNode }) {
         setAccess({ member: session });
       }
     } catch (error) {
-      const code = (error as { code?: string }).code;
-      setLoginError(
-        code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation'
-          ? '부원 로그인이 아직 켜져 있지 않습니다. 운영진에게 알려 주세요.'
-          : describeError(error),
-      );
+      setLoginError(loginFailureMessage(error));
     } finally {
       memberLogin.current = false;
       setLoginBusy(false);
@@ -155,6 +164,17 @@ function FirebaseGate({ children }: { children: ReactNode }) {
 
   const session: Session = { uid: user.uid, email: user.email ?? '', isManager: access.staff.isManager, title: access.staff.title, logout };
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
+}
+
+// 로그인 실패 문구. 부원으로 틀렸든 운영진으로 틀렸든 같은 문구를 보여준다.
+// 이 화면에 운영진 로그인이 함께 있다는 것을 실패 문구로 알 수 없게 하기 위해서다.
+// 틀린 입력과 상관없는 문제(연결, 잠시 막힘, 설정 꺼짐)만 따로 알린다.
+function loginFailureMessage(error: unknown): string {
+  const code = (error as { code?: string }).code ?? '';
+  if (code === 'unavailable' || code === 'auth/network-request-failed') return '서버에 연결하지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요.';
+  if (code === 'auth/too-many-requests') return '시도가 많아 잠시 막혔습니다. 조금 뒤에 다시 시도해 주세요.';
+  if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') return '부원 로그인이 아직 켜져 있지 않습니다. 운영진에게 알려 주세요.';
+  return MEMBER_NOT_FOUND;
 }
 
 function Notice({ title, children }: { title?: string; children: ReactNode }) {

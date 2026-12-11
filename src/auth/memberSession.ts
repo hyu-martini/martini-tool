@@ -54,11 +54,18 @@ export async function loginMember(name: string, studentId: string): Promise<Memb
   }
 }
 
-// 이 기기에 남아 있는 부원 로그인을 읽는다. 없으면 null.
-// 학기가 바뀌었으면 지난 학기의 로그인은 쓰지 않는다. 새 학기 명부로 다시 들어와야 한다.
+// 이 기기에 남아 있는 부원 로그인을 읽는다. 더 쓸 수 없으면 null.
+// - 명부에서 삭제됐거나 이름·학번이 바뀌면 보안 규칙이 읽기를 거절한다. 그러면 로그인이 끊긴 것으로 본다.
+// - 학기가 바뀌었으면 지난 학기의 로그인은 쓰지 않는다. 새 학기 명부로 다시 들어와야 한다.
 export async function readMemberSession(uid: string): Promise<MemberSession | null> {
-  const [snap, semester] = await Promise.all([getDoc(sessionRef(uid)), sharedSemester()]);
-  const data = snap.data();
+  const [snap, semester] = await Promise.all([
+    getDoc(sessionRef(uid)).catch((error) => {
+      if ((error as { code?: string }).code === 'permission-denied') return null;
+      throw error;
+    }),
+    sharedSemester(),
+  ]);
+  const data = snap?.data();
   if (!data || data.semester !== semester) return null;
   return { semester: data.semester, studentId: data.studentId ?? '', name: data.name ?? '' };
 }

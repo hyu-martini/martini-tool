@@ -210,7 +210,12 @@ service cloud.firestore {
     // 그 학기 명부에 같은 학번이 있고 이름이 같을 때만 만들 수 있으므로, 문서가 있다는 것이 곧 부원이라는 뜻이다.
     // 조건은 src/auth/memberSession.ts와 같다.
     match /memberSessions/{uid} {
-      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      // 읽기는 그 부원이 지금도 명부에 같은 이름으로 있을 때만 된다.
+      // 명부에서 삭제되면 읽기가 거절되고, 앱은 그것을 보고 로그인을 끊는다.
+      allow get: if request.auth != null
+        && request.auth.uid == uid
+        && get(/databases/$(database)/documents/semesters/$(resource.data.semester)/members/$(resource.data.studentId)).data.name == resource.data.name;
+      allow delete: if request.auth != null && request.auth.uid == uid;
       allow list, update: if false;
       allow create: if request.auth != null
         && request.auth.uid == uid
