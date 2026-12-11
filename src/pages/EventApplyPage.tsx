@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { CopyIcon } from '../components/icons';
+import { accountNumber } from '../data/accountModel';
 import { describeError } from '../data/firebase';
 import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, TYPE_LABEL, type ApplicantInput, type ClubEvent } from '../data/events';
 
@@ -179,7 +180,7 @@ function EventInfo({ event }: { event: ClubEvent }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(event.account);
+      await navigator.clipboard.writeText(accountNumber(event.account));
       setCopied(true);
     } catch {
       // 복사 권한이 없으면 화면의 계좌를 직접 보고 입력하면 된다.

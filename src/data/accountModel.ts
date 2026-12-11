@@ -27,6 +27,12 @@ export function accountText(account: Pick<Account, 'bank' | 'number' | 'holder'>
   return `${account.bank} ${account.number} (예금주 ${account.holder})`;
 }
 
+// 복사 버튼이 클립보드에 넣는 글자. 은행 앱에 바로 붙여 넣을 수 있게 계좌번호만 꺼낸다.
+// 저장된 한 줄 표기("국민 123-45-678901 (예금주 홍길동)")에서 번호를 찾고, 못 찾으면 글자를 그대로 돌려준다.
+export function accountNumber(text: string): string {
+  return text.match(/\d[\d-]{4,}\d/)?.[0] ?? text.trim();
+}
+
 // 기본 계좌를 맨 위에, 나머지는 등록한 순서대로.
 export function sortAccounts(rows: Account[]): Account[] {
   return rows.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.createdAt.localeCompare(b.createdAt));

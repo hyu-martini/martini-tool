@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import DepartmentPicker from '../components/DepartmentPicker';
 import SelectField from '../components/SelectField';
 import { CheckIcon, CopyIcon } from '../components/icons';
+import { accountNumber } from '../data/accountModel';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
 import { CONSENT, joinStore, type JoinForm } from '../data/join';
@@ -146,7 +147,7 @@ function PaymentCard({ form }: { form: JoinForm }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(form.account);
+      await navigator.clipboard.writeText(accountNumber(form.account));
       setCopied(true);
     } catch {
       // 복사 권한이 없으면 화면의 계좌를 직접 보고 입력하면 된다.
