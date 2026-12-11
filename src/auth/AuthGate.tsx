@@ -160,10 +160,10 @@ function FirebaseGate({ children }: { children: ReactNode }) {
   const logout = () => { forgetStaff(); return signOut(getAuthInstance()); };
   const retry = () => setAttempt((n) => n + 1);
 
-  if (user === undefined) return <Notice>불러오는 중</Notice>;
+  if (user === undefined) return <Splash />;
   // 부원 로그인 확인이 끝나기 전에는 로그인 화면을 그대로 둔다. 실패하면 같은 화면에서 오류를 보여준다.
   if (user === null || loginBusy) return <LoginPage onLogin={login} busy={loginBusy} error={loginError} />;
-  if (access === 'checking') return <Notice>확인하는 중</Notice>;
+  if (access === 'checking') return <Splash />;
 
   if (access === 'denied') {
     return (
@@ -223,6 +223,18 @@ function loginFailureMessage(error: unknown): string {
   if (code === 'auth/too-many-requests') return '시도가 많아 잠시 막혔습니다. 조금 뒤에 다시 시도해 주세요.';
   if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') return '부원 로그인이 아직 켜져 있지 않습니다. 운영진에게 알려 주세요.';
   return MEMBER_NOT_FOUND;
+}
+
+// 로그인 상태나 권한 확인을 기다리는 동안의 화면. index.html의 시작 화면과 똑같은 모양이라,
+// 앱이 뜨는 순간에도 화면이 바뀌어 보이지 않는다. 모양은 index.html의 .boot 스타일이 정한다.
+function Splash() {
+  return (
+    <div className="boot steady" role="status" aria-label="마티니를 여는 중">
+      <img className="boot-mark" src="/wordmark.png" alt="Martini" width="197" height="44" />
+      <div className="boot-bar" />
+      <p className="boot-foot">한양대학교 ERICA 칵테일 동아리</p>
+    </div>
+  );
 }
 
 function Notice({ title, children }: { title?: string; children: ReactNode }) {
