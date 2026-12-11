@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SelectField from './SelectField';
 import { COLLEGES, departmentsOf, OTHER_COLLEGE } from '../data/colleges';
 
 interface Props {
@@ -20,9 +21,16 @@ export default function DepartmentPicker({ college, department, onChange, requir
   const typing = college === OTHER_COLLEGE || custom || (department !== '' && !listed);
   // 예전 자료처럼 목록에 없는 단과대학이 들어 있으면 그 값도 고를 수 있게 둔다.
   const knownCollege = college === '' || college === OTHER_COLLEGE || COLLEGES.some((c) => c.name === college);
-  const mark = required && <em aria-hidden="true"> *</em>;
+
+  const collegeOptions = [
+    ...COLLEGES.map((c) => ({ value: c.name, label: c.name })),
+    ...(knownCollege ? [] : [{ value: college, label: college }]),
+    { value: OTHER_COLLEGE, label: '기타 (목록에 없음)' },
+  ];
+  const departmentOptions = [...departments.map((name) => ({ value: name, label: name })), { value: CUSTOM, label: '직접 입력' }];
 
   function selectCollege(next: string) {
+    if (next === college) return;
     setCustom(false);
     const only = departmentsOf(next);
     // 학과가 하나뿐인 대학은 바로 채운다.
@@ -31,33 +39,34 @@ export default function DepartmentPicker({ college, department, onChange, requir
 
   function selectDepartment(next: string) {
     setCustom(next === CUSTOM);
-    onChange({ college, department: next === CUSTOM ? '' : next });
+    onChange({ college, department: next === CUSTOM ? (listed ? '' : department) : next });
   }
+
+  const input = typing && (
+    <input value={department} onChange={(e) => onChange({ college, department: e.target.value })} required={required} maxLength={40} placeholder="학과/학부 이름" aria-label="학과/학부 직접 입력" autoComplete="off" />
+  );
 
   return (
     <>
-      <label className="field">
-        <span>단과대학{mark}</span>
-        <select value={college} onChange={(e) => selectCollege(e.target.value)} required={required}>
-          <option value="">선택</option>
-          {COLLEGES.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-          {!knownCollege && <option value={college}>{college}</option>}
-          <option value={OTHER_COLLEGE}>기타 (목록에 없음)</option>
-        </select>
-      </label>
-      <label className="field">
-        <span>학과/학부{mark}</span>
-        {college !== OTHER_COLLEGE && (
-          <select value={typing ? CUSTOM : department} onChange={(e) => selectDepartment(e.target.value)} required={required} disabled={!college}>
-            <option value="">{college ? '선택' : '단과대학을 먼저 선택'}</option>
-            {departments.map((name) => <option key={name} value={name}>{name}</option>)}
-            <option value={CUSTOM}>직접 입력</option>
-          </select>
-        )}
-        {typing && (
-          <input value={department} onChange={(e) => onChange({ college, department: e.target.value })} required={required} maxLength={40} placeholder="학과/학부 이름" aria-label="학과/학부 직접 입력" autoComplete="off" />
-        )}
-      </label>
+      <SelectField label="단과대학" value={college} options={collegeOptions} onChange={selectCollege} required={required} />
+      {college === OTHER_COLLEGE ? (
+        <label className="field">
+          <span>학과/학부{required && <em aria-hidden="true"> *</em>}</span>
+          {input}
+        </label>
+      ) : (
+        <SelectField
+          label="학과/학부"
+          value={typing ? CUSTOM : department}
+          options={departmentOptions}
+          onChange={selectDepartment}
+          placeholder={college ? '선택' : '단과대학을 먼저 선택'}
+          required={required}
+          disabled={!college}
+        >
+          {input}
+        </SelectField>
+      )}
     </>
   );
 }

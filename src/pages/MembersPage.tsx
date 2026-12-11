@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import DepartmentPicker from '../components/DepartmentPicker';
 import PageHeader from '../components/PageHeader';
+import SelectField from '../components/SelectField';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { BellIcon, ChevronIcon, CloseIcon, CopyIcon, MessageIcon, PhoneIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
@@ -333,13 +334,7 @@ function MemberForm({ member, semester, onClose, onSaved }: FormProps) {
           <small>숫자 8~10자리. 같은 학기에 겹칠 수 없습니다.</small>
         </label>
         <DepartmentPicker college={form.college} department={form.department} onChange={(value) => setForm((f) => ({ ...f, ...value }))} />
-        <label className="field">
-          <span>학년</span>
-          <select value={form.grade} onChange={set('grade')}>
-            <option value="">미입력</option>
-            {GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
-          </select>
-        </label>
+        <SelectField label="학년" value={form.grade} options={[{ value: '', label: '미입력' }, ...GRADES.map((grade) => ({ value: grade, label: grade }))]} onChange={(grade) => setForm((f) => ({ ...f, grade }))} />
         <fieldset className="choice">
           <legend>성별</legend>
           <div className="segmented">

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import AccountPicker from './AccountPicker';
+import SelectField from './SelectField';
 import Sheet from './Sheet';
 import { describeError } from '../data/firebase';
 import { EVENT_TYPES, eventStore, TYPE_LABEL, type ClubEvent, type EventType, type StoredStatus } from '../data/events';
@@ -104,12 +105,7 @@ export default function EventForm({ event, semester, onClose, onSaved, onRemoved
           <span>행사 이름 <em aria-hidden="true">*</em></span>
           <input value={form.title} onChange={set('title')} autoComplete="off" enterKeyHint="next" required maxLength={80} />
         </label>
-        <label className="field">
-          <span>유형</span>
-          <select value={form.type} onChange={set('type')}>
-            {EVENT_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABEL[type]}</option>)}
-          </select>
-        </label>
+        <SelectField label="유형" value={form.type} options={EVENT_TYPES.map((type) => ({ value: type, label: TYPE_LABEL[type] }))} onChange={(type) => setForm((f) => ({ ...f, type: type as EventType }))} />
         <label className="field">
           <span>장소</span>
           <input value={form.location} onChange={set('location')} autoComplete="off" enterKeyHint="next" maxLength={100} />

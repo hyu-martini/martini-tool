@@ -299,6 +299,19 @@ a.row:active { background: var(--raised); }
 .option-mark { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line); color: var(--surface); }
 .option.on .option-mark { border-color: var(--accent); background: var(--accent); }
 .option-mark .icon { width: 16px; height: 16px; stroke-width: 2.8; }
+/* 항목이 많은 목록(학과 등)은 줄을 낮춰 한 화면에 더 보이게 한다. */
+.options.compact { gap: 6px; }
+.options.compact .option { min-height: 52px; padding: var(--s2) var(--s4); }
+.options.compact .option strong { font-size: var(--t-body-lg); font-weight: 500; }
+.options.compact .option.on strong { font-weight: 700; }
+/* 시트를 여는 입력칸 모양의 버튼 (SelectField) */
+.select-button { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 52px; padding: 0 var(--s3) 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); font-size: 16px; text-align: left; transition: border-color .15s; }
+.select-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-button.unset span { color: var(--muted); opacity: .7; }
+.select-button .icon { width: 18px; height: 18px; color: var(--muted); transform: rotate(90deg); }
+.select-button:active { background: var(--raised); }
+.select-button:focus-visible { outline: none; border-color: var(--accent); }
+.select-button:disabled { opacity: .5; }
 /* ---------- 계좌 ---------- */
 /* 고르는 입력(select). 글자 입력칸과 같은 모양으로 맞춘다. */
 .field > label { font-size: var(--t-caption); font-weight: 600; color: var(--muted); }
@@ -376,8 +389,6 @@ a.card:active { background: var(--raised); }
 /* 시트 안의 목록과 입력 */
 .list.on-surface { background: var(--bg); }
 .empty.compact { padding: var(--s6) var(--s4); }
-.field select { width: 100%; min-height: 52px; padding: 0 var(--s4); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); font-size: 16px; }
-.field select:focus { outline: none; border-color: var(--accent); }
 .form-note { text-align: center; font-size: var(--t-caption); color: var(--muted); }
 
 /* ---------- 로그인 · 권한 안내 ---------- */
@@ -387,6 +398,10 @@ a.card:active { background: var(--raised); }
 .gate .form { margin-top: var(--s4); }
 .gate .actions { margin-top: var(--s2); }
 .gate-logo { margin-bottom: var(--s2); }
+/* 공개 신청 화면 상단: 로고 오른쪽에 화면 이름 */
+.gate-brand { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); }
+.gate-brand .gate-logo { margin-bottom: 0; }
+.gate-brand strong { font-size: var(--t-heading); font-weight: 800; letter-spacing: -.02em; }
 .gate code { font-family: ui-monospace, Consolas, monospace; font-size: var(--t-caption); color: var(--accent); }
 .uid { display: block; padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); word-break: break-all; user-select: all; }
 @media (prefers-color-scheme: dark) { .gate-logo { filter: invert(1); } }

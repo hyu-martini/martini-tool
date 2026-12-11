@@ -1,11 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import DepartmentPicker from '../components/DepartmentPicker';
+import SelectField from '../components/SelectField';
 import { CopyIcon } from '../components/icons';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
 import { CONSENT, joinStore, type JoinForm } from '../data/join';
-import { semesterLabel } from '../data/members';
 
 // 로그인 없이 여는 가입 신청 화면. 운영진이 공유한 링크로 들어온다.
 export default function JoinPage() {
@@ -25,7 +25,10 @@ export default function JoinPage() {
   return (
     <div className="app">
       <main className="gate join">
-        <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
+        <div className="gate-brand">
+          <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
+          <strong>마티니 가입신청</strong>
+        </div>
         {loadError ? (
           <>
             <h1>신청 화면을 불러오지 못했습니다</h1>
@@ -71,8 +74,7 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
 
   return (
     <>
-      <h1>마티니 가입 신청</h1>
-      <p>{semesterLabel(form.semester)} 부원을 모집합니다. 신청 후 회비를 입금하면 운영진이 확인해 명부에 등록합니다.</p>
+      <h1 className="sr-only">마티니 가입 신청</h1>
       {form.fee && <PaymentInfo form={form} />}
       <form className="form" onSubmit={submit}>
         <label className="field">
@@ -95,13 +97,7 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
           </div>
         </fieldset>
         <DepartmentPicker college={values.college} department={values.department} onChange={(value) => setValues((v) => ({ ...v, ...value }))} required />
-        <label className="field">
-          <span>학년 <em aria-hidden="true">*</em></span>
-          <select value={values.grade} onChange={set('grade')} required>
-            <option value="">선택</option>
-            {GRADES.map((grade) => <option key={grade} value={grade}>{grade}</option>)}
-          </select>
-        </label>
+        <SelectField label="학년" value={values.grade} options={GRADES.map((grade) => ({ value: grade, label: grade }))} onChange={(grade) => setValues((v) => ({ ...v, grade }))} required />
         <label className="field">
           <span>연락처 <em aria-hidden="true">*</em></span>
           <input value={values.phone} onChange={digits('phone')} type="tel" inputMode="numeric" autoComplete="tel-national" enterKeyHint="done" required maxLength={11} placeholder="01012345678" />
