@@ -75,6 +75,9 @@
 /* 앱처럼 쓰도록 핀치·더블탭 확대를 막는다. 스크롤(상하·좌우 끌기)만 허용한다.
    뷰포트 설정(index.html)을 무시하는 iOS Safari는 이 설정과 main.tsx의 처리로 막는다. */
 html { touch-action: pan-x pan-y; }
+/* 컴퓨터 화면에서 내용이 길어져 세로 스크롤바가 생길 때 가운데 화면이 왼쪽으로 밀리지 않도록,
+   스크롤바 자리를 항상 비워 둔다. 스크롤바가 화면 위에 겹쳐 뜨는 휴대폰에서는 달라지는 것이 없다. */
+html { scrollbar-gutter: stable; }
 body { margin: 0; overscroll-behavior-y: none; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -191,7 +194,7 @@ button.row:active { background: var(--raised); }
 .actions .button.narrow { flex: 0 0 auto; }
 
 /* 명부의 떠 있는 버튼. 엄지가 닿는 오른쪽 아래에 매일 쓰는 검색을 크게, 드물게 쓰는 추가를 그 위에 작게 둔다. */
-.fab-stack { position: fixed; z-index: 15; right: max(var(--s4), calc(50vw - 240px + var(--s4))); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--s4)); display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
+.fab-stack { position: fixed; z-index: 15; right: max(var(--s4), calc(50% - 240px + var(--s4))); bottom: calc(var(--tabbar) + var(--safe-bottom) + var(--s4)); display: flex; flex-direction: column; align-items: center; gap: var(--s3); }
 .fab { width: 56px; height: 56px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow); transition: transform .12s var(--ease); }
 .fab:active { transform: scale(.94); }
 .fab .icon { width: 24px; height: 24px; stroke-width: 2.2; }
