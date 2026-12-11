@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useCallback, useEffect, useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import StaffBell from '../components/StaffBell';
@@ -55,11 +56,7 @@ export default function EquipmentPage() {
         {view !== 'stock' ? (
           <GearView />
         ) : loadError ? (
-          <div className="empty" role="alert">
-            <strong>비품을 불러오지 못했습니다</strong>
-            <p>{loadError}</p>
-            <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
-          </div>
+          <LoadError title="비품을 불러오지 못했습니다" message={loadError} onRetry={() => void reload()} />
         ) : !loaded ? (
           <Skeleton kind="grid" />
         ) : (

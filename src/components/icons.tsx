@@ -9,9 +9,6 @@ function Icon({ children, className = '' }: { children: ReactNode; className?: s
   );
 }
 
-export const HomeIcon = () => (
-  <Icon><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4v-9.5Z" /></Icon>
-);
 export const UserIcon = () => (
   <Icon><circle cx="12" cy="8" r="3.8" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></Icon>
 );

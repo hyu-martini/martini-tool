@@ -3,7 +3,7 @@
 //   joinForms/{학기}/applications/{학번}   신청 (누구나 만들기, 운영진만 읽기·처리)
 // 문서 ID가 학번이라 같은 학기에 같은 학번으로 두 번 신청할 수 없다.
 import { collection, deleteDoc, doc, getDoc, getDocs, runTransaction, serverTimestamp, setDoc, updateDoc, type DocumentData } from 'firebase/firestore';
-import { getDb } from './firebase';
+import { getDb, isPermissionDenied } from './firebase';
 import {
   ALREADY_MEMBER_MESSAGE, APPLY_BLOCKED_MESSAGE, cleanApplicationInput, emptyForm, sortByOldest,
   type Application, type JoinStore,
@@ -44,7 +44,7 @@ export function createFirestoreJoinStore(): JoinStore {
         // 같은 학번 문서가 이미 있으면 수정 요청이 되어 규칙에서 거절된다.
         await setDoc(applicationRef(semester, clean.studentId), { ...clean, paid: false, createdAt: serverTimestamp() });
       } catch (error) {
-        if ((error as { code?: string }).code === 'permission-denied') throw new Error(APPLY_BLOCKED_MESSAGE);
+        if (isPermissionDenied(error)) throw new Error(APPLY_BLOCKED_MESSAGE);
         throw error;
       }
     },

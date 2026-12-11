@@ -11,7 +11,7 @@
 // 연결이 안 되는 것만으로는 끊지 않는다.
 import { deleteUser, signInAnonymously, signOut, type User } from 'firebase/auth';
 import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
-import { getAuthInstance, getDb } from '../data/firebase';
+import { getAuthInstance, getDb, isPermissionDenied } from '../data/firebase';
 import { currentSemester } from '../data/memberModel';
 
 export interface MemberSession {
@@ -21,7 +21,7 @@ export interface MemberSession {
 }
 
 const sessionRef = (uid: string) => doc(getDb(), 'memberSessions', uid);
-const denied = (error: unknown) => (error as { code?: string }).code === 'permission-denied';
+const denied = isPermissionDenied;
 
 // 마지막으로 확인된 로그인을 기기에 적어 둔다. 연결이 안 될 때 이 값으로 화면을 연다.
 const CACHE = 'martini-tool:member';

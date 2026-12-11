@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
@@ -38,6 +39,8 @@ export default function MeetingNotePage() {
   const [roster, setRoster] = useState<Member[]>([]);
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [saveError, setSaveError] = useState('');
+  // 삭제 실패는 저장 실패와 따로 알린다 (저장 실패 문구는 "다시 저장"을 권해서 맞지 않는다).
+  const [deleteError, setDeleteError] = useState('');
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -163,7 +166,7 @@ export default function MeetingNotePage() {
       navigate('/more/meetings', { replace: true });
     } catch (error) {
       target.current = meeting;
-      setSaveError(describeError(error));
+      setDeleteError(describeError(error));
       setBusy(false);
     }
   }
@@ -182,11 +185,7 @@ export default function MeetingNotePage() {
         {header}
         <main className="content">
           {loadError ? (
-            <div className="empty" role="alert">
-              <strong>회의록을 불러오지 못했습니다</strong>
-              <p>{loadError}</p>
-              <button type="button" className="button small" onClick={() => void load()}>다시 시도</button>
-            </div>
+            <LoadError title="회의록을 불러오지 못했습니다" message={loadError} onRetry={() => void load()} />
           ) : meeting === undefined ? (
             <div className="empty" role="status"><p>불러오는 중</p></div>
           ) : (
@@ -232,6 +231,8 @@ export default function MeetingNotePage() {
           ref={bodyRef} className="note-body" value={draft.body} onChange={(e) => change({ body: e.target.value })}
           aria-label="회의록" placeholder="참석자, 안건, 결정한 내용을 적어 주세요" maxLength={BODY_MAX} rows={8}
         />
+
+        {deleteError && <p className="error" role="alert">삭제하지 못했습니다. {deleteError}</p>}
 
         {saveState === 'failed' && (
           <div className="confirm" role="alert">

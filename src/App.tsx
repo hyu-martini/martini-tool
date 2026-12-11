@@ -6,8 +6,7 @@ import RouteStage from './components/RouteStage';
 import TabBar from './components/TabBar';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { eventStore } from './data/events';
-import { JOIN_CHANGED, joinStore } from './data/join';
-import { useSemester } from './data/semester';
+import { usePendingApplicationCount } from './data/usePendingApplications';
 import MembersPage from './pages/MembersPage';
 import ApplicationsPage from './pages/ApplicationsPage';
 import EventsPage from './pages/EventsPage';
@@ -30,30 +29,6 @@ const tabs = [
   { to: '/equipment', label: '비품', icon: BoxIcon },
   { to: '/more', label: '더보기', icon: MenuIcon },
 ];
-
-// 처리할 가입 신청이 있는지. 화면을 옮기거나 신청을 처리할 때마다 다시 확인한다.
-function usePendingApplications(): boolean {
-  const { pathname } = useLocation();
-  // 가입 신청은 회장·부회장과 관리자 계정만 본다. 운영진에게는 알리지 않는다.
-  const { isManager } = useSession();
-  const semester = useSemester();
-  const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    let stale = false;
-    const check = () => {
-      if (!isManager) return setPending(false);
-      joinStore.listApplications(semester)
-        .then((rows) => { if (!stale) setPending(rows.length > 0); })
-        .catch(() => {});
-    };
-    check();
-    window.addEventListener(JOIN_CHANGED, check);
-    return () => { stale = true; window.removeEventListener(JOIN_CHANGED, check); };
-  }, [pathname, semester, isManager]);
-
-  return pending;
-}
 
 // 환불을 기다리는 취소가 있는지 (입금한 뒤 취소한 행사 신청). 화면을 옮길 때마다 다시 확인한다.
 function usePendingRefunds(): boolean {
@@ -78,7 +53,8 @@ function ManagerOnly({ children, back = '/more' }: { children: ReactNode; back?:
 }
 
 export default function App() {
-  const pending = usePendingApplications();
+  // 처리할 가입 신청이 있는지. 화면을 옮길 때마다 다시 확인한다.
+  const pending = usePendingApplicationCount(useLocation().pathname) > 0;
   const refunds = usePendingRefunds();
 
   return (

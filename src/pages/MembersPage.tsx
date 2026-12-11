@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import DepartmentPicker from '../components/DepartmentPicker';
 import PageHeader from '../components/PageHeader';
@@ -105,11 +106,7 @@ export default function MembersPage() {
       <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
-          <div className="empty" role="alert">
-            <strong>명부를 불러오지 못했습니다</strong>
-            <p>{loadError}</p>
-            <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
-          </div>
+          <LoadError title="명부를 불러오지 못했습니다" message={loadError} onRetry={() => void reload()} />
         ) : members === null ? (
           <Skeleton count={6} />
         ) : members.length === 0 ? (

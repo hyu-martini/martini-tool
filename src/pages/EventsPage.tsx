@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import EventForm from '../components/EventForm';
@@ -47,11 +48,7 @@ export default function EventsPage() {
       <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
-          <div className="empty" role="alert">
-            <strong>행사를 불러오지 못했습니다</strong>
-            <p>{loadError}</p>
-            <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
-          </div>
+          <LoadError title="행사를 불러오지 못했습니다" message={loadError} onRetry={() => void reload()} />
         ) : events === null ? (
           <Skeleton kind="cards" />
         ) : (

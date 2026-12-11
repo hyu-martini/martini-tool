@@ -11,7 +11,7 @@ import {
   collection, collectionGroup, deleteDoc, doc, getCountFromServer, getDoc, getDocs, query, runTransaction, serverTimestamp, setDoc, updateDoc, where, writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
-import { getDb } from './firebase';
+import { getDb, isPermissionDenied } from './firebase';
 import {
   ALREADY_APPLIED_MESSAGE, APPLY_BLOCKED_MESSAGE, CANCEL_BLOCKED_MESSAGE, cleanApplicantInput, cleanEventInput, NOT_MEMBER_MESSAGE, sortByOldest,
   type ClubEvent, type EventApplication, type EventCancellation, type EventStore, type Refund,
@@ -99,7 +99,7 @@ export function createFirestoreEventStore(): EventStore {
         return snap.exists() ? toEvent(semester, snap.id, snap.data()) : null;
       } catch (error) {
         // 로그인하지 않은 사람에게는 없는 행사와 초안이 모두 권한 오류로 보인다.
-        if ((error as { code?: string }).code === 'permission-denied') return null;
+        if (isPermissionDenied(error)) return null;
         throw error;
       }
     },
@@ -115,7 +115,7 @@ export function createFirestoreEventStore(): EventStore {
           if (counter.exists()) tx.set(counterRef(event), { count: (counter.data().count ?? 0) + 1, last: clean.studentId });
         });
       } catch (error) {
-        if ((error as { code?: string }).code === 'permission-denied') throw new Error(APPLY_BLOCKED_MESSAGE);
+        if (isPermissionDenied(error)) throw new Error(APPLY_BLOCKED_MESSAGE);
         throw error;
       }
     },
@@ -131,7 +131,7 @@ export function createFirestoreEventStore(): EventStore {
         tx.delete(applicationRef(event.semester, event.id, clean.studentId));
         if (counter.exists() && counter.data().count > 0) tx.set(counterRef(event), { count: counter.data().count - 1, last: clean.studentId });
       });
-      const denied = (error: unknown) => (error as { code?: string }).code === 'permission-denied';
+      const denied = isPermissionDenied;
       const first = paid === true;
       try {
         await attempt(first);
@@ -239,7 +239,7 @@ export function createFirestoreEventStore(): EventStore {
         });
       } catch (error) {
         // 운영진이 추가할 때도 규칙이 명부의 이름·학번과 같은지 확인한다.
-        if ((error as { code?: string }).code === 'permission-denied') throw new Error(NOT_MEMBER_MESSAGE);
+        if (isPermissionDenied(error)) throw new Error(NOT_MEMBER_MESSAGE);
         throw error;
       }
       await syncCount(event);

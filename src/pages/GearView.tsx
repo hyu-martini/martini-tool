@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
@@ -33,11 +34,7 @@ export default function GearView() {
 
   if (loadError) {
     return (
-      <div className="empty" role="alert">
-        <strong>대여 비품을 불러오지 못했습니다</strong>
-        <p>{loadError}</p>
-        <button type="button" className="button small" onClick={() => setAttempt((n) => n + 1)}>다시 시도</button>
-      </div>
+      <LoadError title="대여 비품을 불러오지 못했습니다" message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
     );
   }
   if (gear === null || loans === null) return <Skeleton />;

@@ -6,7 +6,7 @@ import {
   collection, deleteDoc, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, setDoc, updateDoc, where,
   type DocumentData, type QueryDocumentSnapshot,
 } from 'firebase/firestore';
-import { getDb } from './firebase';
+import { getDb, isPermissionDenied } from './firebase';
 import {
   availableOf, cleanBorrowInput, cleanGearInput, cleanStockInput, IN_USE_MESSAGE, LOAN_BLOCKED_MESSAGE, NOT_AVAILABLE_MESSAGE, NOT_LENDABLE_MESSAGE,
   sortGear, sortLoans, sortStock,
@@ -74,7 +74,7 @@ async function guarded(action: () => Promise<void>) {
   try {
     await action();
   } catch (error) {
-    if ((error as { code?: string }).code === 'permission-denied') throw new Error(LOAN_BLOCKED_MESSAGE);
+    if (isPermissionDenied(error)) throw new Error(LOAN_BLOCKED_MESSAGE);
     throw error;
   }
 }

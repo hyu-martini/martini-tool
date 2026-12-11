@@ -12,7 +12,5 @@ export const firebaseConfig = {
   appId: env.VITE_FIREBASE_APP_ID ?? '',
 };
 
-export const firebaseRegion = env.VITE_FIREBASE_REGION || 'asia-northeast3';
-
 // 필수 값이 채워졌는지. false인 동안 앱은 브라우저 저장소로 동작한다.
 export const isFirebaseConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);

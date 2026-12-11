@@ -24,9 +24,17 @@ export function getDb(): Firestore {
   return (db ??= getFirestore(getApp()));
 }
 
+// Firebase 오류의 종류 (예: 'permission-denied'). 종류가 없는 오류는 빈 값이다.
+export function errorCode(error: unknown): string {
+  return typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
+}
+
+// 보안 규칙이 거절한 요청인지. 규칙이 거절하는 것을 "없는 자료"나 "조건이 맞지 않음"으로 바꿔 알릴 때 쓴다.
+export const isPermissionDenied = (error: unknown) => errorCode(error) === 'permission-denied';
+
 // Firebase 오류를 화면에 보여줄 문장으로 바꾼다.
 export function describeError(error: unknown): string {
-  const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
+  const code = errorCode(error);
   switch (code) {
     case 'permission-denied':
       return '권한이 없습니다. 운영진 계정으로 등록되어 있는지 확인해 주세요.';

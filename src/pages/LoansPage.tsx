@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useEffect, useState } from 'react';
 import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
@@ -31,11 +32,7 @@ export default function LoansPage() {
       <PageHeader title="대여 기록" back={{ to: '/more', label: '더보기' }} count={loans?.length ?? null} countUnit="건" />
       <main className="content">
         {loadError ? (
-          <div className="empty" role="alert">
-            <strong>대여 기록을 불러오지 못했습니다</strong>
-            <p>{loadError}</p>
-            <button type="button" className="button small" onClick={() => setAttempt((n) => n + 1)}>다시 시도</button>
-          </div>
+          <LoadError title="대여 기록을 불러오지 못했습니다" message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
         ) : loans === null ? (
           <Skeleton />
         ) : loans.length === 0 ? (

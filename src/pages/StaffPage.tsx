@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
@@ -40,11 +41,7 @@ export default function StaffPage() {
 
       <main className="content">
         {loadError ? (
-          <div className="empty" role="alert">
-            <strong>계정 목록을 불러오지 못했습니다</strong>
-            <p>{loadError}</p>
-            <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
-          </div>
+          <LoadError title="계정 목록을 불러오지 못했습니다" message={loadError} onRetry={() => void reload()} />
         ) : !accounts ? (
           <Skeleton />
         ) : (

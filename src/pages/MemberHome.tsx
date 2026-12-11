@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
@@ -5,12 +6,12 @@ import MemberHeader, { MemberContext } from '../components/MemberHeader';
 import PageHeader from '../components/PageHeader';
 import RouteStage from '../components/RouteStage';
 import TabBar, { type Tab } from '../components/TabBar';
-import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, MoonIcon, SunIcon, TagIcon, UserIcon } from '../components/icons';
+import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, TagIcon, UserIcon } from '../components/icons';
 import { eventStatus, formatWhen, STATUS_LABEL, TYPE_LABEL } from '../data/events';
 import { loadMemberEvents, useMemberEvents, useMemberOverview, type MemberEventRow } from '../data/memberOverview';
 import { semesterLabel } from '../data/members';
 import { describeError } from '../data/firebase';
-import { toggleTheme, useTheme } from '../data/theme';
+import ThemeToggle from '../components/ThemeToggle';
 import EventApplyPage from './EventApplyPage';
 import MemberEquipment from './MemberEquipment';
 import Skeleton from '../components/Skeleton';
@@ -78,11 +79,7 @@ function EventsTab({ member }: { member: MemberSession }) {
       <PullToRefresh onRefresh={reload} />
       <main className="content">
         {loadError ? (
-          <div className="empty" role="alert">
-            <strong>행사를 불러오지 못했습니다</strong>
-            <p>{loadError}</p>
-            <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
-          </div>
+          <LoadError title="행사를 불러오지 못했습니다" message={loadError} onRetry={() => void reload()} />
         ) : rows === null ? (
           <Skeleton kind="cards" />
         ) : (
@@ -153,7 +150,6 @@ function PartnersTab() {
 // 내 정보: 로그인한 이름과 학번, 그리고 지금 신청해 둔 행사와 빌린 비품의 수. 줄을 누르면 그 탭으로 간다.
 function MyTab({ member, onLogout }: Props) {
   const [busy, setBusy] = useState(false);
-  const theme = useTheme();
   const { loans, rows } = useMemberOverview(member);
   const now = Date.now();
   const applied = rows?.filter((r) => r.mine && r.event.endsAt > now && r.event.status === 'open').length;
@@ -162,11 +158,9 @@ function MyTab({ member, onLogout }: Props) {
   return (
     <>
       {/* 운영진의 더보기와 같은 모양: 로고 줄 없이 오른쪽 위에 테마 전환과 로그아웃만 둔다. */}
-      <PageHeader title="내 정보" floating>
+      <PageHeader title="내 정보" toolsOnly>
         <>
-          <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
+          <ThemeToggle />
           <button type="button" className="icon-button" disabled={busy} onClick={() => { setBusy(true); void onLogout(); }} aria-label="로그아웃"><LogoutIcon /></button>
         </>
       </PageHeader>

@@ -30,6 +30,5 @@ export const COLLEGES: College[] = [
 export const departmentsOf = (college: string): string[] => COLLEGES.find((c) => c.name === college)?.departments ?? [];
 
 export const GENDERS = ['남성', '여성'] as const;
-export type Gender = (typeof GENDERS)[number];
 
 export const GRADES = ['1학년', '2학년', '3학년', '4학년', '5학년 이상'] as const;

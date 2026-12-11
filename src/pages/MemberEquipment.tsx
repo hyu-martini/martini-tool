@@ -1,3 +1,4 @@
+import LoadError from '../components/LoadError';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
@@ -57,11 +58,7 @@ export default function MemberEquipment({ member }: { member: MemberSession }) {
       <MemberHeader title="비품" />
       <main className="content">
         {loadError ? (
-          <div className="empty" role="alert">
-            <strong>비품을 불러오지 못했습니다</strong>
-            <p>{loadError}</p>
-            <button type="button" className="button small" onClick={() => setAttempt((n) => n + 1)}>다시 시도</button>
-          </div>
+          <LoadError title="비품을 불러오지 못했습니다" message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
         ) : gear === null || loans === null ? (
           <Skeleton />
         ) : (

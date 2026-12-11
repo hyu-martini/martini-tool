@@ -42,8 +42,6 @@ export const MAX_NAME = 20;
 // 목록과 프로필에 보여줄 이름. 이름을 정하지 않은 계정은 이메일로 보여준다.
 export const displayName = (account: Pick<Account, 'name' | 'email'>) => account.name || account.email || '이메일 없음';
 
-export const roleLabel = (account: Pick<Account, 'level' | 'title'>) => (account.level === 'admin' ? '관리자' : account.title || '권한 없음');
-
 const ORDER = (a: Account) => (a.level === 'admin' ? 0 : a.level === 'none' ? 9 : 1 + TITLES.indexOf(a.title as Exclude<Title, ''>));
 export function sortAccounts(rows: Account[]): Account[] {
   return rows.sort((a, b) => ORDER(a) - ORDER(b) || a.email.localeCompare(b.email));

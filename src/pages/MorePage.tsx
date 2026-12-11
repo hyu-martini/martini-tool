@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
-import { BoxIcon, CalendarIcon, ChevronIcon, GlassIcon, LogoutIcon, MenuIcon, MessageIcon, MoonIcon, SunIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
+import { BoxIcon, CalendarIcon, ChevronIcon, GlassIcon, LogoutIcon, MenuIcon, MessageIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
 import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
+import { resetLocalEquipment } from '../data/equipment';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
 import { resetLocalMeetings } from '../data/meetings';
 import { resetLocalMembers } from '../data/members';
 import { resetLocalRecipes } from '../data/recipes';
 import { resetLocalStaff } from '../data/staff';
-import { toggleTheme, useTheme } from '../data/theme';
+import ThemeToggle from '../components/ThemeToggle';
 
 // 메뉴는 묶음으로 나눠 보여준다. to가 없는 메뉴는 아직 만들지 않은 것으로, 자리만 잡아 둔다.
 // 운영진은 "기록" 묶음(회의록, 대여 기록, 레시피)만 쓴다. "운영" 묶음은 회장·부회장과 관리자 계정에게만 보인다.
@@ -40,10 +41,9 @@ const groups = [
 export default function MorePage() {
   const session = useSession();
   const [done, setDone] = useState(false);
-  const theme = useTheme();
 
   async function resetAll() {
-    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.(), resetLocalRecipes?.()]);
+    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.(), resetLocalRecipes?.(), resetLocalEquipment?.()]);
     location.reload();
   }
 
@@ -51,11 +51,9 @@ export default function MorePage() {
     <>
       {/* 맨 위에는 로고 줄 없이 오른쪽 끝에 아이콘 두 개만 둔다: 테마 전환, 그 오른쪽에 로그아웃. 내용과 함께 스크롤된다.
           프로필은 그만큼 위로 올라와 화면 맨 위에서 시작한다. */}
-      <PageHeader title="더보기" floating>
+      <PageHeader title="더보기" toolsOnly>
         <>
-          <button type="button" className="icon-button" onClick={toggleTheme} aria-label={theme === 'dark' ? '밝은 테마로 바꾸기' : '어두운 테마로 바꾸기'}>
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
+          <ThemeToggle />
           {session.logout && (
             <button type="button" className="icon-button" onClick={() => void session.logout?.()} aria-label="로그아웃"><LogoutIcon /></button>
           )}

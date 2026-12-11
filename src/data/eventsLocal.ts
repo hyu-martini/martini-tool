@@ -176,9 +176,12 @@ export function createLocalEventStore(members: MemberStore): EventStore & { rese
       return next;
     },
     async remove(event) {
+      // 지우는 행사의 신청과 취소 기록만 함께 지운다. 다른 행사의 것은 그대로 둔다.
       commit({
+        ...state,
         events: state.events.filter((e) => e.id !== event.id),
         applications: state.applications.filter((a) => a.eventId !== event.id),
+        cancellations: (state.cancellations ?? []).filter((c) => c.eventId !== event.id),
       });
     },
     async listApplications(event) {

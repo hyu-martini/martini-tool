@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { describeError, getAuthInstance, getDb } from '../data/firebase';
+import { describeError, getAuthInstance, getDb, isPermissionDenied } from '../data/firebase';
 import { isFirebaseConfigured } from '../data/firebaseConfig';
 import { currentSemester } from '../data/memberModel';
 import { clearScreenCache } from '../data/screenCache';
@@ -130,7 +130,7 @@ function FirebaseGate({ children }: { children: ReactNode }) {
       .catch((error) => {
         if (stale) return;
         // 규칙이 본인 문서 읽기를 막으면 등록되지 않은 계정과 같은 화면을 보여준다.
-        if (error?.code === 'permission-denied') { forgetStaff(); return setAccess('denied'); }
+        if (isPermissionDenied(error)) { forgetStaff(); return setAccess('denied'); }
         // 연결 문제일 때, 이미 화면을 열어 둔 운영진은 그대로 둔다.
         if (!known) setAccess({ error: describeError(error) });
       });

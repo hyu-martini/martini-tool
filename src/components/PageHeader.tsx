@@ -18,12 +18,12 @@ interface Props {
   // 탭 화면 맨 위 한 줄을 통째로 바꿔 놓을 도구 (예: 검색창, 보기 전환)
   children?: ReactNode;
   // 로고 줄 없이 children만 오른쪽 위에 놓는다 (더보기·내 정보의 테마·로그아웃 아이콘). 내용과 함께 스크롤된다.
-  floating?: boolean;
+  toolsOnly?: boolean;
   // 탭 화면의 로고 줄 오른쪽에 놓는 아이콘 버튼 (예: 알림)
   brandAction?: ReactNode;
 }
 
-export default function PageHeader({ title, back, count, countUnit = '', action, label, children, floating = false, brandAction }: Props) {
+export default function PageHeader({ title, back, count, countUnit = '', action, label, children, toolsOnly = false, brandAction }: Props) {
   if (back) {
     return (
       <header className="page-header sub">
@@ -39,7 +39,7 @@ export default function PageHeader({ title, back, count, countUnit = '', action,
     );
   }
 
-  if (floating) {
+  if (toolsOnly) {
     return (
       <header className="page-header tab-head tools-only">
         <h1 className="sr-only">{title}</h1>
