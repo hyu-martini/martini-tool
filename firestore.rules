@@ -75,6 +75,24 @@ service cloud.firestore {
         && request.resource.data.lastLoginAt.size() <= 40;
     }
 
+    // 활동 기록: 운영진이 앱에서 무엇을 바꿨는지 남긴다. 조건은 src/data/activity.ts와 같다.
+    // 운영진 누구나 자기 계정으로만 남기고, 회장·부회장과 관리자 계정만 읽는다. 한 번 남긴 기록은 고치거나 지울 수 없다.
+    match /activity/{entryId} {
+      allow read: if isManager();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['at', 'uid', 'actor', 'area', 'text'])
+        && request.resource.data.keys().hasAll(['at', 'uid', 'actor', 'area', 'text'])
+        && request.resource.data.at == request.time
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.actor is string
+        && request.resource.data.actor.size() <= 60
+        && request.resource.data.area in ['명부', '가입 신청', '행사', '재고', '대여 비품', '계좌', '운영진 권한', '레시피', '회의록', '설정']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 200;
+      allow update, delete: if false;
+    }
+
     // 환불을 기다리는 취소를 모든 행사에서 한 번에 찾을 때 쓴다 (운영진만). 문서 하나하나의 읽기·쓰기는 아래 행사 안의 규칙이 맡는다.
     match /{path=**}/cancellations/{studentId} {
       allow list: if isAdmin();

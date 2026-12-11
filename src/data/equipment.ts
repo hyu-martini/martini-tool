@@ -1,14 +1,25 @@
 // 비품(재고, 대여 비품) 데이터 계층의 입구. 화면은 여기서만 가져다 쓴다.
+import { logged } from './activity';
 import { isFirebaseConfigured } from './firebaseConfig';
 import { createFirestoreEquipmentStore } from './equipmentFirestore';
 import { createLocalEquipmentStore } from './equipmentLocal';
-import type { EquipmentStore } from './equipmentModel';
+import { formatAmount, type EquipmentStore } from './equipmentModel';
 
 export * from './equipmentModel';
 
 const localStore = isFirebaseConfigured ? null : createLocalEquipmentStore();
 
-export const equipmentStore: EquipmentStore = localStore ?? createFirestoreEquipmentStore();
+// 활동 기록을 남기지 않는 원래 저장소. 교육 준비가 재고를 한꺼번에 뺄 때 쓴다 (그쪽이 한 줄로 기록한다).
+export const equipmentStoreBase: EquipmentStore = localStore ?? createFirestoreEquipmentStore();
+// 부원이 직접 하는 대여·반납은 여기에 적지 않는다 (대여 기록에 따로 남는다).
+export const equipmentStore: EquipmentStore = logged(equipmentStoreBase, {
+  saveStock: ([input], item) => ({ area: '재고', text: `${item.name} ${input.id ? `남은 양 ${formatAmount(item)}` : '품목 추가'}` }),
+  removeStock: ([item]) => ({ area: '재고', text: `${item.name} 품목 삭제` }),
+  saveGear: ([input], item) => ({ area: '대여 비품', text: `${item.name} 비품 ${input.id ? '수정' : '추가'}` }),
+  removeGear: ([item]) => ({ area: '대여 비품', text: `${item.name} 비품 삭제` }),
+  returnLoan: ([loan, by]) => (by === 'staff' ? { area: '대여 비품', text: `${loan.name}의 ${loan.gearName} 반납 처리` } : null),
+  removeLoan: ([loan]) => ({ area: '대여 비품', text: `${loan.name}의 ${loan.gearName} 대여 기록 삭제` }),
+});
 
 // 브라우저 저장소 모드에서만 있는 개발용 기능.
 export const resetLocalEquipment = localStore ? () => localStore.reset() : null;

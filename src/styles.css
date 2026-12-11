@@ -738,6 +738,11 @@ img { -webkit-user-drag: none; }
 .section-label.warn, .stats dd.warn { color: var(--alert); }
 .row.applicant > span.applicant-main { cursor: default; }
 
+/* 활동 기록의 한 줄: 왼쪽에 시각, 오른쪽에 한 일과 한 사람. 글이 길면 줄을 바꿔 다 보여준다. */
+.activity-row { align-items: flex-start; gap: var(--s3); }
+.activity-row time { flex-shrink: 0; width: 40px; padding-top: 2px; font-size: var(--t-caption); color: var(--muted); font-variant-numeric: tabular-nums; }
+.activity-row .row-text strong { white-space: normal; overflow: visible; word-break: keep-all; overflow-wrap: anywhere; font-weight: 600; }
+
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

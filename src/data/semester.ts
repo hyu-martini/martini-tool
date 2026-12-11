@@ -4,6 +4,7 @@
 // Firebase를 쓸 때: Firestore의 settings/club 문서에 저장하고, 바뀌면 열려 있는 모든 기기에 바로 반영된다.
 // 아직 정한 적이 없으면 달력상 지금 학기를 쓴다.
 // Firebase 설정값이 없을 때(개발용): 이 브라우저에만 저장한다.
+import { recordActivity } from './activity';
 import { useSyncExternalStore } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { getDb } from './firebase';
@@ -85,6 +86,7 @@ export async function saveSemester(next: string): Promise<void> {
     }
   }
   apply(next);
+  recordActivity({ area: '설정', text: `${next.replace('-', ' ')}학기로 학기 변경` });
 }
 
 export function nextSemester(semester: string): string {

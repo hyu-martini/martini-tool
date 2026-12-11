@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { setActivityActor } from '../data/activity';
 import { describeError, getAuthInstance, getDb, isPermissionDenied } from '../data/firebase';
 import { isFirebaseConfigured } from '../data/firebaseConfig';
 import { currentSemester } from '../data/memberModel';
@@ -50,7 +51,10 @@ const PREVIEW_KEY = 'martini-tool:member-preview';
 export const previewMemberScreen = isFirebaseConfigured ? null : () => { localStorage.setItem(PREVIEW_KEY, '1'); location.assign('/'); };
 
 function LocalGate({ children }: { children: ReactNode }) {
-  if (localStorage.getItem(PREVIEW_KEY) !== '1') return <>{children}</>;
+  const preview = localStorage.getItem(PREVIEW_KEY) === '1';
+  // 데모에서도 운영진 화면에서 한 일은 활동 기록에 남긴다. 부원 화면을 미리 볼 때는 남기지 않는다.
+  setActivityActor(preview ? null : { uid: LOCAL_UID, label: '관리자' });
+  if (!preview) return <>{children}</>;
   // 가상 부원. membersLocal.ts의 가상 명부에 있는 사람이다.
   const member = { semester: currentSemester(), studentId: '2024000003', name: '박서연' };
   return <MemberHome member={member} onLogout={async () => { localStorage.removeItem(PREVIEW_KEY); location.assign('/'); }} />;
@@ -161,6 +165,8 @@ function FirebaseGate({ children }: { children: ReactNode }) {
   const logout = () => { forgetStaff(); return signOut(getAuthInstance()); };
   const retry = () => setAttempt((n) => n + 1);
 
+  // 운영진으로 확인되기 전에는 활동 기록을 남기지 않는다 (아래에서 운영진일 때만 다시 정한다).
+  setActivityActor(null);
   if (user === undefined) return <Splash />;
   // 부원 로그인 확인이 끝나기 전에는 로그인 화면을 그대로 둔다. 실패하면 같은 화면에서 오류를 보여준다.
   if (user === null || loginBusy) return <LoginPage onLogin={login} busy={loginBusy} error={loginError} />;
@@ -193,6 +199,8 @@ function FirebaseGate({ children }: { children: ReactNode }) {
 
   if ('member' in access) return <MemberHome member={access.member} onLogout={logoutMember} />;
 
+  // 운영진 화면에서 한 일을 활동 기록에 남길 때 쓰는 이름. 이름을 정했으면 이름, 아니면 직책을 쓴다.
+  setActivityActor({ uid: user.uid, label: access.staff.name || access.staff.title || '관리자' });
   const session: Session = { uid: user.uid, email: user.email ?? '', isManager: access.staff.isManager, title: access.staff.title, name: access.staff.name, logout };
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }

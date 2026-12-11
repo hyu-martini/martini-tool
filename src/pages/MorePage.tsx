@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader';
 import { BoxIcon, CalendarIcon, ChevronIcon, GlassIcon, LogoutIcon, MenuIcon, MessageIcon, TagIcon, UserIcon, UsersIcon } from '../components/icons';
 import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
+import { resetLocalActivity } from '../data/activity';
 import { resetLocalEquipment } from '../data/equipment';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
@@ -33,7 +34,7 @@ const groups = [
       { to: '/more/accounts', label: '계좌 설정', icon: TagIcon },
       { to: '/more/staff', label: '운영진 권한', icon: UsersIcon },
       { to: '/more/settings', label: '운영 설정', icon: MenuIcon },
-      { to: '', label: '변경 이력', icon: CalendarIcon },
+      { to: '/more/activity', label: '변경 이력', icon: CalendarIcon },
     ],
   },
 ];
@@ -43,7 +44,7 @@ export default function MorePage() {
   const [done, setDone] = useState(false);
 
   async function resetAll() {
-    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.(), resetLocalRecipes?.(), resetLocalEquipment?.()]);
+    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.(), resetLocalRecipes?.(), resetLocalEquipment?.(), resetLocalActivity?.()]);
     location.reload();
   }
 
