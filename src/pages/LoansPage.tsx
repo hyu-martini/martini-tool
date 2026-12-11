@@ -4,7 +4,7 @@ import PageHeader from '../components/PageHeader';
 import { useToast } from '../components/Toast';
 import { equipmentStore, isOverdue, type GearLoan } from '../data/equipment';
 import { describeError } from '../data/firebase';
-import { LoanList, LoanSheet } from './GearView';
+import { LoanList, LoanSheet } from '../components/LoanList';
 import Skeleton from '../components/Skeleton';
 import { useCached } from '../data/screenCache';
 

@@ -1,0 +1,280 @@
+// 재고 품목을 눌렀을 때 여는 창: 남은 양 고치기(LevelSheet)와 품목 정보 고치기(InfoSheet). StockSheet가 둘을 오간다.
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from 'react';
+import SelectField from '../components/SelectField';
+import Sheet from '../components/Sheet';
+import {
+  bottlesOf, describeStock, equipmentStore, formatAmount, STOCK_CATEGORIES, STOCK_UNITS, type StockCategory, type StockItem, type StockUnit,
+} from '../data/equipment';
+import { describeError } from '../data/firebase';
+import { LIQUID, Bottle } from '../components/Bottle';
+
+const digits = (value: string) => value.replace(/\D/g, '');
+const grouped = (value: string) => (value ? Number(value).toLocaleString('ko-KR') : '');
+
+interface SheetProps {
+  item: StockItem | null; // null이면 새 품목
+  onClose: () => void;
+  onChanged: () => void; // 남은 양이 저장됐다. 시트는 열어 둔다
+  onDone: (message: string) => void; // 품목 정보를 저장하거나 지웠다. 시트를 닫는다
+}
+
+// 품목을 누르면 먼저 남은 양을 고치는 화면이 뜬다. 이름·분류 같은 정보는 "품목 정보"에서 고친다.
+export function StockSheet({ item, onClose, onChanged, onDone }: SheetProps) {
+  const [editing, setEditing] = useState(!item);
+  // 남은 양을 고친 뒤 "품목 정보"로 넘어가면 방금 고친 양이 그대로 이어져야 한다.
+  const [current, setCurrent] = useState(item);
+
+  if (current && !editing) {
+    return <LevelSheet item={current} onClose={onClose} onSaved={(saved) => { setCurrent(saved); onChanged(); }} onEdit={() => setEditing(true)} />;
+  }
+  return <InfoSheet item={current} onClose={onClose} onDone={onDone} />;
+}
+
+interface LevelProps {
+  item: StockItem;
+  onClose: () => void;
+  onSaved: (item: StockItem) => void;
+  onEdit: () => void;
+}
+
+function LevelSheet({ item, onClose, onSaved, onEdit }: LevelProps) {
+  const [quantity, setQuantity] = useState(item.quantity);
+  const [state, setState] = useState<'' | 'saving' | 'saved'>('');
+  const [error, setError] = useState('');
+  const saved = useRef(item.quantity);
+  const latest = useRef(item);
+  latest.current = item;
+  const dragging = useRef(false);
+  const art = useRef<HTMLDivElement>(null);
+
+  const shown = { ...item, quantity };
+  const bottles = bottlesOf(shown);
+  const step = item.unit === 'ml' || item.unit === 'g' ? 50 : 1;
+
+  // 손을 떼고 잠깐 뒤에 저장한다. 끄는 동안 값이 바뀔 때마다 보내지 않기 위해서다.
+  useEffect(() => {
+    if (quantity === saved.current) return;
+    const timer = setTimeout(() => { void save(quantity); }, 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quantity]);
+
+  async function save(value: number) {
+    if (value === saved.current) return;
+    setState('saving');
+    setError('');
+    try {
+      const { id, name, category, unit, size, minimum, note } = latest.current;
+      const next = await equipmentStore.saveStock({ id, name, category, unit, size, minimum, note, quantity: value });
+      saved.current = value;
+      setState('saved');
+      onSaved(next);
+    } catch (err) {
+      setState('');
+      setError(describeError(err));
+    }
+  }
+
+  // 닫거나 다른 화면으로 넘어가기 전에, 아직 보내지 않은 값이 있으면 먼저 저장한다.
+  async function leave(then: () => void) {
+    await save(quantity);
+    then();
+  }
+
+  // 병을 끌거나 누른 높이를 남은 양(10% 단위)으로 바꾼다. 새 병 개수는 그대로 둔다.
+  function setLevel(level: number) {
+    if (!bottles) return;
+    const tenths = Math.round(Math.max(0, Math.min(1, level)) * 10);
+    setQuantity(Math.round(bottles.spare * item.size + (tenths / 10) * item.size));
+  }
+  function drag(e: PointerEvent<HTMLDivElement>) {
+    if (e.type === 'pointerdown') {
+      dragging.current = true;
+      // 손가락이 병 밖으로 나가도 계속 따라오게 한다. 잡지 못하는 환경에서는 병 안에서만 따라온다.
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* 그대로 진행 */ }
+    }
+    if (!dragging.current) return;
+    const box = (art.current ?? e.currentTarget).getBoundingClientRect();
+    // 그림의 세로 140 중 액체가 차는 구간은 48(어깨)~134(바닥)이다.
+    const y = ((e.clientY - box.top) / box.height) * 140;
+    setLevel((134 - y) / 86);
+  }
+  function keys(e: KeyboardEvent<HTMLDivElement>) {
+    if (!bottles) return;
+    const move = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1 }[e.key];
+    if (!move) return;
+    e.preventDefault();
+    setLevel(bottles.level + move);
+  }
+  const setSpare = (spare: number) => { if (bottles) setQuantity(Math.round(Math.max(0, spare) * item.size + bottles.level * item.size)); };
+  // 지금 병을 비운다. 새 병이 있으면 하나를 따서 가득 찬 병이 된다.
+  const finishBottle = () => { if (bottles) setQuantity(bottles.spare * item.size); };
+
+  const percent = bottles ? Math.round(bottles.level * 100) : 0;
+
+  return (
+    <Sheet title={item.name} onClose={() => void leave(onClose)}>
+      {bottles ? (
+        <>
+          {/* 병이 가운데 크게 서 있고, 남은 양(%)은 액체 높이 옆에 붙어 함께 움직인다. 판 어디를 끌어도 된다. */}
+          <div
+            className="level-panel"
+            role="slider"
+            tabIndex={0}
+            aria-label="개봉한 병에 남은 양"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-valuetext={`${percent}%`}
+            onPointerDown={drag}
+            onPointerMove={drag}
+            onPointerUp={() => { dragging.current = false; }}
+            onPointerCancel={() => { dragging.current = false; }}
+            onKeyDown={keys}
+          >
+            <div className="level-art" ref={art}>
+              <Bottle level={bottles.level} color={LIQUID[item.category]} ticks />
+              <p className="level-tag" style={{ top: `${((134 - bottles.level * 86) / 140) * 100}%` }} aria-hidden="true"><b>{percent}</b>%</p>
+            </div>
+          </div>
+          <div className="level-row">
+            <div className="stock-stepper" role="group" aria-label="새 병 개수">
+              <button type="button" onClick={() => setSpare(bottles.spare - 1)} disabled={bottles.spare === 0} aria-label="새 병 하나 빼기">−</button>
+              <span><small>새 병</small><b>{bottles.spare}</b></span>
+              <button type="button" onClick={() => setSpare(bottles.spare + 1)} aria-label="새 병 하나 더하기">+</button>
+            </div>
+            <button type="button" className="level-finish" onClick={finishBottle} disabled={bottles.level === 0 && bottles.spare === 0}>
+              <small>지금 병</small><b>다 씀</b>
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="stock-stepper large" role="group" aria-label="남은 양">
+          <button type="button" onClick={() => setQuantity((q) => Math.max(0, q - step))} disabled={quantity === 0} aria-label={`${step}${item.unit} 빼기`}>−</button>
+          <span><b>{quantity.toLocaleString('ko-KR')}</b><small>{item.unit}</small></span>
+          <button type="button" onClick={() => setQuantity((q) => Math.min(1000000, q + step))} aria-label={`${step}${item.unit} 더하기`}>+</button>
+        </div>
+      )}
+
+      <p className="level-total" role="status">
+        {describeStock(shown)}{bottles && ` · ${formatAmount(shown)}`}
+        {state === 'saving' && ' · 저장 중'}{state === 'saved' && ' · 저장했습니다'}
+      </p>
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <div className="actions">
+        <button type="button" className="button" onClick={() => void leave(onEdit)}>품목 정보</button>
+        <button type="button" className="button primary" onClick={() => void leave(onClose)}>닫기</button>
+      </div>
+    </Sheet>
+  );
+}
+
+// 품목 추가와 정보 수정. 한 병 용량을 적으면 목록에서 병 그림으로 보인다.
+function InfoSheet({ item, onClose, onDone }: { item: StockItem | null; onClose: () => void; onDone: (message: string) => void }) {
+  const [form, setForm] = useState({
+    name: item?.name ?? '',
+    category: item?.category ?? ('증류주' as StockCategory),
+    unit: item?.unit ?? ('ml' as StockUnit),
+    quantity: item ? String(item.quantity) : '',
+    size: item?.size ? String(item.size) : '',
+    minimum: item?.minimum ? String(item.minimum) : '',
+    note: item?.note ?? '',
+  });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  // 병으로 나눠 보는 것은 양으로 재는 단위(ml, g)뿐이다.
+  const measured = form.unit === 'ml' || form.unit === 'g';
+  const amount = (key: 'quantity' | 'size' | 'minimum', length: number) => (e: { target: { value: string } }) =>
+    setForm((f) => ({ ...f, [key]: digits(e.target.value).slice(0, length).replace(/^0+(?=\d)/, '') }));
+
+  async function run(action: () => Promise<string>) {
+    setBusy(true);
+    setError('');
+    try {
+      onDone(await action());
+    } catch (err) {
+      setError(describeError(err));
+      setBusy(false);
+    }
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void run(async () => {
+      await equipmentStore.saveStock({
+        id: item?.id, name: form.name, category: form.category, unit: form.unit, note: form.note,
+        quantity: Number(form.quantity || 0), size: measured ? Number(form.size || 0) : 0, minimum: Number(form.minimum || 0),
+      });
+      return item ? '저장했습니다' : '품목을 추가했습니다';
+    });
+  }
+
+  return (
+    <Sheet title={item ? '품목 정보' : '재고 품목 추가'} onClose={onClose}>
+      <form className="form" onSubmit={submit}>
+        <label className="field">
+          <span>이름 <em aria-hidden="true">*</em></span>
+          <input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} autoComplete="off" required maxLength={60} />
+        </label>
+        <SelectField label="분류" value={form.category} options={STOCK_CATEGORIES.map((c) => ({ value: c, label: c }))} onChange={(category) => setForm((f) => ({ ...f, category: category as StockCategory }))} />
+        <fieldset className="choice">
+          <legend>단위</legend>
+          <div className="segmented">
+            {STOCK_UNITS.map((unit) => (
+              <label key={unit}>
+                <input type="radio" name="stock-unit" checked={form.unit === unit} onChange={() => setForm((f) => ({ ...f, unit }))} />
+                <span>{unit}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {measured && (
+          <label className="field">
+            <span>한 병 용량</span>
+            <span className="fee-input">
+              <input value={grouped(form.size)} onChange={amount('size', 6)} inputMode="numeric" autoComplete="off" placeholder="700" maxLength={7} />
+              <span aria-hidden="true">{form.unit}</span>
+            </span>
+          </label>
+        )}
+        <label className="field">
+          <span>남은 양</span>
+          <span className="fee-input">
+            <input value={grouped(form.quantity)} onChange={amount('quantity', 7)} inputMode="numeric" autoComplete="off" placeholder="0" maxLength={9} />
+            <span aria-hidden="true">{form.unit}</span>
+          </span>
+        </label>
+        <label className="field">
+          <span>부족 기준</span>
+          <span className="fee-input">
+            <input value={grouped(form.minimum)} onChange={amount('minimum', 7)} inputMode="numeric" autoComplete="off" placeholder="0" maxLength={9} />
+            <span aria-hidden="true">{form.unit}</span>
+          </span>
+        </label>
+        <label className="field">
+          <span>메모</span>
+          <input value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} autoComplete="off" maxLength={200} placeholder="보관 위치, 개봉 여부 등" />
+        </label>
+
+        {error && <p className="error" role="alert">{error}</p>}
+
+        {removing && item ? (
+          <div className="confirm">
+            <p>{item.name} 품목을 삭제할까요?<br /><small>되돌릴 수 없습니다. 다 쓴 것이라면 남은 양을 0으로 두면 됩니다.</small></p>
+            <div className="actions">
+              <button type="button" className="button" onClick={() => setRemoving(false)}>취소</button>
+              <button type="button" className="button danger" disabled={busy} onClick={() => void run(async () => { await equipmentStore.removeStock(item); return '품목을 삭제했습니다'; })}>삭제</button>
+            </div>
+          </div>
+        ) : (
+          <div className="actions">
+            {item && <button type="button" className="button danger-text narrow" onClick={() => setRemoving(true)} disabled={busy}>삭제</button>}
+            <button type="submit" className="button primary" disabled={busy}>{busy ? '저장 중' : '저장'}</button>
+          </div>
+        )}
+      </form>
+    </Sheet>
+  );
+}

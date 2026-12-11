@@ -1,16 +1,17 @@
 import LoadError from '../components/LoadError';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
-import Sheet from '../components/Sheet';
 import Skeleton from '../components/Skeleton';
 import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, CopyIcon } from '../components/icons';
 import { equipmentStore, type StockItem } from '../data/equipment';
 import { eventStore, type ClubEvent } from '../data/events';
 import { describeError } from '../data/firebase';
-import { amountText, computeNeeds, EMPTY_PLAN, estimateUsage, haveText, MAX_PLAN_RECIPES, recipeStore, shoppingText, type PrepPlan, type Recipe, type Usage } from '../data/recipes';
+import { amountText, computeNeeds, EMPTY_PLAN, estimateUsage, haveText, MAX_PLAN_RECIPES, recipeStore, shoppingText, type PrepPlan, type Recipe } from '../data/recipes';
 import { useSemester } from '../data/semester';
+import { Counter } from '../components/Counter';
+import { UsageSheet } from './UsageSheet';
 
 interface Loaded {
   event: ClubEvent;
@@ -264,92 +265,5 @@ export default function EventPrepPage() {
         />
       )}
     </>
-  );
-}
-
-interface UsageProps {
-  initial: (Usage & { unit: string; have: number })[];
-  onClose: () => void;
-  onApply: (usage: Usage[]) => Promise<void>;
-}
-
-// 재고에서 뺄 양을 확인하고 고친다. 처음 값은 한 잔 분량 × 잔 수이고, 실제로 쓴 양이 다르면 고쳐서 뺀다.
-function UsageSheet({ initial, onClose, onApply }: UsageProps) {
-  const [amounts, setAmounts] = useState(() => initial.map((u) => String(u.amount)));
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    try {
-      await onApply(initial.map((u, i) => ({ stockId: u.stockId, name: u.name, amount: Number(amounts[i] || 0) })));
-    } catch (err) {
-      setError(describeError(err));
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Sheet title="쓴 만큼 재고에서 빼기" onClose={onClose}>
-      <form className="form" onSubmit={submit}>
-        {/* 입력칸 모양을 다른 입력 화면과 맞추려고 field로 감싼다. */}
-        <div className="field">
-        <ul className="ingredients">
-          {initial.map((u, i) => (
-            <li key={u.stockId}>
-              <span className="row-text">
-                <strong>{u.name}</strong>
-                <small>남음 {amountText(u.have, u.unit)}</small>
-              </span>
-              <span className="fee-input amount-input">
-                <input
-                  value={amounts[i]}
-                  onChange={(e) => setAmounts((rows) => rows.map((row, index) => (index === i ? String(Math.min(u.have, Number(e.target.value.replace(/\D/g, '').slice(0, 7) || 0)) || '') : row)))}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder="0"
-                  aria-label={`${u.name}에서 뺄 양`}
-                />
-                <span aria-hidden="true">{u.unit}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        </div>
-        {error && <p className="error" role="alert">{error}</p>}
-        <div className="actions">
-          <button type="button" className="button" onClick={onClose} disabled={busy}>취소</button>
-          <button type="submit" className="button primary" disabled={busy || amounts.every((a) => !Number(a))}>{busy ? '빼는 중' : '재고에서 빼기'}</button>
-        </div>
-      </form>
-    </Sheet>
-  );
-}
-
-interface CounterProps {
-  label: string;
-  value: number;
-  unit: string;
-  max: number;
-  onChange: (value: number) => void;
-  onReset?: () => void;
-}
-
-// 숫자를 한 칸씩 올리고 내리는 줄.
-function Counter({ label, value, unit, max, onChange, onReset }: CounterProps) {
-  return (
-    <div className="counter">
-      <span className="row-text">
-        <strong>{label}</strong>
-        {onReset && <small><button type="button" className="text-link" onClick={onReset}>등록 인원으로</button></small>}
-      </span>
-      <div className="stepper">
-        <button type="button" onClick={() => onChange(Math.max(0, value - 1))} disabled={value <= 0} aria-label={`${label} 줄이기`}>−</button>
-        <output aria-live="polite">{value}{unit}</output>
-        <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`${label} 늘리기`}>+</button>
-      </div>
-    </div>
   );
 }
