@@ -7,7 +7,7 @@ import { useSemester } from '../data/semester';
 import NoticeBell, { type Notice } from './NoticeBell';
 
 // 운영진 화면의 알림 버튼. 지금 챙겨야 할 것을 모아 보여준다.
-// 처리할 가입 신청(회장·부회장만), 반납일이 지난 대여, 부족하거나 떨어진 재고.
+// 처리할 가입 신청(회장·부회장만), 반납일이 지난 대여, 부족한 재고.
 export default function StaffBell() {
   const { isManager } = useSession();
   const semester = useSemester();
@@ -44,16 +44,10 @@ export default function StaffBell() {
   for (const loan of (loans ?? []).filter((l) => isOverdue(l))) {
     notices.push({ key: `late:${loan.id}`, title: `${loan.gearName} 반납일이 지났습니다`, detail: `${loan.name} · 반납 예정 ${formatDay(loan.dueDate)}`, urgent: true, to: '/more/loans' });
   }
-  // 재고는 품목마다 한 줄씩 알린다. 누르면 비품 탭에서 그 품목의 창이 바로 열린다. 떨어진 것이 부족한 것보다 먼저 나온다.
-  for (const level of ['empty', 'low'] as const) {
-    for (const item of (stock ?? []).filter((s) => stockLevel(s) === level)) {
-      notices.push({
-        key: `${level}:${item.id}`,
-        title: level === 'empty' ? `${item.name} 재고가 떨어졌습니다` : `${item.name} 재고가 부족합니다`,
-        detail: level === 'empty' ? '남은 양 없음' : `남은 양 ${describeStock(item)}`,
-        urgent: false, to: '/equipment', state: { openStock: item.id },
-      });
-    }
+  // 부족한 재고는 품목마다 한 줄씩 알린다. 누르면 비품 탭에서 그 품목의 창이 바로 열린다.
+  // 다 떨어진 품목은 알리지 않는다 (더 쓰지 않아 0으로 둔 품목이 계속 뜨지 않게).
+  for (const item of (stock ?? []).filter((s) => stockLevel(s) === 'low')) {
+    notices.push({ key: `low:${item.id}`, title: `${item.name} 재고가 부족합니다`, detail: `남은 양 ${describeStock(item)}`, urgent: false, to: '/equipment', state: { openStock: item.id } });
   }
   return <NoticeBell notices={notices} storageKey="martini-tool:staff-notices-seen" />;
 }
