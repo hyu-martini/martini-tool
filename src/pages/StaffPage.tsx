@@ -32,7 +32,9 @@ export default function StaffPage() {
 
   if (!session.isManager) return <Navigate to="/more" replace />;
 
-  const staff = accounts?.filter((a) => a.level !== 'none') ?? [];
+  // 관리자 계정은 직책을 받은 운영진이 아니므로 맨 아래 구역에 따로 보여준다.
+  const staff = accounts?.filter((a) => a.level === 'staff') ?? [];
+  const admins = accounts?.filter((a) => a.level === 'admin') ?? [];
   const waiting = accounts?.filter((a) => a.level === 'none') ?? [];
 
   return (
@@ -54,8 +56,14 @@ export default function StaffPage() {
             )}
             <section aria-label="운영진">
               <h2 className="section-label">운영진 {staff.length}</h2>
-              <AccountList accounts={staff} me={session.uid} onSelect={setSelected} />
+              {staff.length > 0 ? <AccountList accounts={staff} me={session.uid} onSelect={setSelected} /> : <p className="hint flush">직책을 받은 운영진이 없습니다</p>}
             </section>
+            {admins.length > 0 && (
+              <section aria-label="관리자">
+                <h2 className="section-label">관리자 {admins.length}</h2>
+                <AccountList accounts={admins} me={session.uid} onSelect={setSelected} />
+              </section>
+            )}
           </>
         )}
       </main>
@@ -85,8 +93,7 @@ function AccountList({ accounts, me, onSelect }: { accounts: Account[]; me: stri
               <strong className="ellipsis">{displayName(a)}</strong>
               <small className="ellipsis">{a.uid === me && '나 · '}{a.name ? a.email : a.lastLoginAt ? `마지막 로그인 ${formatDate(a.lastLoginAt)}` : '로그인 기록 없음'}</small>
             </span>
-            {a.level === 'admin' ? <span className="badge">관리자</span>
-              : a.title && <span className={`badge ${SINGLE_TITLES.includes(a.title) ? 'accent' : ''}`}>{a.title}</span>}
+            {a.level !== 'admin' && a.title && <span className={`badge ${SINGLE_TITLES.includes(a.title) ? 'accent' : ''}`}>{a.title}</span>}
             <ChevronIcon />
           </button>
         </li>
