@@ -38,14 +38,14 @@ export default function EventApplyPage() {
   }, [semester, id]);
 
   const status = event ? eventStatus(event) : null;
-  const heading = !loadError && !!event && status !== 'draft' && view === 'apply';
+  const heading = !loadError && !!event && status !== 'draft';
 
   return (
     <div className="app">
       <main className="gate join">
         <div className="gate-brand ev-brand">
           <img className="gate-logo" src="/logo.png" alt="" width="48" height="48" />
-          {/* 행사 안내를 볼 때는 로고 옆에 유형·상태와 제목을 둔다. 신청 내역·취소 화면은 카드 안에 제목이 있다. */}
+          {/* 로고 옆에 유형·상태와 제목을 둔다. 행사 안내, 신청 내역, 취소 화면이 모두 같은 머리를 쓴다. */}
           {heading && event && status && (
             <div className="ev-title">
               <div className="ev-head">
@@ -72,11 +72,11 @@ export default function EventApplyPage() {
           <section className="ev-card center">
             <span className="ev-mark"><CheckIcon /></span>
             <span className="ev-eyebrow">신청 내역</span>
-            <h1>{event.title}</h1>
+            <h2>신청이 접수되었습니다</h2>
             <p>{applicant.name}님 · {formatWhen(event.startsAt)}{event.location && <><br />{event.location}</>}</p>
             <div className="ev-box">
               {event.fee && <AccountBlock event={event} />}
-              <p>신청이 접수되었습니다. 정원은 {event.capacity}명이며, 정원을 넘으면 신청 순서대로 대기가 됩니다. 참가 여부는 운영진이 안내합니다.</p>
+              <p>정원은 {event.capacity}명이며, 정원을 넘으면 신청 순서대로 대기가 됩니다. 참가 여부는 운영진이 안내합니다.</p>
               <p className="ev-help">{canCancel(event) ? `취소 마감 ${formatWhen(event.cancelUntil)}` : '취소 기한이 지났습니다. 취소가 필요하면 운영진에게 문의해 주세요.'}</p>
             </div>
             {canCancel(event) && <button type="button" className="button" onClick={() => go('cancel')}>신청 취소</button>}
@@ -85,8 +85,8 @@ export default function EventApplyPage() {
           <section className="ev-card center">
             <span className="ev-mark off"><CloseIcon /></span>
             <span className="ev-eyebrow">신청 내역</span>
-            <h1>{event.title}</h1>
-            <p>참가 신청을 취소했습니다.</p>
+            <h2>신청을 취소했습니다</h2>
+            <p>{applicant.name}님 · {formatWhen(event.startsAt)}</p>
             <div className="ev-box">
               <p>{event.fee && '참가비를 이미 입금했다면 운영진에게 환불을 요청해 주세요. '}다시 참가하려면 새로 신청해야 하며, 순서는 맨 뒤가 됩니다.</p>
             </div>
@@ -94,10 +94,10 @@ export default function EventApplyPage() {
           </section>
         ) : view === 'cancel' ? (
           <section className="ev-card">
-            <span className="ev-eyebrow">신청 취소</span>
-            <h2>{event.title}</h2>
+            <span className="ev-eyebrow">행사 신청</span>
+            <h2>신청 취소</h2>
             <p className="ev-note">신청할 때 쓴 이름과 학번을 입력해 주세요. {formatWhen(event.cancelUntil)}까지 취소할 수 있습니다.</p>
-            <CancelForm event={event} initial={applicant} onDone={() => go('cancelled')} onBack={() => go('apply')} />
+            <CancelForm event={event} initial={applicant} onDone={(input) => { setApplicant(input); go('cancelled'); }} onBack={() => go('apply')} />
           </section>
         ) : (
           <>
@@ -144,7 +144,7 @@ export default function EventApplyPage() {
 }
 
 // 본인이 직접 취소한다. 신청 내용을 읽을 권한이 없으므로 이름과 학번이 신청과 같은지는 서버가 확인한다.
-function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; initial: ApplicantInput; onDone: () => void; onBack: () => void }) {
+function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; initial: ApplicantInput; onDone: (input: ApplicantInput) => void; onBack: () => void }) {
   const [values, setValues] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -155,7 +155,7 @@ function CancelForm({ event, initial, onDone, onBack }: { event: ClubEvent; init
     setError('');
     try {
       await eventStore.cancel(event, values);
-      onDone();
+      onDone({ name: values.name.trim(), studentId: values.studentId });
     } catch (err) {
       setError(describeError(err));
       setBusy(false);
