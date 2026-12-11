@@ -273,7 +273,7 @@ button.row:active { background: var(--raised); }
 
 .profile { display: flex; align-items: center; gap: var(--s3); }
 .profile strong { display: block; font-size: var(--t-heading); font-weight: 700; letter-spacing: -.02em; }
-.profile small { font-size: var(--t-caption); color: var(--muted); }
+.profile small { display: block; font-size: var(--t-caption); color: var(--muted); }
 
 .quick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--s2); }
 .quick a, .quick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s1); min-height: 64px; border: 0; border-radius: var(--r-md); background: var(--raised); color: var(--text); font-size: var(--t-caption); font-weight: 600; text-decoration: none; }
@@ -773,7 +773,7 @@ img { -webkit-user-drag: none; }
 .quick.spaced { margin-top: var(--s3); }
 .content > .quick a, .content > .quick button { background: var(--surface); border-radius: var(--r-card); }
 .fold > .detail.on-bg { margin-top: 0; }
-.link-text { font-size: var(--t-caption); color: var(--muted); word-break: break-all; user-select: all; -webkit-user-select: all; }
+.link-text { font-size: var(--t-caption); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: all; -webkit-user-select: all; }
 .row.applicant { gap: var(--s2); padding: 0 var(--s3) 0 0; }
 .applicant-main { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0 var(--s2) var(--s4); border: 0; background: none; text-align: left; }
 .applicant-main:active { background: var(--raised); }

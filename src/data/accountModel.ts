@@ -34,6 +34,18 @@ export function accountNumber(text: string): string {
   return found ? found.replace(/-/g, '') : text.trim();
 }
 
+// 저장된 한 줄 표기("국민 123-45-678901 (예금주 홍길동)")를 은행·번호·예금주로 나눈다.
+// 좁은 화면에서 한 줄이 중간에 끊기지 않게 나눠 보여주는 데 쓴다. 형식이 다르면 번호 자리에 통째로 넣는다.
+export function accountParts(text: string): { bank: string; number: string; holder: string } {
+  const number = text.match(/\d[\d-]{4,}\d/)?.[0];
+  if (!number) return { bank: '', number: text.trim(), holder: '' };
+  return {
+    bank: text.slice(0, text.indexOf(number)).trim(),
+    number,
+    holder: text.match(/예금주\s*([^)]+)/)?.[1].trim() ?? '',
+  };
+}
+
 // 기본 계좌를 맨 위에, 나머지는 등록한 순서대로.
 export function sortAccounts(rows: Account[]): Account[] {
   return rows.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.createdAt.localeCompare(b.createdAt));

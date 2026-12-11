@@ -3,20 +3,9 @@ import { useParams } from 'react-router-dom';
 import type { MemberSession } from '../auth/memberSession';
 import PageHeader from '../components/PageHeader';
 import { CalendarIcon, CheckIcon, ChevronIcon, CloseIcon, CopyIcon, PinIcon, UsersIcon, WalletIcon } from '../components/icons';
-import { accountNumber } from '../data/accountModel';
+import { accountNumber, accountParts } from '../data/accountModel';
 import { describeError } from '../data/firebase';
 import { canCancel, EVENT_CONSENT, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type ApplicantInput, type ClubEvent, type EventApplication, type Refund } from '../data/events';
-
-// 저장된 계좌 한 줄("국민 123-45-678901 (예금주 홍길동)")을 은행·번호·예금주로 나눈다. 형식이 다르면 통째로 보여준다.
-function accountParts(text: string): { bank: string; number: string; holder: string } {
-  const number = text.match(/\d[\d-]{4,}\d/)?.[0];
-  if (!number) return { bank: '', number: text.trim(), holder: '' };
-  return {
-    bank: text.slice(0, text.indexOf(number)).trim(),
-    number,
-    holder: text.match(/예금주\s*([^)]+)/)?.[1].trim() ?? '',
-  };
-}
 
 // 로그인 없이 여는 행사 신청 화면. 운영진이 공유한 링크로 들어온다.
 // 위에는 행사 안내(유형·상태, 제목, 일시·장소·참가비·정원, 활동 안내, 신청과 취소 기한)를,

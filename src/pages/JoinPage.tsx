@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import DepartmentPicker from '../components/DepartmentPicker';
 import SelectField from '../components/SelectField';
 import { CheckIcon, CopyIcon } from '../components/icons';
-import { accountNumber } from '../data/accountModel';
+import { accountNumber, accountParts } from '../data/accountModel';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
 import { CONSENT, joinStore, type JoinForm } from '../data/join';
@@ -144,6 +144,7 @@ function Done({ form }: { form: JoinForm }) {
 function PaymentCard({ form }: { form: JoinForm }) {
   const [copied, setCopied] = useState(false);
   if (!hasPayment(form)) return null;
+  const account = accountParts(form.account);
 
   async function copy() {
     try {
@@ -165,7 +166,9 @@ function PaymentCard({ form }: { form: JoinForm }) {
       {form.account && (
         <>
           {!form.fee && <small>입금 계좌</small>}
-          <p className={form.fee ? '' : 'solo'}>{form.account}</p>
+          {/* 은행·번호와 예금주를 줄을 나눠 보여준다. 한 줄로 두면 좁은 화면에서 중간에 끊긴다. */}
+          <p className={form.fee ? '' : 'solo'}>{[account.bank, account.number].filter(Boolean).join(' ')}</p>
+          {account.holder && <small>예금주 {account.holder}</small>}
           <button type="button" className="button primary" onClick={copy}>
             {copied ? <CheckIcon /> : <CopyIcon />}{copied ? '복사했습니다' : '계좌 복사'}
           </button>

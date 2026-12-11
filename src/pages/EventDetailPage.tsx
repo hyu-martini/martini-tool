@@ -5,6 +5,7 @@ import PageHeader from '../components/PageHeader';
 import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, CopyIcon, GlassIcon, PlusIcon, SearchIcon, UsersIcon } from '../components/icons';
+import { accountParts } from '../data/accountModel';
 import { describeError } from '../data/firebase';
 import {
   ATTENDANCE_LABEL, eventLink, eventStatus, eventStore, formatWhen, seatOf, STATUS_LABEL, TYPE_LABEL,
@@ -112,6 +113,7 @@ export default function EventDetailPage() {
   }
 
   const status = eventStatus(event);
+  const account = accountParts(event.account);
   const registered = applications.slice(0, event.capacity);
   const waiting = applications.slice(event.capacity);
   const paid = registered.filter((a) => a.paid).length;
@@ -167,9 +169,14 @@ export default function EventDetailPage() {
         <details className="fold">
           <summary>행사 정보<ChevronIcon /></summary>
           <dl className="detail on-bg">
-            <div><dt>신청 기간</dt><dd>{formatWhen(event.opensAt)} ~ {formatWhen(event.closesAt)}</dd></div>
+            {/* 한 줄에 날짜 둘이나 계좌 전체를 넣으면 좁은 화면에서 중간에 끊기므로 줄을 나눈다. */}
+            <div><dt>신청 시작</dt><dd>{formatWhen(event.opensAt)}</dd></div>
+            <div><dt>신청 마감</dt><dd>{formatWhen(event.closesAt)}</dd></div>
             <div><dt>취소 마감</dt><dd>{formatWhen(event.cancelUntil)}</dd></div>
-            <div><dt>참가비</dt><dd>{event.fee || '무료'}{event.fee && event.account && <><br /><small>{event.account}</small></>}</dd></div>
+            <div><dt>참가비</dt><dd>{event.fee || '무료'}</dd></div>
+            {event.fee && event.account && (
+              <div><dt>입금 계좌</dt><dd>{[account.bank, account.number].filter(Boolean).join(' ')}{account.holder && <><br /><small>예금주 {account.holder}</small></>}</dd></div>
+            )}
             {event.description && <div><dt>안내</dt><dd className="note">{event.description}</dd></div>}
             {event.status !== 'draft' && <div><dt>신청 링크</dt><dd className="link-text">{eventLink(event)}</dd></div>}
           </dl>
@@ -367,10 +374,8 @@ function ApplicantSheet({ event, application, index, onClose, onChanged, onRemov
         <span className="avatar large" aria-hidden="true">{application.name.slice(0, 1)}</span>
         <div>
           <strong>{application.name}</strong>
-          <small>
-            {application.studentId} · {seat.registered ? '참가 등록' : `대기 ${seat.waitingNumber}번`}
-            {application.createdAt && ` · ${formatWhen(new Date(application.createdAt).getTime())} 신청`}
-          </small>
+          <small>{application.studentId} · {seat.registered ? '참가 등록' : `대기 ${seat.waitingNumber}번`}</small>
+          {application.createdAt && <small>{formatWhen(new Date(application.createdAt).getTime())} 신청</small>}
         </div>
       </div>
 
