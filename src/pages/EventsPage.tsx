@@ -7,12 +7,14 @@ import { ChevronIcon, PlusIcon } from '../components/icons';
 import { describeError } from '../data/firebase';
 import { eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, type EventSummary } from '../data/events';
 import { useSemester } from '../data/semester';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 // 학기의 행사 목록. 카드를 누르면 신청자와 출석을 보는 상세 화면으로 간다.
 export default function EventsPage() {
   const semester = useSemester();
   const navigate = useNavigate();
-  const [events, setEvents] = useState<EventSummary[] | null>(null);
+  const [events, setEvents] = useCached<EventSummary[]>(`events:${semester}`);
   const [loadError, setLoadError] = useState('');
   const [creating, setCreating] = useState(false);
   const { show, toast } = useToast();
@@ -26,8 +28,8 @@ export default function EventsPage() {
     }
   }, [semester]);
 
+  // 학기가 바뀌면 그 학기의 기억해 둔 목록(없으면 자리 표시)이 먼저 보이고, 새로 받은 내용으로 바뀐다.
   useEffect(() => {
-    setEvents(null);
     void reload();
   }, [reload]);
 
@@ -48,7 +50,7 @@ export default function EventsPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : events === null ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton kind="cards" />
         ) : (
           <>
             {/* 두 구역 모두 제목을 달아 처음부터 펼쳐 둔다. 제목을 누르면 접을 수 있다.

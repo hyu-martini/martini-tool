@@ -7,14 +7,16 @@ import {
   type GearItem, type GearLoan,
 } from '../data/equipment';
 import { describeError } from '../data/firebase';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 const digits = (value: string) => value.replace(/\D/g, '');
 
 // 운영진의 대여 비품 화면. 지금 빌려 간 사람과 비품 목록을 실시간으로 지켜본다.
 // 반납이 끝난 기록까지 모아 보는 화면은 더보기의 대여 기록(LoansPage.tsx)이다.
 export default function GearView() {
-  const [gear, setGear] = useState<GearItem[] | null>(null);
-  const [loans, setLoans] = useState<GearLoan[] | null>(null);
+  const [gear, setGear] = useCached<GearItem[]>('gear');
+  const [loans, setLoans] = useCached<GearLoan[]>('loans');
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [openGear, setOpenGear] = useState<string | 'new' | null>(null);
@@ -38,7 +40,7 @@ export default function GearView() {
       </div>
     );
   }
-  if (gear === null || loans === null) return <div className="empty" role="status"><p>불러오는 중</p></div>;
+  if (gear === null || loans === null) return <Skeleton />;
 
   const active = loans.filter((l) => l.status === 'borrowed');
   const selectedGear = openGear && openGear !== 'new' ? gear.find((g) => g.id === openGear) ?? null : null;

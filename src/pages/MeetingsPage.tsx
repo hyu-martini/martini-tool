@@ -7,12 +7,14 @@ import { describeError } from '../data/firebase';
 import { formatMeetingDate, meetingStore, meetingTitle, type Meeting } from '../data/meetings';
 import { semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 // 학기의 회의록 목록. 줄을 누르면 그 회의의 회의록을 쓰는 화면으로 간다.
 export default function MeetingsPage() {
   const semester = useSemester();
   const navigate = useNavigate();
-  const [meetings, setMeetings] = useState<Meeting[] | null>(null);
+  const [meetings, setMeetings] = useCached<Meeting[]>(`meetings:${semester}`);
   const [loadError, setLoadError] = useState('');
   const [creating, setCreating] = useState(false);
   const { show, toast } = useToast();
@@ -26,8 +28,8 @@ export default function MeetingsPage() {
     }
   }, [semester]);
 
+  // 학기가 바뀌면 그 학기의 기억해 둔 목록(없으면 자리 표시)이 먼저 보이고, 새로 받은 내용으로 바뀐다.
   useEffect(() => {
-    setMeetings(null);
     void reload();
   }, [reload]);
 
@@ -55,7 +57,7 @@ export default function MeetingsPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : !meetings ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton />
         ) : meetings.length === 0 ? (
           <div className="empty">
             <strong>{semesterLabel(semester)} 회의록이 없습니다</strong>

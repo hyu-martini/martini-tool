@@ -4,11 +4,13 @@ import { useToast } from '../components/Toast';
 import { equipmentStore, isOverdue, type GearLoan } from '../data/equipment';
 import { describeError } from '../data/firebase';
 import { LoanList, LoanSheet } from './GearView';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 // 비품 대여 기록. 지금 빌려 간 것과 반납이 끝난 것을 모두 보여주고, 실시간으로 바뀐다.
 // 대여 중인 것은 위에, 그 아래로 최근 순이다.
 export default function LoansPage() {
-  const [loans, setLoans] = useState<GearLoan[] | null>(null);
+  const [loans, setLoans] = useCached<GearLoan[]>('loans');
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function LoansPage() {
             <button type="button" className="button small" onClick={() => setAttempt((n) => n + 1)}>다시 시도</button>
           </div>
         ) : loans === null ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton />
         ) : loans.length === 0 ? (
           <div className="empty">
             <strong>대여 기록이 없습니다</strong>

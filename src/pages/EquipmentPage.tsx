@@ -6,6 +6,8 @@ import { equipmentStore, type StockItem } from '../data/equipment';
 import { describeError } from '../data/firebase';
 import StockView, { StockSheet } from './StockView';
 import GearView from './GearView';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 type View = 'stock' | 'gear';
 
@@ -13,7 +15,7 @@ type View = 'stock' | 'gear';
 // 대여 비품과 기록은 GearView.tsx가 맡는다.
 export default function EquipmentPage() {
   const [view, setView] = useState<View>('stock');
-  const [stock, setStock] = useState<StockItem[] | null>(null);
+  const [stock, setStock] = useCached<StockItem[]>('stock');
   const [loadError, setLoadError] = useState('');
   const [editingStock, setEditingStock] = useState<StockItem | 'new' | null>(null);
   const { show, toast } = useToast();
@@ -55,7 +57,7 @@ export default function EquipmentPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : !loaded ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton kind="grid" />
         ) : (
           stock.length === 0 ? (
             <div className="empty">

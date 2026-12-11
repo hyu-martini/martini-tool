@@ -603,6 +603,17 @@ button.card:active { background: var(--raised); }
 .card, .option, .check-row { transition: background .12s, border-color .15s, transform .12s var(--ease); }
 a.card:active, button.card:active { transform: scale(.985); }
 
+/* ---------- 불러오는 동안 ---------- */
+/* Skeleton 컴포넌트가 쓰는 자리 표시. 목록, 카드, 세 칸 격자 모양이 있다. */
+.skeleton { pointer-events: none; }
+.skeleton .card { gap: var(--s2); }
+.skeleton .bone { display: block; }
+.skeleton .bone.line.wide { width: 70%; height: 18px; }
+.skeleton .card .bone.line.short { width: 28%; margin-top: 0; }
+.skeleton .bone.tile { height: 164px; border-radius: var(--r-md); }
+/* 내용이 들어올 때 살짝 떠오른다. 자리 표시에서 내용으로 바뀌는 순간이 덜 뚝 끊긴다. */
+.content > .list:not(.skeleton), .content > .cards:not(.skeleton), .content > section, .content > .fold { animation: content-in .24s var(--ease) both; }
+@keyframes content-in { from { opacity: 0; transform: translateY(6px); } }
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

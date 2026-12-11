@@ -7,11 +7,13 @@ import { ChevronIcon } from '../components/icons';
 import { useSession } from '../auth/AuthGate';
 import { describeError } from '../data/firebase';
 import { displayName, MAX_NAME, SINGLE_TITLES, staffStore, TITLES, type Account, type Title } from '../data/staff';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 // 계정의 직책과 이름을 정하는 화면. 직책이 곧 권한이다. 회장·부회장과 관리자 계정만 연다.
 export default function StaffPage() {
   const session = useSession();
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [accounts, setAccounts] = useCached<Account[]>('staff');
   const [loadError, setLoadError] = useState('');
   const [selected, setSelected] = useState<Account | null>(null);
   const { show, toast } = useToast();
@@ -44,7 +46,7 @@ export default function StaffPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : !accounts ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton />
         ) : (
           <>
             {waiting.length > 0 && (

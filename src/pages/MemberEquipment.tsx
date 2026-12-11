@@ -9,14 +9,16 @@ import {
   type GearItem, type GearLoan,
 } from '../data/equipment';
 import { describeError } from '../data/firebase';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 const DAY = 86400000;
 
 // 부원의 비품 화면. 빌릴 수 있는 비품을 보고 직접 대여·반납한다.
 // 목록과 내 대여는 실시간이라, 다른 사람이 빌리거나 돌려놓으면 남은 수량이 바로 바뀐다.
 export default function MemberEquipment({ member }: { member: MemberSession }) {
-  const [gear, setGear] = useState<GearItem[] | null>(null);
-  const [loans, setLoans] = useState<GearLoan[] | null>(null);
+  const [gear, setGear] = useCached<GearItem[]>('gear');
+  const [loans, setLoans] = useCached<GearLoan[]>(`my-loans:${member.studentId}`);
   const [loadError, setLoadError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [borrowing, setBorrowing] = useState<string | null>(null); // 비품 번호
@@ -51,7 +53,7 @@ export default function MemberEquipment({ member }: { member: MemberSession }) {
             <button type="button" className="button small" onClick={() => setAttempt((n) => n + 1)}>다시 시도</button>
           </div>
         ) : gear === null || loans === null ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton />
         ) : (
           <>
             {active.length > 0 && (

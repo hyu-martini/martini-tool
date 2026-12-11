@@ -8,6 +8,7 @@ import { describeError } from '../data/firebase';
 import { joinLink, joinStore, type JoinForm } from '../data/join';
 import { semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
+import Skeleton from '../components/Skeleton';
 
 // 가입 신청을 받기 위한 설정: 신청 받기 켜고 끄기, 링크 공유, 그 아래에 회비 안내.
 // 들어온 신청을 확인하고 수락하는 일은 명부 화면의 알림에서 한다.
@@ -62,7 +63,7 @@ export default function JoinSettingsPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : !form ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton kind="cards" count={2} />
         ) : (
           <>
             <section className="card">

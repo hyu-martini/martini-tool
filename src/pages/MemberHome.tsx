@@ -11,6 +11,8 @@ import { canCancel, eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABE
 import { describeError } from '../data/firebase';
 import { semesterLabel } from '../data/members';
 import MemberEquipment from './MemberEquipment';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 interface Props {
   member: MemberSession;
@@ -51,7 +53,7 @@ interface Row {
 }
 
 function EventsTab({ member }: { member: MemberSession }) {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [rows, setRows] = useCached<Row[]>(`member-events:${member.semester}:${member.studentId}`);
   const [loadError, setLoadError] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const { show, toast } = useToast();
@@ -87,7 +89,7 @@ function EventsTab({ member }: { member: MemberSession }) {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : rows === null ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton kind="cards" />
         ) : (
           <>
             {/* 두 구역 모두 제목을 달아 처음부터 펼쳐 둔다. 제목을 누르면 접을 수 있다.

@@ -7,6 +7,7 @@ import { describeError } from '../data/firebase';
 import { JOIN_CHANGED, joinStore, type Application } from '../data/join';
 import { formatPhone, semesterLabel } from '../data/members';
 import { useSemester } from '../data/semester';
+import Skeleton from '../components/Skeleton';
 
 // 들어온 가입 신청을 처리하는 화면: 입금 확인 → 수락하면 명부에 등록.
 // 명부 화면 오른쪽 위의 알림으로 들어온다. 신청 받기 설정과 링크는 더보기에 있다.
@@ -49,7 +50,7 @@ export default function ApplicationsPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : !applications ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton />
         ) : applications.length === 0 ? (
           <div className="empty">
             <UsersIcon />

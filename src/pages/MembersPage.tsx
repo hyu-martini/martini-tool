@@ -12,6 +12,8 @@ import { JOIN_CHANGED, joinStore } from '../data/join';
 import { formatPhone, memberStore, semesterLabel, type Member } from '../data/members';
 import { useSemester } from '../data/semester';
 import { useSession } from '../auth/AuthGate';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 const INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const PLAIN: Record<string, string> = { ㄲ: 'ㄱ', ㄸ: 'ㄷ', ㅃ: 'ㅂ', ㅆ: 'ㅅ', ㅉ: 'ㅈ' };
@@ -39,7 +41,7 @@ export default function MembersPage() {
   const semester = useSemester();
   // 가입 신청은 회장·부회장과 관리자 계정만 본다. 운영진에게는 알림 버튼을 보여주지 않는다.
   const { isManager } = useSession();
-  const [members, setMembers] = useState<Member[] | null>(null);
+  const [members, setMembers] = useCached<Member[]>(`members:${semester}`);
   const [loadError, setLoadError] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -57,8 +59,8 @@ export default function MembersPage() {
     }
   }, [semester]);
 
+  // 학기가 바뀌면 그 학기의 기억해 둔 목록(없으면 자리 표시)이 먼저 보이고, 새로 받은 내용으로 바뀐다.
   useEffect(() => {
-    setMembers(null);
     void reload();
   }, [reload]);
 
@@ -130,16 +132,7 @@ export default function MembersPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : members === null ? (
-          <ul className="list skeleton" aria-label="불러오는 중">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <li key={i}>
-                <div className="row">
-                  <span className="bone circle" />
-                  <span className="row-text"><span className="bone line" /><span className="bone line short" /></span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <Skeleton count={6} />
         ) : members.length === 0 ? (
           <div className="empty">
             <UsersIcon />

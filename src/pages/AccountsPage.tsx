@@ -6,12 +6,14 @@ import { CheckIcon, ChevronIcon, CopyIcon, PlusIcon } from '../components/icons'
 import { useSession } from '../auth/AuthGate';
 import { accountNumber, accountStore, type Account } from '../data/accounts';
 import { describeError } from '../data/firebase';
+import Skeleton from '../components/Skeleton';
+import { useCached } from '../data/screenCache';
 
 // 입금 계좌 설정. 여기 등록한 계좌를 가입 신청, 행사 등에서 골라 쓴다.
 // 운영진은 누구나 볼 수 있고, 등록·수정·삭제는 관리자만 한다 (보안 규칙이 강제한다).
 export default function AccountsPage() {
   const { isManager } = useSession();
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [accounts, setAccounts] = useCached<Account[]>('accounts');
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
   const { show, toast } = useToast();
@@ -48,7 +50,7 @@ export default function AccountsPage() {
             <button type="button" className="button small" onClick={() => void reload()}>다시 시도</button>
           </div>
         ) : !accounts ? (
-          <div className="empty" role="status"><p>불러오는 중</p></div>
+          <Skeleton />
         ) : accounts.length === 0 ? (
           <div className="empty">
             <strong>등록된 계좌가 없습니다</strong>

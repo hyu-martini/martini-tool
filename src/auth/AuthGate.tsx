@@ -4,6 +4,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { describeError, getAuthInstance, getDb } from '../data/firebase';
 import { isFirebaseConfigured } from '../data/firebaseConfig';
 import { currentSemester } from '../data/memberModel';
+import { clearScreenCache } from '../data/screenCache';
 import { startSemesterSync, stopSemesterSync } from '../data/semester';
 import { hasFullAccess, LOCAL_UID, toTitle, type Title } from '../data/staff';
 import MemberHome from '../pages/MemberHome';
@@ -81,8 +82,9 @@ function FirebaseGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) {
-      // 로그아웃하면 학기 지켜보기도 멈춘다.
+      // 로그아웃하면 학기 지켜보기도 멈추고, 화면이 기억해 둔 목록도 비운다.
       stopSemesterSync();
+      clearScreenCache();
       return;
     }
     if (memberLogin.current) return;
