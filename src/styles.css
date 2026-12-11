@@ -149,6 +149,8 @@ button.row:active { background: var(--raised); }
 .badge { flex-shrink: 0; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--muted); white-space: nowrap; }
 .badge.accent { color: var(--accent); }
 .badge.dashed { font-weight: 500; }
+/* 상태 뒤에 오는 유형 앞에 빗금을 넣어 둘을 가른다. 예: 모집 중 / 칵테일 교육 */
+.badge + .badge.dashed::before { content: '/'; margin-right: var(--s3); font-weight: 400; opacity: .6; }
 
 .dummy-note { display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s1) var(--s3); font-size: var(--t-caption); color: var(--muted); }
 
