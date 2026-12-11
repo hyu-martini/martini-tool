@@ -14,6 +14,8 @@ import JoinSettingsPage from './pages/JoinSettingsPage';
 import StaffPage from './pages/StaffPage';
 import AccountsPage from './pages/AccountsPage';
 import SettingsPage from './pages/SettingsPage';
+import MeetingsPage from './pages/MeetingsPage';
+import MeetingNotePage from './pages/MeetingNotePage';
 
 const tabs = [
   { to: '/members', label: '명부', icon: UsersIcon },
@@ -55,6 +57,8 @@ export default function App() {
         <Route path="/equipment" element={<EquipmentPage />} />
         <Route path="/more" element={<MorePage />} />
         <Route path="/members/applications" element={<ApplicationsPage />} />
+        <Route path="/more/meetings" element={<MeetingsPage />} />
+        <Route path="/more/meetings/:id" element={<MeetingNotePage />} />
         <Route path="/more/join" element={<JoinSettingsPage />} />
         <Route path="/more/staff" element={<StaffPage />} />
         <Route path="/more/accounts" element={<AccountsPage />} />

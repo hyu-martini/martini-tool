@@ -92,6 +92,20 @@ service cloud.firestore {
       }
 
       // 행사. 신청 화면이 로그인 없이 읽으므로 공개해도 되는 내용만 둔다.
+      // 회의록. 운영진만 읽고 쓴다. 조건은 src/data/meetingModel.ts의 검증과 같다.
+      match /meetings/{meetingId} {
+        allow read, delete: if isAdmin();
+        allow create, update: if isAdmin()
+          && semester.matches('^[0-9]{4}-[12]$')
+          && request.resource.data.keys().hasOnly(['title', 'heldAt', 'body', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['title', 'heldAt', 'body', 'createdAt', 'updatedAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.heldAt is int
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 50000;
+      }
+
       // 조건은 src/data/eventModel.ts의 검증과 같다. 시각은 밀리초 숫자다.
       match /events/{eventId} {
         // 초안은 운영진만 본다. 없는 행사는 로그인하지 않은 사람에게 거절로 보인다.

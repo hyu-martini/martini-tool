@@ -6,6 +6,7 @@ import { previewMemberScreen, useSession } from '../auth/AuthGate';
 import { resetLocalAccounts } from '../data/accounts';
 import { resetLocalEvents } from '../data/events';
 import { resetLocalJoin } from '../data/join';
+import { resetLocalMeetings } from '../data/meetings';
 import { resetLocalMembers } from '../data/members';
 import { resetLocalStaff } from '../data/staff';
 
@@ -17,7 +18,7 @@ export default function MorePage() {
   const [done, setDone] = useState(false);
 
   async function resetAll() {
-    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.()]);
+    await Promise.all([resetLocalMembers?.(), resetLocalJoin?.(), resetLocalStaff?.(), resetLocalEvents?.(), resetLocalAccounts?.(), resetLocalMeetings?.()]);
     location.reload();
   }
 
@@ -34,6 +35,14 @@ export default function MorePage() {
         </section>
 
         <ul className="list">
+          <li>
+            <Link to="/more/meetings" className="row">
+              <span className="row-text">
+                <strong>회의록</strong>
+              </span>
+              <ChevronIcon />
+            </Link>
+          </li>
           <li>
             <Link to="/more/join" className="row">
               <span className="row-text">
