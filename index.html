@@ -24,10 +24,23 @@
     <script>
       try { var t = localStorage.getItem('martini-tool:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
+    <!-- 앱이 준비되기 전에 보이는 시작 화면. 흰 화면 대신 앱 배경색 위에 로고를 보여준다.
+         색은 src/styles.css의 배경색(--bg)과 같아야 한다. 앱이 뜨면 #root 안이 통째로 바뀌며 사라진다. -->
+    <style>
+      html { background: #f4f3f0; }
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; }
+      .boot img { width: 72px; height: auto; opacity: .9; }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']) { background: #0f0f11; }
+        html:not([data-theme='light']) .boot img { filter: invert(1); }
+      }
+      html[data-theme='dark'] { background: #0f0f11; }
+      html[data-theme='dark'] .boot img { filter: invert(1); }
+    </style>
     <title>마티니</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot"><img src="/logo.png" alt="" /></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

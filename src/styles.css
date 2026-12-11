@@ -699,6 +699,13 @@ button.row { padding-right: var(--s4); }
 .page-header.floating .icon-button { pointer-events: auto; }
 .page-header.floating + .content { padding-top: calc(var(--safe-top) + var(--s3)); }
 .stage > .page-header.floating + .content .hero { padding-top: var(--s5); }
+/* ---------- 앱처럼 ---------- */
+/* 누르는 것과 이름표는 길게 눌러도 글자가 선택되거나 메뉴가 뜨지 않는다. 내용(상세 정보, 링크, 입력칸)은 그대로 선택할 수 있다. */
+.tabbar, .button, .fab, .icon-button, .row, .card, .option, .check-row, .select-button, .segmented, .section-label, .fold summary, .badge, .roster-label, .avatar, .thumb, .sheet-head, .stock-card { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; }
+/* 연결이 끊겼을 때 화면 위에 뜨는 알림 */
+.offline { position: fixed; z-index: 50; top: calc(var(--safe-top) + var(--s2)); left: 50%; transform: translateX(-50%); padding: var(--s2) var(--s4); border-radius: var(--r-full); background: var(--text); color: var(--bg); font-size: var(--t-caption); font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); animation: toast-in .25s var(--ease); pointer-events: none; }
+
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {
