@@ -39,11 +39,7 @@ export default function EventsPage() {
 
   return (
     <>
-      <PageHeader title="행사">
-        <div className="header-row">
-          <p className="roster-label">{semesterLabel(semester)}{events && <strong>{events.length}개</strong>}</p>
-        </div>
-      </PageHeader>
+      <PageHeader title="행사" />
 
       <main className="content">
         {loadError ? (
