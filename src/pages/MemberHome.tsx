@@ -274,7 +274,7 @@ function PartnersTab() {
   );
 }
 
-// 내 정보는 실제 로그인 정보다. 아래 메뉴는 자리만 잡아 둔 것이다.
+// 내 정보는 실제 로그인 정보다.
 function MyTab({ member, onLogout }: Props) {
   const [busy, setBusy] = useState(false);
   const theme = useTheme();
@@ -295,16 +295,6 @@ function MyTab({ member, onLogout }: Props) {
           <strong>{member.name}</strong>
           <small>{member.studentId}</small>
         </section>
-        <ul className="list">
-          {['회비 납부 확인'].map((menu) => (
-            <li key={menu}>
-              <div className="row static muted">
-                <span className="row-text"><strong>{menu}</strong></span>
-                <span className="badge dashed">준비 중</span>
-              </div>
-            </li>
-          ))}
-        </ul>
       </main>
     </>
   );
