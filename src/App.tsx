@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BoxIcon, CalendarIcon, MenuIcon, UsersIcon } from './components/icons';
 import { JOIN_CHANGED, joinStore } from './data/join';
@@ -39,6 +39,8 @@ function usePendingApplications(): boolean {
 
 export default function App() {
   const pending = usePendingApplications();
+  const { pathname } = useLocation();
+  const active = tabs.findIndex((tab) => pathname === tab.to || pathname.startsWith(tab.to + '/'));
 
   return (
     <div className="app">
@@ -51,7 +53,9 @@ export default function App() {
         <Route path="/more/staff" element={<StaffPage />} />
         <Route path="*" element={<Navigate to="/members" replace />} />
       </Routes>
-      <nav className="tabbar" aria-label="주요 메뉴">
+      <nav className="tabbar" aria-label="주요 메뉴" style={{ '--tabs': tabs.length, '--index': Math.max(active, 0) } as CSSProperties}>
+        {/* key가 바뀔 때마다 안쪽 요소가 새로 만들어져 늘어나는 애니메이션이 다시 재생된다. */}
+        {active >= 0 && <span className="tab-indicator" aria-hidden="true"><span key={active} /></span>}
         {tabs.map(({ to, label, icon: Icon }) => {
           const alert = to === '/more' && pending;
           return (

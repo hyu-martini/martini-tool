@@ -195,10 +195,23 @@ button.row:active { background: var(--raised); }
 /* ---------- 하단 탭 ---------- */
 /* 바닥에 붙이지 않고 띄운 둥근 섬 형태 */
 .tabbar { position: fixed; z-index: 20; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 12px); width: calc(100% - 32px); max-width: 448px; margin: 0 auto; height: 64px; padding: 0 6px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-radius: var(--r-full); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-.tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--t-micro); font-weight: 500; color: var(--muted); text-decoration: none; }
-.tab-icon { width: 56px; height: 30px; display: grid; place-items: center; border-radius: var(--r-full); transition: background .2s var(--ease); }
-.tab.active { color: var(--text); font-weight: 700; }
-.tab.active .tab-icon { background: var(--accent-soft); color: var(--accent); }
+.tab { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: var(--t-micro); font-weight: 500; color: var(--muted); text-decoration: none; transition: color .25s; }
+.tab-icon { display: grid; place-items: center; }
+.tab.active { color: var(--accent); font-weight: 700; }
+/* 선택된 탭의 배경. 아이콘과 글자를 함께 덮고, 탭을 옮기면 그쪽으로 미끄러진다.
+   바깥 요소가 위치를 옮기고(탄성 있게 살짝 지나쳤다 돌아옴), 안쪽 요소가 출발할 때 늘어났다 도착하며 눌린다. */
+.tab-indicator { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--tabs)); transform: translateX(calc(var(--index) * 100%)); transition: transform .55s cubic-bezier(.34, 1.4, .64, 1); pointer-events: none; }
+.tab-indicator span { display: block; width: 100%; height: 100%; border-radius: var(--r-full); background: var(--accent-soft); animation: tab-squish .55s var(--ease); }
+@keyframes tab-squish {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.22, .8); }
+  62% { transform: scale(.92, 1.08); }
+  82% { transform: scale(1.03, .98); }
+  100% { transform: scale(1); }
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  .tab-indicator { transition: transform .7s linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1); }
+}
 
 /* ---------- 토스트 ---------- */
 .toast { position: fixed; z-index: 40; left: 50%; bottom: calc(var(--tabbar) + var(--safe-bottom) + 84px); transform: translateX(-50%); max-width: calc(min(100vw, 480px) - 32px); padding: var(--s3) var(--s4); border-radius: var(--r-full); background: var(--text); color: var(--bg); font-size: var(--t-body); font-weight: 600; white-space: nowrap; box-shadow: var(--shadow); animation: toast-in .25s var(--ease); pointer-events: none; }
@@ -259,7 +272,7 @@ a.row:active { background: var(--raised); }
 /* 처리할 일이 있음을 알리는 빨간 표시 */
 .badge.alert { min-width: 24px; padding: 6px; text-align: center; background: var(--alert); color: #fff; font-variant-numeric: tabular-nums; }
 .tab-icon { position: relative; }
-.dot { position: absolute; top: 2px; right: 12px; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--surface); }
+.dot { position: absolute; top: -2px; right: -6px; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--surface); }
 
 /* ---------- 임원 권한 ---------- */
 .ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
