@@ -614,6 +614,22 @@ a.card:active, button.card:active { transform: scale(.985); }
 /* 내용이 들어올 때 살짝 떠오른다. 자리 표시에서 내용으로 바뀌는 순간이 덜 뚝 끊긴다. */
 .content > .list:not(.skeleton), .content > .cards:not(.skeleton), .content > section, .content > .fold { animation: content-in .24s var(--ease) both; }
 @keyframes content-in { from { opacity: 0; transform: translateY(6px); } }
+/* ---------- 목록 줄과 카드 ---------- */
+/* 줄은 세 가지뿐이다: 사람(둥근 글자 + 이름 + 보조 글), 물건(네모 그림 + 이름 + 보조 글), 메뉴(글자만).
+   왼쪽 그림은 44px, 줄 높이는 68px로 맞추고, 오른쪽에는 상태 글자 하나만 둔다. */
+:root { --r-card: 16px; }
+.row { min-height: 68px; }
+.avatar, .thumb, .skeleton .bone.circle { width: 44px; height: 44px; }
+.thumb { border-radius: var(--r-sm); }
+/* 화살표는 다른 화면으로 넘어가는 줄(링크)에만 단다. 눌러서 시트가 열리는 줄과 카드에는 달지 않는다. */
+button.row > .chevron, button.card .chevron { display: none; }
+button.row { padding-right: var(--s4); }
+/* 흰 면은 모서리와 안쪽 여백을 한 벌로 쓴다. */
+.list, .card, .detail, .note-box, .consent, .confirm, .notice-row, .attend, .done-card, .dev-box { border-radius: var(--r-card); }
+/* 구역 사이는 넉넉히, 구역 제목과 그 내용은 가깝게. */
+.section-label { padding: var(--s5) var(--s1) var(--s2); }
+.content > section:first-child > .section-label, .sheet-body section:first-child > .section-label { padding-top: var(--s1); }
+.content > .list + .list, .content > .card + .card { margin-top: var(--s3); }
 /* ---------- 여기까지 앱 마감 ---------- */
 
 /* 기기의 동작 줄이기 설정을 따른다. 위의 모든 움직임을 끄도록 파일 맨 끝에 둔다. */@media (prefers-reduced-motion: reduce) {

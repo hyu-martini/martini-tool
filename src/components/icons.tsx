@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
-function Icon({ children }: { children: ReactNode }) {
+// className을 주면 그 종류의 아이콘만 스타일로 골라낼 수 있다 (예: 화살표).
+function Icon({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg className={`icon ${className}`.trim()} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {children}
     </svg>
   );
@@ -39,7 +40,7 @@ export const CloseIcon = () => (
   <Icon><path d="M6 6l12 12M18 6 6 18" /></Icon>
 );
 export const ChevronIcon = () => (
-  <Icon><path d="m9 6 6 6-6 6" /></Icon>
+  <Icon className="chevron"><path d="m9 6 6 6-6 6" /></Icon>
 );
 export const BellIcon = () => (
   <Icon><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.500 2-6.500Z" /><path d="M10 19.500a2.200 2.200 0 0 0 4 0" /></Icon>
