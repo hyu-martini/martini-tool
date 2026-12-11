@@ -6,13 +6,14 @@ import PageHeader from '../components/PageHeader';
 import RouteStage from '../components/RouteStage';
 import TabBar, { type Tab } from '../components/TabBar';
 import { BoxIcon, CalendarIcon, ChevronIcon, LogoutIcon, MoonIcon, SunIcon, TagIcon, UserIcon } from '../components/icons';
-import { eventStatus, eventStore, formatWhen, STATUS_LABEL, TYPE_LABEL, visibleToMember, type ClubEvent, type EventApplication } from '../data/events';
+import { eventStatus, formatWhen, STATUS_LABEL, TYPE_LABEL } from '../data/events';
+import { loadMemberEvents, useMemberEvents, useMemberOverview, type MemberEventRow } from '../data/memberOverview';
+import { semesterLabel } from '../data/members';
 import { describeError } from '../data/firebase';
 import { toggleTheme, useTheme } from '../data/theme';
 import EventApplyPage from './EventApplyPage';
 import MemberEquipment from './MemberEquipment';
 import Skeleton from '../components/Skeleton';
-import { useCached } from '../data/screenCache';
 import PullToRefresh from '../components/PullToRefresh';
 
 interface Props {
@@ -29,7 +30,7 @@ const tabs: Tab[] = [
 
 // 부원이 이름과 학번으로 들어오면 보는 화면. 운영 화면과 같은 틀(상단, 카드·목록, 하단 탭)을 쓴다.
 // 행사는 운영진이 만든 실제 행사를 보여주고, 누르면 신청 화면(EventApplyPage)에서 신청·취소까지 한다. 비품은 MemberEquipment.tsx가 맡아 대여·반납까지 한다.
-// 제휴는 구성만 보여주는 가짜 자료다.
+// 제휴는 아직 준비 중이라는 안내만 보여준다.
 export default function MemberHome({ member, onLogout }: Props) {
   return (
     <MemberContext.Provider value={member}>
@@ -50,27 +51,19 @@ export default function MemberHome({ member, onLogout }: Props) {
   );
 }
 
-// ---------- 행사 (실제 자료) ----------
-interface Row {
-  event: ClubEvent;
-  mine: EventApplication | null; // 내 신청
-}
-
+// ---------- 행사 ----------
 function EventsTab({ member }: { member: MemberSession }) {
-  const [rows, setRows] = useCached<Row[]>(`member-events:${member.semester}:${member.studentId}`);
+  const [rows, setRows] = useMemberEvents(member);
   const [loadError, setLoadError] = useState('');
 
   const reload = useCallback(async () => {
     setLoadError('');
     try {
-      const events = await eventStore.listForMember(member.semester);
-      // 내 신청 여부는 못 읽어도 행사 목록은 보여준다. 숨긴 행사는 내가 신청한 것만 남긴다.
-      const all = await Promise.all(events.map(async (event) => ({ event, mine: await eventStore.myApplication(event, member.studentId).catch(() => null) })));
-      setRows(all.filter((row) => visibleToMember(row.event, row.mine !== null)));
+      setRows(await loadMemberEvents(member));
     } catch (error) {
       setLoadError(describeError(error));
     }
-  }, [member.semester, member.studentId]);
+  }, [member.semester, member.studentId, setRows]);
 
   useEffect(() => { void reload(); }, [reload]);
 
@@ -114,7 +107,7 @@ function EventsTab({ member }: { member: MemberSession }) {
 }
 
 // 카드를 누르면 그 행사의 신청 화면으로 간다.
-function EventCards({ rows, now }: { rows: Row[]; now: number }) {
+function EventCards({ rows, now }: { rows: MemberEventRow[]; now: number }) {
   return (
     <ul className="cards">
       {rows.map(({ event, mine }) => {
@@ -140,46 +133,32 @@ function EventCards({ rows, now }: { rows: Row[]; now: number }) {
   );
 }
 
-// ---------- 가짜 자료 ----------
-const PARTNERS = [
-  { name: '예시 바 A', benefit: '칵테일 10% 할인', note: '부원 화면 제시' },
-  { name: '예시 주류 상점 B', benefit: '리큐르 5% 할인', note: '행사용 대량 구매 가능' },
-  { name: '예시 카페 C', benefit: '음료 1잔당 500원 할인', note: '평일만' },
-];
-
-const DummyNote = () => (
-  <p className="dummy-note"><span className="badge dashed">더미 화면</span> 구성만 보여주는 가짜 자료입니다.</p>
-);
-
+// ---------- 제휴 ----------
+// 아직 등록된 제휴가 없다. 지어낸 가게와 할인을 보여주면 부원이 실제 혜택으로 알 수 있어서, 준비 중이라고만 알린다.
 function PartnersTab() {
   return (
     <>
       <MemberHeader title="제휴" />
       <main className="content">
-        <DummyNote />
-        <ul className="list">
-          {PARTNERS.map((partner) => (
-            <li key={partner.name}>
-              <div className="row static">
-                <span className="avatar" aria-hidden="true">{partner.name.slice(-1)}</span>
-                <span className="row-text">
-                  <strong>{partner.name}</strong>
-                  <small>{partner.note}</small>
-                </span>
-                <span className="badge accent">{partner.benefit}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="empty">
+          <TagIcon />
+          <strong>제휴 혜택을 준비하고 있습니다</strong>
+          <p>제휴처가 정해지면 여기에서 볼 수 있습니다.</p>
+        </div>
       </main>
     </>
   );
 }
 
-// 내 정보는 실제 로그인 정보다.
+// 내 정보: 로그인한 이름과 학번, 그리고 지금 신청해 둔 행사와 빌린 비품의 수. 줄을 누르면 그 탭으로 간다.
 function MyTab({ member, onLogout }: Props) {
   const [busy, setBusy] = useState(false);
   const theme = useTheme();
+  const { loans, rows } = useMemberOverview(member);
+  const now = Date.now();
+  const applied = rows?.filter((r) => r.mine && r.event.endsAt > now && r.event.status === 'open').length;
+  const borrowed = loans?.filter((l) => l.status === 'borrowed').length;
+  const count = (value: number | undefined, unit: string) => (value === undefined ? '' : value > 0 ? `${value}${unit}` : '없음');
   return (
     <>
       {/* 운영진의 더보기와 같은 모양: 로고 줄 없이 오른쪽 위에 테마 전환과 로그아웃만 둔다. */}
@@ -196,6 +175,28 @@ function MyTab({ member, onLogout }: Props) {
           <span className="hero-avatar" aria-hidden="true">{member.name.slice(0, 1)}</span>
           <strong>{member.name}</strong>
           <small>{member.studentId}</small>
+        </section>
+
+        <section className="menu-group" aria-label="내 활동">
+          <h2>{semesterLabel(member.semester)}</h2>
+          <ul className="list">
+            <li>
+              <Link to="/events" className="row">
+                <span className="row-icon" aria-hidden="true"><CalendarIcon /></span>
+                <span className="row-text"><strong>신청한 행사</strong></span>
+                <span className="badge">{count(applied, '개')}</span>
+                <ChevronIcon />
+              </Link>
+            </li>
+            <li>
+              <Link to="/equipment" className="row">
+                <span className="row-icon" aria-hidden="true"><BoxIcon /></span>
+                <span className="row-text"><strong>빌린 비품</strong></span>
+                <span className="badge">{count(borrowed, '개')}</span>
+                <ChevronIcon />
+              </Link>
+            </li>
+          </ul>
         </section>
       </main>
     </>

@@ -3,7 +3,7 @@ import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { CheckIcon, ChevronIcon, PlusIcon } from '../components/icons';
 import {
-  availableOf, equipmentStore, formatDay, formatMoment, isOverdue, MAX_PHOTO_LENGTH, shrinkPhoto,
+  availableOf, equipmentStore, formatDay, formatMoment, formatShortDay, isOverdue, MAX_PHOTO_LENGTH, shrinkPhoto,
   type GearItem, type GearLoan,
 } from '../data/equipment';
 import { describeError } from '../data/firebase';
@@ -113,8 +113,8 @@ export function LoanList({ loans, onSelect, showItem }: { loans: GearLoan[]; onS
             <span className="row-text">
               <strong>{loan.name}{showItem && ` · ${loan.gearName}`}{loan.quantity > 1 && ` ${loan.quantity}개`}</strong>
               <small>
-                {formatMoment(loan.borrowedAt)} 대여
-                {loan.status === 'returned' ? ` · ${formatMoment(loan.returnedAt)} 반납` : loan.dueDate ? ` · ${formatDay(loan.dueDate)}까지` : ''}
+                {formatShortDay(loan.borrowedAt)} 대여
+                {loan.status === 'returned' ? ` · ${formatShortDay(loan.returnedAt)} 반납` : loan.dueDate ? ` · ${formatShortDay(loan.dueDate)}까지` : ''}
               </small>
             </span>
             {isOverdue(loan) ? <span className="badge alert-soft">반납 지남</span>

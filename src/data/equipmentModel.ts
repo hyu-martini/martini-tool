@@ -110,6 +110,8 @@ export function dayString(date = new Date()): string {
 export const isOverdue = (loan: Pick<GearLoan, 'status' | 'dueDate'>, today = dayString()) => loan.status === 'borrowed' && loan.dueDate !== '' && loan.dueDate < today;
 
 export const formatDay = (day: string) => (day ? new Date(`${day}T00:00:00`).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }) : '');
+// 목록 한 줄에 넣는 짧은 날짜 ("12월 12일"). 시각까지는 눌러서 여는 창에서 보여준다.
+export const formatShortDay = (iso: string) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' }) : '');
 export const formatMoment = (iso: string) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
 
 // 대여 중인 것이 먼저, 그 안에서는 최근 것이 먼저.

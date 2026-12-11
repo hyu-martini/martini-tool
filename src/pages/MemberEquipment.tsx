@@ -7,7 +7,7 @@ import Sheet from '../components/Sheet';
 import { useToast } from '../components/Toast';
 import { BoxIcon, ChevronIcon } from '../components/icons';
 import {
-  availableOf, dayString, equipmentStore, formatDay, formatMoment, isOverdue,
+  availableOf, dayString, equipmentStore, formatDay, formatMoment, formatShortDay, isOverdue,
   type GearItem, type GearLoan,
 } from '../data/equipment';
 import { describeError } from '../data/firebase';
@@ -75,7 +75,7 @@ export default function MemberEquipment({ member }: { member: MemberSession }) {
                       <div className="row static">
                         <span className="row-text">
                           <strong>{loan.gearName}{loan.quantity > 1 && ` ${loan.quantity}개`}</strong>
-                          <small>{formatMoment(loan.borrowedAt)} 대여{loan.dueDate && ` · ${formatDay(loan.dueDate)}까지`}</small>
+                          <small>{formatShortDay(loan.borrowedAt)} 대여{loan.dueDate && ` · ${formatShortDay(loan.dueDate)}까지`}</small>
                         </span>
                         {isOverdue(loan) && <span className="badge alert-soft">반납 지남</span>}
                         <button type="button" className="button small primary" onClick={() => setReturning(loan.id)}>반납</button>
@@ -126,7 +126,7 @@ export default function MemberEquipment({ member }: { member: MemberSession }) {
                       <div className="row static">
                         <span className="row-text">
                           <strong>{loan.gearName}{loan.quantity > 1 && ` ${loan.quantity}개`}</strong>
-                          <small>{formatMoment(loan.borrowedAt)} 대여 · {formatMoment(loan.returnedAt)} 반납</small>
+                          <small>{formatShortDay(loan.borrowedAt)} 대여 · {formatShortDay(loan.returnedAt)} 반납</small>
                         </span>
                       </div>
                     </li>

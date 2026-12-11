@@ -716,7 +716,9 @@ img { -webkit-user-drag: none; }
 .counter .stepper { flex: 0 0 168px; }
 .counter .stepper button { width: 44px; height: 44px; }
 .counter .stepper output { font-size: var(--t-body); }
-.text-link { padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; }
+.text-link { position: relative; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; }
+/* 글자만 있는 버튼도 손가락으로 누르기 쉽게 누르는 범위를 글자보다 넓힌다. */
+.text-link::after { content: ''; position: absolute; inset: -12px -10px; }
 .need { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
 .need b { font-size: var(--t-body); font-weight: 700; color: var(--alert); }
 .need small { font-size: var(--t-caption); color: var(--muted); }
