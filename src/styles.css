@@ -834,3 +834,9 @@ img { -webkit-user-drag: none; }
 .page-header.tab-head.tools-only { position: static; padding: calc(var(--safe-top) + var(--s2)) var(--s4) 0; background: none; }
 .page-header.tools-only + .content { padding-top: 0; }
 .page-header.tools-only + .content .hero { padding-top: var(--s2); }
+
+/* 스크롤바는 어디서도 보이지 않게 한다 (페이지, 시트, 로그인 화면). 스크롤은 그대로 된다.
+   스크롤바가 없으니 자리를 비워 둘 필요도 없다. */
+html { scrollbar-gutter: auto; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
