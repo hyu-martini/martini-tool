@@ -398,6 +398,20 @@ a.card:active { background: var(--raised); }
 .gate .form { margin-top: var(--s4); }
 .gate .actions { margin-top: var(--s2); }
 .gate-logo { margin-bottom: var(--s2); }
+/* 신청 완료 화면: 가운데에 확인 표시와 제목, 그 아래 입금 안내 카드 */
+.done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s4); padding-bottom: 12dvh; text-align: center; }
+.done h1 { font-size: var(--t-heading); }
+.done-mark { width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent-soft) 45%, transparent); margin-bottom: var(--s2); animation: done-pop .5s var(--ease); }
+.done-mark .icon { width: 38px; height: 38px; stroke-width: 2.4; stroke-dasharray: 24; animation: done-draw .45s .2s ease-out backwards; }
+@keyframes done-pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes done-draw { from { stroke-dashoffset: 24; } }
+.done-card { width: 100%; display: grid; gap: var(--s1); margin-top: var(--s3); padding: var(--s5) var(--s4) var(--s4); border-radius: var(--r-lg); background: var(--surface); }
+.done-card small { font-size: var(--t-caption); color: var(--muted); }
+.done-card strong { font-size: var(--t-title); font-weight: 800; letter-spacing: -.03em; }
+.done-card p { color: var(--muted); word-break: keep-all; }
+.done-card .button { margin-top: var(--s3); }
+.done-card .button .icon { width: 18px; height: 18px; }
+.done .note-box { width: 100%; text-align: left; }
 /* 공개 신청 화면 상단: 로고 오른쪽에 화면 이름 */
 .gate-brand { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s2); }
 .gate-brand .gate-logo { margin-bottom: 0; }

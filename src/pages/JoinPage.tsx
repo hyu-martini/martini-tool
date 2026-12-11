@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import DepartmentPicker from '../components/DepartmentPicker';
 import SelectField from '../components/SelectField';
-import { CopyIcon } from '../components/icons';
+import { CheckIcon, CopyIcon } from '../components/icons';
 import { GENDERS, GRADES } from '../data/colleges';
 import { describeError } from '../data/firebase';
 import { CONSENT, joinStore, type JoinForm } from '../data/join';
@@ -124,14 +124,39 @@ function ApplyForm({ form, onDone }: { form: JoinForm; onDone: () => void }) {
   );
 }
 
+// 신청 완료 화면. 확인 표시와 제목, 입금할 회비와 계좌만 보여준다.
 function Done({ form }: { form: JoinForm }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(form.account);
+      setCopied(true);
+    } catch {
+      // 복사 권한이 없으면 화면의 계좌를 직접 보고 입력하면 된다.
+    }
+  }
+
   return (
-    <>
+    <section className="done">
+      <span className="done-mark" aria-hidden="true"><CheckIcon /></span>
       <h1>신청이 접수되었습니다</h1>
-      <p>{form.fee ? '아래 계좌로 회비를 입금해 주세요. 운영진이 입금을 확인하면 명부에 등록됩니다.' : '운영진이 확인한 뒤 명부에 등록합니다.'}</p>
-      {form.fee && <PaymentInfo form={form} />}
+      {form.fee && (
+        <div className="done-card">
+          <small>입금할 회비</small>
+          <strong>{form.fee}</strong>
+          {form.account && (
+            <>
+              <p>{form.account}</p>
+              <button type="button" className="button primary" onClick={copy}>
+                {copied ? <CheckIcon /> : <CopyIcon />}{copied ? '복사했습니다' : '계좌 복사'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {form.notice && <p className="note-box">{form.notice}</p>}
-    </>
+    </section>
   );
 }
 
