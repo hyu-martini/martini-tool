@@ -4,6 +4,7 @@ import { isFirebaseConfigured } from './firebaseConfig';
 import { createFirestoreEventStore } from './eventsFirestore';
 import { createLocalEventStore } from './eventsLocal';
 import { memberStoreBase } from './members';
+import { publicLink } from './site';
 import type { EventStore } from './eventModel';
 
 export * from './eventModel';
@@ -24,4 +25,4 @@ export const eventStore: EventStore = logged(localStore ?? createFirestoreEventS
 // 브라우저 저장소 모드에서만 있는 개발용 기능.
 export const resetLocalEvents = localStore ? () => localStore.reset() : null;
 
-export const eventLink = (event: { semester: string; id: string }) => `${location.origin}/event/${event.semester}/${event.id}`;
+export const eventLink = (event: { semester: string; id: string }) => publicLink(`/event/${event.semester}/${event.id}`);
